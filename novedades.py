@@ -10,6 +10,16 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.33.1", "fecha": "29 de noviembre de 2026", "titulo": "Arreglos vistos jugando", "items": [
+        ("mejora", 'En la selección, «Enviar runas» también arriba, junto al botón de objetos.'),
+        ("mejora", 'No se propone banear los campeones que juega quien va contigo, y se dice cuáles se han descartado.'),
+        ("mejora", '«Tu dúo» queda en resumen mientras eliges, para ver las recomendaciones, y solo sale si vas con una persona.'),
+        ("arreglo", 'El oro en objetos en partida cuenta el coste completo de cada objeto: antes salía muy por debajo del real y podía dar ventaja a quien no la tenía.'),
+        ("arreglo", 'En partida, tu rival de línea es el que de verdad está en tu línea, aunque en la selección hubieras elegido otro.'),
+        ("arreglo", 'El nombre de tu dúo sale desde el principio de la selección.'),
+        ("arreglo", 'El objetivo de súbditos ya no aparece jugando de jungla o de apoyo.'),
+        ("arreglo", 'Al cambiar de división, el resumen ya no repite el rango.'),
+    ]},
     {"v": "1.33.0", "fecha": "27 de noviembre de 2026", "titulo": "Tu dúo, antes de elegir", "items": [
         ("nuevo", 'En la selección, «Tu dúo»: cómo os va juntos, sus campeones contigo, los tuyos a su lado, las mejores parejas y su momento.'),
         ("nuevo", 'Interruptor «Enviar las runas solas al bloquear campeón», apagado de serie. Sin activarlo, el botón sigue enviándolas solo para esa partida.'),

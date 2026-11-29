@@ -13,6 +13,7 @@ from PIL import Image
 
 import history
 import lpseries
+import players
 import lol_advisor as core
 from players import TIERS_ES
 from ui_build import build_panel
@@ -187,7 +188,7 @@ class WaitCard(Section):
             goal = None
             try:
                 import patrones
-                goal = patrones.goal(patrones.current(core.CACHE))
+                goal = patrones.goal(patrones.current(core.CACHE), e.get("r") or "")
             except Exception:
                 pass
             return e, (lp or {}).get("d"), goal
@@ -959,7 +960,8 @@ class DuoCard(Section):
         if r["mode"]["kind"] != "sr":
             return []
         theirs = {e.get("puuid") for e in r.get("enemy_cells") or []}   # en clasificatoria el cliente puede no dar el identificador de tus aliados
-        return sorted(set(r.get("party") or ()) - theirs)[:2]
+        mates = sorted(set(r.get("party") or ()) - theirs)
+        return mates if len(mates) == 1 else []   # con más gente no es un dúo: varias tarjetas no ayudan a elegir y tapan las recomendaciones
 
     @staticmethod
     def champ_of(ctx, puuid):
@@ -969,9 +971,16 @@ class DuoCard(Section):
 
     def key(self, ctx):
         r, players_ = ctx["r"], ctx.get("players") or {}
-        who = tuple((pu, self.champ_of(ctx, pu), (players_.get(pu) or {}).get("name", ""), len((players_.get(pu) or {}).get("recent") or ()))
-                    for pu in self.mates(ctx))
-        return (who, r["role"], r.get("mine_locked"), tuple(r.get("bans") or ()), int(ctx["width"]) // 40)
+        who = tuple((pu, self.champ_of(ctx, pu), (players_.get(pu) or {}).get("name") or players.NAMES.get(pu, ""),
+                     len((players_.get(pu) or {}).get("recent") or ())) for pu in self.mates(ctx))
+        return (who, r["role"], r.get("mine_locked"), self.picking(ctx), tuple(r.get("bans") or ()), int(ctx["width"]) // 40)
+
+    @staticmethod
+    def picking(ctx):
+        """Fase de elegir (ni planificación ni tu baneo, sin bloquear): las recomendaciones tienen que verse sin desplazar."""
+        r = ctx["r"]
+        planning = (ctx.get("session") or {}).get("timer", {}).get("phase") == "PLANNING"
+        return not (r.get("turn") == "ban" or planning or r.get("mine_locked"))
 
     def build(self, ctx):
         for pu in self.mates(ctx):
@@ -986,7 +995,7 @@ class DuoCard(Section):
         import duo
         ui, r = self.ui, ctx["r"]
         p = (ctx.get("players") or {}).get(pu) or {}
-        who = p.get("name") or "tu dúo"
+        who = p.get("name") or players.NAMES.get(pu) or "tu dúo"
         cname = lambda c: name(c, ui.champs)
         their = self.champ_of(ctx, pu)
         head = duo.lines(core.CACHE, pu, who, cname)
@@ -1003,11 +1012,13 @@ class DuoCard(Section):
         now = data and data["with_theirs"]
         if now and their in ui.champs:
             mine = "  ·  ".join(f"{cname(k)} {w} de {g}" for k, w, g in now["mine"])
-            ui.lbl(c, f"Ahora lleva {cname(their)}: juntos {now['wins']} de {now['n']}. Tú a su lado: {mine}.", 11, ui.acc, True,
+            here = f" en {ROLES_ES[r['role']].lower()}" if data["mine_role"] and ROLES_ES.get(r["role"]) else ""
+            ui.lbl(c, f"Ahora lleva {cname(their)}. Contigo{here}: {now['wins']} de {now['n']} ganadas  ({mine}).", 11, ui.acc, True,
                    anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(4, 0))
         if r.get("mine_locked"):
             return
-        if recent:
+        picking = self.picking(ctx)
+        if recent and not picking:
             wins = sum(1 for x in recent if x.get("w"))
             rank = p.get("solo") or {}
             bits = [f"{rank['tier']} {rank['div']}".strip() + " en Solo/Dúo"] if rank.get("tier") else []
@@ -1028,10 +1039,14 @@ class DuoCard(Section):
         if not cols:
             return
         side = ctx["width"] >= 760
-        if side:
+        if picking:   # plegadas mientras eliges (se recuerda aparte): abiertas empujaban las recomendaciones fuera de la pantalla, vista en una partida real
+            ui.lbl(c, "", 2, "dim").pack()
+            ui.fold(c, "Campeones y parejas", lambda p: self.lists(ui, p, cols, side, wrap, banned, cname), "", "duo_lists_pick", False, padx=0)
+        elif side:
             self.lists(ui, c, cols, True, wrap, banned, cname)
         else:   # en estrecho las listas son altas y empujan las recomendaciones: se pueden plegar (se recuerda)
-            ui.fold(c, "Campeones y parejas", lambda p: self.lists(ui, p, cols, False, wrap, banned, cname), "juntos", "duo_lists", True, padx=0)
+            ui.lbl(c, "", 2, "dim").pack()
+            ui.fold(c, "Campeones y parejas", lambda p: self.lists(ui, p, cols, False, wrap, banned, cname), "", "duo_lists", True, padx=0)
 
     @staticmethod
     def lists(ui, parent, cols, side, wrap, banned, cname):
@@ -1151,18 +1166,60 @@ class JumpBar(Section):
         self.gui.go_to(sec.box)
 
 
+def mate_champs(ctx):
+    """{campeón: nombre} de lo que juega quien va contigo (lo que más usa según su perfil y lo que ha llevado a tu lado 3 veces o más): no se propone banearlo."""
+    import duo
+    r, out = ctx["r"], {}
+    theirs = {e.get("puuid") for e in r.get("enemy_cells") or []}
+    for pu in sorted(set(r.get("party") or ()) - theirs):
+        p = (ctx.get("players") or {}).get(pu) or {}
+        who = p.get("name") or players.NAMES.get(pu) or "tu dúo"
+        mine = list(p.get("top") or [])
+        try:
+            data = duo.detail(core.CACHE, pu)
+            mine += [c for c, _w, g in (data or {}).get("theirs") or [] if g >= duo.MIN_TOGETHER]
+        except Exception:
+            core.log_exc("Campeones de tu dúo")
+        for cid in mine:
+            out.setdefault(cid, who)
+    return out
+
+
+def ban_lists(r, mates):
+    """(tus ideas, las del parche, lo quitado por ser de tu dúo [(campeón, quién)]) para la tarjeta de baneos."""
+    ideas = [x for x in r["ban_ideas"] if x[3] not in mates]
+    pool = r.get("meta_spare") or r.get("meta_bans") or []
+    threats = [x for x in pool if x[2] not in mates][: max(0, 3 - len(ideas))]
+    would = [(x[0], x[3]) for x in r["ban_ideas"]] + [(x[0], x[2]) for x in r.get("meta_bans") or []]
+    return ideas, threats, [(n, mates[cid]) for n, cid in would if cid in mates]
+
+
+def skipped_text(skipped):
+    """«No te propongo Singed ni Yone: los juega Andr3s.»"""
+    if not skipped:
+        return ""
+    names = [n for n, _who in skipped]
+    who = sorted({w for _n, w in skipped})
+    joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " ni " + names[-1]
+    people = who[0] if len(who) == 1 else "tu grupo"
+    return f"No te propongo {joined}: {'lo' if len(names) == 1 else 'los'} juega {people}."
+
+
 class BanIdeas(Section):
     def key(self, ctx):
         r = ctx["r"]
-        return (r["turn"] == "ban" or ctx["session"]["timer"]["phase"] == "PLANNING", tuple(x[3] for x in r["ban_ideas"]),
-                tuple((x[2], round(x[1], 1)) for x in r.get("meta_bans") or []), r["mode"]["kind"])
+        active = r["turn"] == "ban" or ctx["session"]["timer"]["phase"] == "PLANNING"
+        return (active, tuple(x[3] for x in r["ban_ideas"]), tuple((x[2], round(x[1], 1)) for x in r.get("meta_bans") or []), r["mode"]["kind"],
+                tuple(sorted(mate_champs(ctx).items())) if active else ())
 
     def build(self, ctx):
         ui, r = self.ui, ctx["r"]
         if r["mode"]["kind"] != "sr" or not (r["turn"] == "ban" or ctx["session"]["timer"]["phase"] == "PLANNING"):
             return
-        threats = r.get("meta_bans") or []
-        if not r["ban_ideas"] and threats:   # sin partidas suficientes (instalación nueva o línea nueva): se enseña lo que más gana en tu línea
+        ideas, threats, skipped = ban_lists(r, mate_champs(ctx))
+        note = skipped_text(skipped)
+        wrap = max(240, ctx["width"] - 110)
+        if not ideas and threats:   # sin partidas suficientes (instalación nueva o línea nueva): se enseña lo que más gana en tu línea
             c = ui.card(self.box, "Lo que más gana en tu línea este parche")
             row = ui.frame(c)
             row.pack(anchor="w")
@@ -1172,15 +1229,18 @@ class BanIdeas(Section):
                 ui.champ(cell, cid, 40, False, None).pack(side="left")
                 ui.lbl(cell, f"{n}\n{wr:.1f} %".replace(".", ","), 10, "dim", justify="left", anchor="w").pack(side="left", padx=8)
             ui.lbl(c, "Ningún rival de tu línea destaca todavía en tus partidas: son datos de todos los jugadores (Lolalytics).", 9, "dim",
-                   anchor="w", justify="left", wraplength=max(240, ctx["width"] - 110)).pack(anchor="w", pady=(6, 0))
+                   anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(6, 0))
+            if note:
+                ui.lbl(c, note, 9, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(4, 0))
             return
         c = ui.card(self.box, "Banea a quien te gana en tu línea")
-        if not r["ban_ideas"]:
-            ui.lbl(c, "Aún no tienes partidas suficientes contra nadie en tu línea para sugerir un baneo. Mira el meta en «Enfrentamiento».", 11, "dim").pack(anchor="w")
+        if not ideas:
+            ui.lbl(c, note or "Aún no tienes partidas suficientes contra nadie en tu línea para sugerir un baneo. Mira el meta en «Enfrentamiento».", 11, "dim",
+                   anchor="w", justify="left", wraplength=wrap).pack(anchor="w")
             return
         row = ui.frame(c)
         row.pack(anchor="w")
-        for n, w, g, cid in r["ban_ideas"]:
+        for n, w, g, cid in ideas:
             cell = ui.frame(row)
             cell.pack(side="left", padx=(0, 16))
             ui.champ(cell, cid, 40, False, "#ff5a5f").pack(side="left")
@@ -1194,6 +1254,8 @@ class BanIdeas(Section):
                 cell.pack(side="left", padx=(0, 16))
                 ui.champ(cell, cid, 32, False, None).pack(side="left")
                 ui.lbl(cell, f"{n}\n{wr:.1f} %".replace(".", ","), 9, "dim", justify="left", anchor="w").pack(side="left", padx=6)
+        if note:
+            ui.lbl(c, note, 9, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(8, 0))
 
 
 CLASES = {"Todas": None, "Tanque": "Tank", "Luchador": "Fighter", "Asesino": "Assassin", "Mago": "Mage",

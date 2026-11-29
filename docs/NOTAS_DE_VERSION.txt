@@ -7,6 +7,14 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.33.1   (29 de noviembre de 2026)
+---------------------------------------------------------------------
+
+  · Vistos en dos partidas reales (clasificatoria en dúo y flexible) y arreglados: live.item_value con el catálogo (el «price» de la API en vivo es solo la
+    última combinación), gui.fix_opp_live / live.lane_rival, ui_sections.ban_lists, DuoCard (compacta al elegir, solo con una persona), players.NAMES,
+    analysis.rank_text, patrones.goal por línea; ui_build.current_page y botón «Enviar runas» junto al de objetos. 299 pruebas.
+  · Confirmado en real con la 1.33.0: envío automático de objetos, runas con el botón, PL y ascenso. Nada de la 1.33.1 visto aún en una partida.
+
 VERSIÓN 1.33.0   (27 de noviembre de 2026)
 ---------------------------------------------------------------------
 

@@ -3134,6 +3134,87 @@ class Documentacion(unittest.TestCase):
         self.assertRegex(self.leer("CONTINUAR.md"), r"Publicado en GitHub: \*{0,2}\d+\.\d+\.\d+")
 
 
+class VistoEnLaPartidaDel29(unittest.TestCase):
+    """Arreglos de la clasificatoria en dúo observada el 29/11/2026."""
+
+    def test_no_se_propone_banear_lo_que_juega_tu_duo_y_se_dice(self):
+        import ui_sections as s
+        r = {"ban_ideas": [("Yone", 1, 3, 777)], "meta_bans": [("Kayle", 53.0, 10), ("Singed", 52.9, 27)],
+             "meta_spare": [("Kayle", 53.0, 10), ("Singed", 52.9, 27), ("Garen", 52.0, 86), ("Teemo", 51.0, 17), ("Jax", 50.5, 24)]}
+        ideas, threats, skipped = s.ban_lists(r, {777: "Andr3s", 27: "Andr3s"})
+        self.assertEqual((ideas, [x[0] for x in threats]), ([], ["Kayle", "Garen", "Teemo"]))   # se rellena hasta tres
+        self.assertEqual(s.skipped_text(skipped), "No te propongo Yone ni Singed: los juega Andr3s.")
+        ideas, threats, skipped = s.ban_lists(r, {})
+        self.assertEqual((len(ideas), [x[0] for x in threats], s.skipped_text(skipped)), (1, ["Kayle", "Singed"], ""))
+
+    def test_la_tarjeta_del_duo_solo_con_una_persona(self):
+        import ui_sections as s
+        m = lambda party, enemies=(): s.DuoCard.mates(None, {"r": {"mode": {"kind": "sr"}, "party": party, "enemy_cells": [{"puuid": e} for e in enemies]}})
+        self.assertEqual(m(["a"]), ["a"])
+        self.assertEqual(m(["a", "b"]), [])
+        self.assertEqual(m([]), [])
+        self.assertEqual(m(["a", "b"], ["b"]), ["a"])                           # quien está en el otro equipo (personalizada) no cuenta
+
+    def test_el_rival_real_sale_de_la_linea_en_vivo(self):
+        import live
+        snap = {"players": [{"me": True, "team": "CHAOS", "pos": "TOP", "cid": 6}, {"me": False, "team": "ORDER", "pos": "MIDDLE", "cid": 777},
+                            {"me": False, "team": "ORDER", "pos": "TOP", "cid": 245}]}
+        self.assertEqual(live.lane_rival(snap), 245)
+        snap["players"][1]["pos"] = "TOP"
+        self.assertEqual(live.lane_rival(snap), 0)                                # dos en la línea: no se adivina
+        self.assertEqual(live.lane_rival({"players": [{"me": True, "team": "ORDER", "pos": "", "cid": 1}]}), 0)
+
+    def test_al_cambiar_de_division_no_se_repite_el_rango(self):
+        import analysis
+        lp = {"d": 22, "now": 17, "tier": "Esmeralda IV", "move": "Platino I → Esmeralda IV"}
+        self.assertEqual(analysis.rank_text(lp), "Platino I → Esmeralda IV · 17 PL")
+        self.assertEqual(analysis.rank_text({**lp, "move": ""}, "ahora "), "ahora Esmeralda IV · 17 PL")
+
+    def test_el_objetivo_de_subditos_no_sale_de_apoyo_ni_de_jungla(self):
+        import patrones
+        p = {"clave": "farmeo_10"}
+        self.assertIsNone(patrones.goal(p, "SUPPORT"))
+        self.assertIsNone(patrones.goal(p, "JUNGLE"))
+        self.assertIn("súbditos", patrones.goal(p, "TOP"))
+        self.assertIn("súbditos", patrones.goal(p))
+        self.assertTrue(patrones.goal({"clave": "oro_15"}, "SUPPORT"))
+
+    def test_el_boton_de_arriba_envia_la_pagina_que_se_ve(self):
+        import runesend, ui_build
+        old = runesend.page_body
+        runesend.page_body = lambda name, rn, rd: None if rn == "mala" else {}
+        key = (1, "top", None)
+        d = {"rune_pages": [{"label": "Más usada", "runes": "a"}, {"label": "Mayor % de victorias", "runes": "b"}]}
+        try:
+            champs = {1: {"name": "X"}}
+            self.assertEqual(ui_build.current_page(champs, 1, d, {}, key)["runes"], "a")
+            ui_build._RUNE_PICK[key] = "Mayor % de victorias"
+            self.assertEqual(ui_build.current_page(champs, 1, d, {}, key)["runes"], "b")
+            self.assertIsNone(ui_build.current_page(champs, 1, {"runes": "mala"}, {}, key))
+            self.assertIsNone(ui_build.current_page(champs, 1, {}, {}, key))
+        finally:
+            runesend.page_body = old
+            ui_build._RUNE_PICK.pop(key, None)
+
+    def test_el_nombre_del_duo_se_sabe_desde_la_sala(self):
+        import players
+        pedidos = []
+
+        class Cliente:
+            def get(self, ruta, **_k):
+                pedidos.append(ruta)
+                if "lobby" in ruta:
+                    return {"members": [{"puuid": "yo"}, {"puuid": "duo-x"}]}
+                return {"gameName": "Andr3s"}
+        try:
+            self.assertEqual(players.lobby_party(Cliente(), "yo"), {"duo-x"})
+            players.lobby_party(Cliente(), "yo")
+            self.assertEqual(players.NAMES["duo-x"], "Andr3s")
+            self.assertEqual(sum("summoners" in p for p in pedidos), 1)           # una sola vez
+        finally:
+            players.NAMES.pop("duo-x", None)
+
+
 class PartidaEnVivo(unittest.TestCase):
     def setUp(self):
         try:
@@ -3179,6 +3260,16 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertIn("resistencia mágica", self.live.reading({"ad": 0, "ap": 0, "armor": 500, "mr": 3000})[0])
         self.assertIn("por igual", self.live.reading({"ad": 0, "ap": 0, "armor": 2000, "mr": 1500})[0])
         self.assertEqual(self.live.itemization([{"items": [999999]}], db), {"ad": 0, "ap": 0, "armor": 0, "mr": 0})   # objeto desconocido
+
+    def test_el_oro_en_objetos_es_el_coste_completo_no_el_de_la_ultima_combinacion(self):
+        llevo = [{"itemID": 3084, "price": 400, "count": 1}, {"itemID": 999999, "price": 300, "count": 1},
+                 {"itemID": 2003, "price": 50, "count": 3, "consumable": True}]
+        db = {3084: {"g": 3000}, 2003: {"g": 50}}
+        self.assertEqual(self.live.item_value(llevo, db), 3300)                  # el desconocido se queda con lo que diga la API
+        self.assertEqual(self.live.item_value(llevo), 700)                       # sin catálogo, lo único que hay
+        d = {"allPlayers": [{"championName": "Nadie", "team": "ORDER", "items": llevo}]}
+        r = self.live.summarize(d, {}, db)
+        self.assertEqual((r["players"][0]["value"], r["teams"]["ORDER"]["value"]), (3300, 3300))
 
     def test_tu_rival_directo(self):
         r = self.live.summarize(self.d, self.champs)

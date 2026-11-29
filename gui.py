@@ -459,11 +459,40 @@ class GUI:
         elif (self.ctx.get("plan") or {}).get("state") != "select":
             self.ctx["plan"] = plan
 
+    def fix_opp_live(self, snap):
+        """Una vez por partida: si tu rival de línea real no es el del plan (elegido a mano en la selección o deducido), manda el real. Después puedes
+        volver a elegir otro a mano."""
+        plan = self.ctx.get("plan")
+        if self._opp_checked or not plan or plan.get("kind") not in (None, "sr") or plan.get("state") == "done":
+            return
+        import live
+        real = live.lane_rival(snap)
+        if not real or real not in self.champs:
+            return
+        self._opp_checked = True
+        before = plan.get("opp") or 0
+        plan["opp_auto"] = plan["opp"] = real
+        if real not in (plan.get("enemies") or []):
+            plan["enemies"] = list(plan.get("enemies") or []) + [real]
+        self.opp_choice = 0
+        if before == real:
+            return
+        core.diag("Rival de línea según la partida: " + core.name(real, self.champs) + (f" (antes {core.name(before, self.champs)})" if before else ""))
+        try:
+            core.write_json(os.path.join(CACHE, "last_plan.json"), plan)
+        except Exception:
+            pass
+        if self.view == "game":
+            self.game_view.sig = None
+            if not self.hidden():
+                self.game_view.refresh(self.make_ctx(), True)
+
     def new_cycle(self):
         """Empieza una cola nueva (buscando, partida encontrada o selección): la pestaña «Partida» olvida lo de la anterior (plan, marcador en vivo, mejoras de
         Mayhem, jugadores, pestaña Análisis). Antes cada cosa se reiniciaba en un sitio distinto y, según cómo acabara la partida, quedaba algo suelto.
         Si ya hay un plan de ESTA selección o partida en curso no se toca."""
         c = self.ctx
+        self._opp_checked = False
         MyPick.opened.clear()   # las builds abiertas a mano son de la selección anterior
         if getattr(self, "recs", None) is not None:
             self.recs.unfolded = None   # y las recomendaciones vuelven a plegarse al bloquear
@@ -647,6 +676,7 @@ class GUI:
                     self.note_unknown_items(ev[1])
                     self.ctx["live"] = ev[1]
                     self.ctx["live_at"] = time.time()
+                    self.fix_opp_live(ev[1])
                     self.buy_alert(ev[1])
                     full = players.complete_roster(self.ctx.get("roster"), ev[1])
                     if full:
@@ -1890,6 +1920,7 @@ class GUI:
                    "de tu cliente y de la API local de la partida; solo escribe objetos o runas en el cliente si tú lo pides, y nunca interviene en el juego.", 10, "dim", wraplength=self.note_w(), justify="left").pack(
             anchor="w", padx=16, pady=(0, 12))
 
+    _opp_checked = False   # ya se ha contrastado el rival de línea con la partida en vivo
     _opp_choice = 0  # rival de línea elegido a mano (0 = el que se deduce solo)
 
     @property

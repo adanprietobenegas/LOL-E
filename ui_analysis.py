@@ -241,7 +241,7 @@ class AnalysisView:
             right.pack(side="right")
             d = lp["d"]
             ui.lbl(right, f"{'+' if d > 0 else '−' if d < 0 else ''}{abs(d)} PL", 18, "good" if d > 0 else "bad" if d < 0 else "dim", True, True).pack(anchor="e")
-            ui.lbl(right, (lp["move"] + " · " if lp.get("move") else "") + f"{lp['tier']} · {lp['now']} PL", 10, "dim").pack(anchor="e")
+            ui.lbl(right, analysis.rank_text(lp), 10, "dim").pack(anchor="e")
         mid = ui.frame(row)
         mid.pack(side="left")
         ui.lbl(mid, "Victoria" if a["win"] else "Derrota", 18, tone, True, True).pack(anchor="w")
@@ -252,7 +252,7 @@ class AnalysisView:
         try:
             import patrones
             pattern = patrones.current(core.CACHE)
-            result, goal = patrones.result(a, pattern), patrones.goal(pattern)
+            result, goal = patrones.result(a, pattern), patrones.goal(pattern, analysis.me(a).get("role") or "")
         except Exception:
             core.log_exc("Objetivo en el resumen")
         narrow = gv.width < 640
@@ -272,7 +272,7 @@ class AnalysisView:
         try:
             import patrones
             pattern = patrones.current(core.CACHE)
-            return patrones.result(a, pattern), patrones.goal(pattern)
+            return patrones.result(a, pattern), patrones.goal(pattern, analysis.me(a).get("role") or "")
         except Exception:
             core.log_exc("Objetivo en el resumen")
             return None, None
@@ -308,7 +308,7 @@ class AnalysisView:
         if lp:
             d = lp["d"]
             line(first, f"{'+' if d > 0 else '−' if d < 0 else ''}{abs(d)} PL", 20, "fg", True, 4)
-            line(first, (lp["move"] + " · " if lp.get("move") else "") + f"{lp['tier']} · {lp['now']} PL", 11, "dim", pady=2)
+            line(first, analysis.rank_text(lp), 11, "dim", pady=2)
         who = ui.frame(first)
         who.pack(anchor="w", pady=(10, 0))
         ui.champ(who, m["champ"], 36, False, self.hx(ui.acc)).pack(side="left", padx=(0, 10))
@@ -429,7 +429,7 @@ class AnalysisView:
             d = lp["d"]
             txt = f"{'+' if d > 0 else '−' if d < 0 else ''}{abs(d)} PL"
             ui.lbl(mid, txt, 13, "good" if d > 0 else "bad" if d < 0 else "dim", True).pack(pady=(2, 0))
-            ui.lbl(mid, (lp["move"] + " · " if lp.get("move") else "") + f"ahora {lp['tier']} · {lp['now']} PL", 9, "dim").pack()
+            ui.lbl(mid, analysis.rank_text(lp, "ahora "), 9, "dim").pack()
         try:   # el objetivo que llevabas (sacado de tu patrón de derrotas): ¿se cumplió?
             import patrones
             res = patrones.result(a, patrones.current(core.CACHE))

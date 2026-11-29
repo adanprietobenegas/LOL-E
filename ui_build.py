@@ -456,7 +456,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
     row = ui.frame(parent)
     row.pack(fill="x", pady=(0, 4))
     res = {}
-    msg = ui.lbl(row, "", 10, "dim", anchor="w", justify="left", wraplength=360)
+    msg = ui.lbl(parent, "", 10, "dim", anchor="w", justify="left", wraplength=420)
 
     def poll():
         if not row.winfo_exists():
@@ -465,7 +465,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
             row.after(300, poll)
             return
         if res.get("state") == "done":
-            msg.configure(text=res["msg"])
+            msg.configure(text=res["msg"], fg=ui.hexm(PAL["dim"]))
             btn.configure(state="normal")
             if not res.get("ok"):
                 _SENT.pop(uid, None)   # no llegó: se puede volver a intentar solo
@@ -479,8 +479,30 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
 
     btn = ctk.CTkButton(row, text="Enviar objetos al cliente", height=28, width=180, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
                         text_color=ON_FILL, text_color_disabled=ON_FILL, command=go)   # mientras envía se sigue leyendo
-    btn.pack(side="left", padx=(0, 12))
-    msg.pack(side="left", fill="x", expand=True)
+    btn.pack(side="left", padx=(0, 8))
+    rd, pick_key = ui.runedata or {}, (cid, lane, enemy)
+    if current_page(champs, cid, d, rd, pick_key) is not None:
+        # las runas corren prisa y su fila queda muy abajo (en partidas reales se llegaba con segundos de margen): el botón también aquí arriba
+        def poll_runes(res_r, ids):
+            if not row.winfo_exists():
+                return
+            text, warn = rune_note(ids, res_r, _RUNE_LAST.get("ids"))
+            msg.configure(text=text, fg=ui.hexm(PAL["warn" if warn else "dim"]))
+            if res_r.get("state") == "sending":
+                row.after(300, poll_runes, res_r, ids)
+
+        def go_runes():
+            page = current_page(champs, cid, d, rd, pick_key)   # la que se vea al pulsar, no la de cuando se pintó el botón
+            if page is None:
+                return
+            key = pick_key + (page["label"],)
+            send_runes(ui, champs, cid, page["runes"], rd, key)
+            poll_runes(_RUNE_SENT[key], rune_ids(page["runes"]))
+        rbtn = ctk.CTkButton(row, text="Enviar runas", height=28, width=120, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
+                             text_color=ON_FILL, command=go_runes)
+        rbtn.pack(side="left")
+        ui.tip(rbtn, "Envía la página de runas que se está enseñando más abajo (la más usada, o la que hayas elegido) a tu cliente, como «LOL-E · campeón».")
+    msg.pack(fill="x")
     var = ctk.BooleanVar(value=bool(ui.conf.get("auto_itemset")))
 
     def toggle():
@@ -492,7 +514,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
     sw.pack(anchor="w", pady=(0, 8))
     explica = ("Crea un conjunto de objetos propio en tu cliente («LOL-E · campeón · línea»). El juego lo lee al EMPEZAR la partida: envíalo durante la "
                "selección; si lo envías con la partida ya cargada, aparecerá en la siguiente. Solo se tocan los conjuntos de LOL-E; los tuyos no. "
-               "Las runas tienen su propio botón, junto a ellas; los hechizos ponlos tú en el cliente.")
+               "Las runas van aparte, con «Enviar runas»; los hechizos ponlos tú en el cliente.")
     ui.tip(btn, explica)
     ui.tip(sw, explica)
 
@@ -587,18 +609,24 @@ def send_runes(ui, champs, cid, rn, rd, key):
     runesend.send_async(ui.conf, champs[cid]["name"], rn, rd, res, sent=lambda: _RUNE_LAST.update(ids=ids))
 
 
-def auto_send(ui, widget, champs, cid, d, pick_key):
-    """Envío automático de la página que se está enseñando (la elegida, o la más usada) para tu campeón bloqueado."""
+def current_page(champs, cid, d, rd, pick_key):
+    """La página de runas que se está enseñando para esa build (la elegida, o la más usada) si se puede enviar; None si no."""
     import runesend
-    rd = ui.runedata or {}
     pages = d.get("rune_pages") or ([{"label": "Más usada", "runes": d["runes"]}] if d.get("runes") else [])
     if not pages:
-        return
+        return None
     label = _RUNE_PICK.get(pick_key)
     page = next((p for p in pages if p["label"] == label), pages[0])
-    rn = page["runes"]
-    if runesend.page_body(champs[cid]["name"], rn, rd) is None or not auto_due(ui.conf, cid, rune_ids(rn)):
+    return page if runesend.page_body(champs[cid]["name"], page["runes"], rd) is not None else None
+
+
+def auto_send(ui, widget, champs, cid, d, pick_key):
+    """Envío automático de la página que se está enseñando (la elegida, o la más usada) para tu campeón bloqueado."""
+    rd = ui.runedata or {}
+    page = current_page(champs, cid, d, rd, pick_key)
+    if page is None or not auto_due(ui.conf, cid, rune_ids(page["runes"])):
         return
+    rn = page["runes"]
     _RUNE_AUTO["sent"] = (cid, tuple(sorted(rune_ids(rn))))   # se apunta antes de enviar: si falla no se insiste solo
     send_runes(ui, champs, cid, rn, rd, pick_key + (page["label"],))
 

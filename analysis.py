@@ -606,6 +606,11 @@ def lp_delta(before, after):
     return {"d": b - a, "now": after["lp"], "tier": f"{after['tier']} {after['div']}".strip(), "move": ch}
 
 
+def rank_text(lp, now=""):
+    """«Esmeralda IV · 40 PL», o «Platino I → Esmeralda IV · 17 PL» si cambió de división (sin repetir el rango)."""
+    return f"{lp['move'] or ''} · {now}{lp['now']} PL" if lp.get("move") else f"{now}{lp['tier']} · {lp['now']} PL"
+
+
 def _lp_path(cache_dir):
     return os.path.join(cache_dir, "lp.json")
 

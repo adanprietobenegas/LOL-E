@@ -27,9 +27,16 @@ def champ_id(p, champs):
     return 0
 
 
-def item_value(items):
-    """Oro en objetos: suma de los precios (por unidades) de lo que lleva, sin consumibles ni la baliza (precio 0)."""
-    return sum(int(i.get("price") or 0) * max(1, int(i.get("count") or 1)) for i in items or [] if not i.get("consumable"))
+def item_value(items, items_db=None):
+    """Oro en objetos: coste completo (por unidades) de lo que lleva, sin consumibles ni la baliza (coste 0). El «price» de la API en vivo es solo
+    lo que costó la última combinación (un objeto terminado valdría menos que sus piezas), así que manda el catálogo; «price» queda para lo que no esté."""
+    total = 0
+    for i in items or []:
+        if i.get("consumable"):
+            continue
+        known = (items_db or {}).get(i.get("itemID"))
+        total += int((known.get("g") if known else i.get("price")) or 0) * max(1, int(i.get("count") or 1))
+    return total
 
 
 def _names(p):
@@ -51,7 +58,7 @@ def _side(code):
     return ""
 
 
-def summarize(d, champs):
+def summarize(d, champs, items_db=None):
     """Resumen de una muestra de la API en vivo; None si no se parece a una (sin jugadores)."""
     if not isinstance(d, dict) or not d.get("allPlayers"):
         return None
@@ -71,7 +78,7 @@ def summarize(d, champs):
                         "k": int(sc.get("kills") or 0), "d": int(sc.get("deaths") or 0), "a": int(sc.get("assists") or 0),
                         "cs": int(sc.get("creepScore") or 0), "dead": bool(p.get("isDead")), "respawn": float(p.get("respawnTimer") or 0),
                         "items": [i["itemID"] for i in sorted(items, key=lambda i: i.get("slot", 0))],
-                        "value": item_value(items), "pos": p.get("position") or ""})
+                        "value": item_value(items, items_db), "pos": p.get("position") or ""})
     teams = {"ORDER": dict(EMPTY_TEAM), "CHAOS": dict(EMPTY_TEAM)}
     for p in players:
         t = teams.setdefault(p["team"], dict(EMPTY_TEAM))
@@ -211,6 +218,16 @@ def timers(snap):
         who = "Tu inhibidor" if mine and lost == mine else "Un inhibidor rival" if mine else "Un inhibidor"
         out.append(f"{who} reaparece en {clock(left)} (estimado).")
     return " ".join(out) or None
+
+
+def lane_rival(snap):
+    """El campeón rival que ocupa tu misma línea según la partida en vivo, o 0 si no se sabe sin adivinar."""
+    players = (snap or {}).get("players") or []
+    me = next((p for p in players if p.get("me")), None)
+    if not me or not me.get("pos"):
+        return 0
+    found = [p["cid"] for p in players if p["team"] != me["team"] and p.get("pos") == me["pos"] and p.get("cid")]
+    return found[0] if len(found) == 1 else 0
 
 
 def duel_line(yo, rival, name=""):

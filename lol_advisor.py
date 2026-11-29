@@ -18,7 +18,7 @@ import synergy
 import trends
 from sounds import SOUNDS, PHASES, NONE, FILE, phase_cfg, play_file, synth_wav, play_alert, play_phase, beep  # noqa: F401  (los usa la ventana)
 
-APP_NAME, APP_VERSION = "LOL-E", "1.33.0"
+APP_NAME, APP_VERSION = "LOL-E", "1.33.1"
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 # instalado: los datos de cada usuario van a su perfil; en desarrollo, junto al script
@@ -1103,11 +1103,12 @@ def _result(session, champs, P, conf, mode, role, allies, enemies, lane_opp, ban
     md = META["data"] if (conf.get("meta_enabled", True) and mode["kind"] == "sr") else None
     ideas = ban_suggestions(champs, P, taken, conf["ban_n"], conf, role) if mode["kind"] == "sr" else []
     shown = set(taken) | {x[3] for x in ideas}
-    threats = meta_threats(champs, md, role, shown, 3 - len(ideas)) if mode["kind"] == "sr" and len(ideas) < 3 else []
+    spare = meta_threats(champs, md, role, shown, 12) if mode["kind"] == "sr" else []   # de sobra: la ventana quita lo que juega tu dúo y rellena
+    threats = spare[: max(0, 3 - len(ideas))]
     me_cell = session["localPlayerCellId"]
     mine, locked = my_champion(session)
     return {"mine": mine, "mine_locked": locked, "role": role, "allies": allies, "enemies": enemies, "bans": bans, "cands": cands, "top": top, "mode": mode,
-            "lane_opp": lane_opp, "ban_ideas": ideas, "meta_bans": threats,
+            "lane_opp": lane_opp, "ban_ideas": ideas, "meta_bans": threats, "meta_spare": spare,
             "turn": my_turn(session), "ally_stats": als, "enemy_stats": ens,
             "pct_scale": 0.8 * (w["mastery"] + w["winrate"]) if mode["kind"] == "aram" else 0.6 * sum(w.values()),
             "enemy_cells": [{"cell": p["cellId"], "champ": p["championId"] or 0, "puuid": p.get("puuid", ""), "name": p.get("gameName", "")}
@@ -1566,7 +1567,7 @@ def run(conf, champs, ui):
                             next_probe = time.time() + ((10 if live_on else 20) if snap else 3)   # sin respuesta (pantalla de carga) se reintenta pronto
                             if snap:
                                 if live_on:
-                                    summary = live.summarize(snap, champs)
+                                    summary = live.summarize(snap, champs, getattr(getattr(ui, "kit", None), "items", None))
                                     if summary:
                                         getattr(ui, "live", lambda d: None)(summary)
                                 if mayhem_live:   # se guarda lo que traiga para poder mejorarlo

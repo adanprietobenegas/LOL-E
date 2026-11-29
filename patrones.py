@@ -86,9 +86,15 @@ def until(p):
     return UNTIL.get((p or {}).get("clave"))
 
 
-def goal(p):
-    """Un objetivo medible para la próxima partida, sacado del patrón (None si no hay patrón)."""
-    return "Tu objetivo: " + GOAL[p["clave"]] if p and p.get("clave") in GOAL else None
+LANERS = ("TOP", "MIDDLE", "BOTTOM")
+
+
+def goal(p, role=""):
+    """Un objetivo medible para la próxima partida, sacado del patrón (None si no hay patrón). Con `role` (tu línea ahora o en esa partida): el de
+    súbditos no se enseña de jungla ni de apoyo."""
+    if not p or p.get("clave") not in GOAL or (p["clave"] == "farmeo_10" and role and role not in LANERS):
+        return None
+    return "Tu objetivo: " + GOAL[p["clave"]]
 
 
 def result(a, p):

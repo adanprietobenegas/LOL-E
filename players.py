@@ -298,9 +298,21 @@ def fetch_roster(lcu, roster, emit, progress=None, known=None):
     emit(dict(found))
 
 
+NAMES = {}   # {puuid: nombre} de quien va contigo: se sabe ya en la sala, antes de que termine de leerse su perfil
+
+
 def lobby_party(lcu, my_puuid):
     """Puuids del resto de tu grupo (dúo o grupo de 5) mientras estás en la sala."""
     lob = lcu.get("/lol-lobby/v2/lobby")
     if not lob:
         return None
-    return {m["puuid"] for m in lob.get("members", []) if m.get("puuid") and m["puuid"] != my_puuid}
+    party = {m["puuid"] for m in lob.get("members", []) if m.get("puuid") and m["puuid"] != my_puuid}
+    for pu in party - set(NAMES):
+        try:
+            s = lcu.get(f"/lol-summoner/v1/summoners-by-puuid-cached/{pu}") or {}
+            name = s.get("gameName") or s.get("displayName") or ""
+            if name:
+                NAMES[pu] = name
+        except Exception:
+            pass   # el nombre llegará con su perfil
+    return party

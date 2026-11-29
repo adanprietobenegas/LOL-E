@@ -218,7 +218,7 @@ class GameView:
                 if now >= until:
                     return None
                 self.goal_until = until
-            return patrones.goal(p)
+            return patrones.goal(p, plan.get("role") or "")
         except Exception:
             return None
 
