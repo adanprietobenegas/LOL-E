@@ -58,6 +58,11 @@ def _side(code):
     return ""
 
 
+def unseen(players, team):
+    """¿Hay alguien de ese equipo del que aún no se ha visto ningún objeto? Los del rival llegan según se ven: sin ellos, su total no se puede comparar."""
+    return any(p["team"] == team and not p["value"] for p in players or [])
+
+
 def summarize(d, champs, items_db=None):
     """Resumen de una muestra de la API en vivo; None si no se parece a una (sin jugadores)."""
     if not isinstance(d, dict) or not d.get("allPlayers"):
@@ -233,8 +238,11 @@ def lane_rival(snap):
 def duel_line(yo, rival, name=""):
     """Una frase con cómo vas frente a tu rival directo: nivel, objetos y marcador. Solo opina de los objetos si la diferencia es clara
     (15 % o más y al menos 500 de oro): con menos, es ruido."""
-    txt = (f"Tu rival directo{', ' + name if name else ''}: nivel {rival['level']} (tú {yo['level']}) · objetos {money(rival['value'])} "
+    suyos = money(rival["value"]) if rival["value"] else "sin ver"
+    txt = (f"Tu rival directo{', ' + name if name else ''}: nivel {rival['level']} (tú {yo['level']}) · objetos {suyos} "
            f"(tú {money(yo['value'])}) · {rival['k']}/{rival['d']}/{rival['a']}.")
+    if not rival["value"]:
+        return txt
     dif = rival["value"] - yo["value"]
     if abs(dif) >= 500 and abs(dif) >= 0.15 * max(1, yo["value"], rival["value"]):
         txt += " Va por delante en objetos." if dif > 0 else " Vas por delante en objetos."

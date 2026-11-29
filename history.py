@@ -223,7 +223,8 @@ def load_all(history_path, legacy_path):
         if gid not in data and isinstance(v, dict) and v.get("t"):
             data[gid] = {"id": gid, "t": v["t"], "d": 0, "q": v.get("q", 0), "c": v["c"], "w": bool(v["w"]), "r": v.get("r", ""),
                          "k": None, "de": None, "a": None, "cs": None, "lv": None, "dm": None, "g": None, "v": None, "rm": False}
-    return sorted(data.values(), key=lambda e: -e["t"])
+    # la herramienta de práctica no es una partida: se guarda, pero no sale ni cuenta (aparecía como derrota)
+    return sorted((e for e in data.values() if e.get("gm") != "PRACTICETOOL"), key=lambda e: -e["t"])
 
 
 def kda(e):

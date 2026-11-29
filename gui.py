@@ -1313,6 +1313,7 @@ class GUI:
     ORDERS = {   # orden de los bloques de la selección según lo que hay que hacer ahora
         "ban": ["turn", "draft", "ideas", "duo", "aram", "recs", "counter", "mypick", "lobby", "enemies", "bans"],
         "pick": ["turn", "draft", "duo", "aram", "recs", "counter", "mypick", "ideas", "lobby", "enemies", "bans"],
+        "myturn": ["turn", "draft", "aram", "recs", "duo", "counter", "mypick", "ideas", "lobby", "enemies", "bans"],
         "locked": ["turn", "draft", "mypick", "duo", "aram", "recs", "counter", "lobby", "enemies", "bans", "ideas"],
     }
 
@@ -1321,7 +1322,7 @@ class GUI:
         try:
             r, ses = ctx["r"], ctx["session"]
             ban = r.get("turn") == "ban" or (ses or {}).get("timer", {}).get("phase") == "PLANNING"
-            kind = "ban" if ban else ("locked" if r.get("mine_locked") else "pick")
+            kind = "ban" if ban else "locked" if r.get("mine_locked") else "myturn" if r.get("turn") == "pick" else "pick"
             if kind == getattr(self, "_order_kind", None):
                 return False
             self._order_kind = kind

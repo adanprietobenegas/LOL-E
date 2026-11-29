@@ -75,7 +75,11 @@ def rank_block(ui, parent, title, rk):
 class ProfileCard(Section):
     def key(self, ctx):
         i = ctx["info"] or {}
-        return (json.dumps(i.get("profile"), sort_keys=True, default=str), tuple(i.get("form", [])), i.get("games"))
+        return (json.dumps(i.get("profile"), sort_keys=True, default=str), tuple(i.get("form", [])), i.get("games"), self.narrow(ctx))
+
+    @staticmethod
+    def narrow(ctx):
+        return ctx.get("width", 1000) < 700
 
     def build(self, ctx):
         ui = self.ui
@@ -93,26 +97,33 @@ class ProfileCard(Section):
         ui.lbl(mid, pr.get("name") or "Invocador", 20, "fg", True, True).pack(anchor="w")
         sub = f"#{pr['tag']}   ·   Nivel {pr['level']}" if pr.get("tag") else ""
         ui.lbl(mid, sub, 11, "dim").pack(anchor="w")
-        right = ui.frame(top)
-        right.pack(side="right", anchor="n")
-        ui.lbl(right, "ÚLTIMAS 5 PARTIDAS", 9, "dim", True).pack(anchor="e")
+        narrow = self.narrow(ctx)   # en estrecho el nombre y las 5 partidas no caben en la misma fila, ni los rangos en dos columnas
+        side = "w" if narrow else "e"
+        right = ui.frame(c if narrow else top)
+        if narrow:
+            right.pack(fill="x", pady=(8, 0))
+        else:
+            right.pack(side="right", anchor="n")
+        ui.lbl(right, "ÚLTIMAS 5 PARTIDAS", 9, "dim", True).pack(anchor=side)
         row = ui.frame(right)
-        row.pack(anchor="e", pady=(4, 0))
+        row.pack(anchor=side, pady=(4, 0))
         for w in info.get("form") or []:
             ctk.CTkLabel(row, text="V" if w else "D", width=26, height=24, corner_radius=7, font=ui.font(11, True, True),
                          fg_color=PAL["good" if w else "bad"], text_color=ON_FILL).pack(side="left", padx=2)
         if not info.get("form"):
             ui.lbl(row, "—", 12, "dim").pack()
         if info.get("form") and info["form"][-3:] == [False] * 3:
-            ui.lbl(right, "Llevas 3 derrotas seguidas", 10, "warn", True).pack(anchor="e", pady=(4, 0))
+            ui.lbl(right, "Llevas 3 derrotas seguidas", 10, "warn", True).pack(anchor=side, pady=(4, 0))
         grid = ui.frame(c)
         grid.pack(fill="x", pady=(12, 0))
-        for k in range(2):
+        cols = 1 if narrow else 2
+        for k in range(cols):
             grid.columnconfigure(k, weight=1, uniform="rk")
-        rank_block(ui, grid, "Solo / Dúo", pr.get("solo")).grid(row=0, column=0, sticky="ew", padx=(0, 4))
-        rank_block(ui, grid, "Flexible", pr.get("flex")).grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        rank_block(ui, grid, "Solo / Dúo", pr.get("solo")).grid(row=0, column=0, sticky="ew", padx=(0, 0 if narrow else 4))
+        rank_block(ui, grid, "Flexible", pr.get("flex")).grid(row=1 if narrow else 0, column=cols - 1, sticky="ew",
+                                                             padx=(0 if narrow else 4, 0), pady=(8 if narrow else 0, 0))
         if pr.get("prem"):
-            rank_block(ui, grid, "Clasificatorias de 5", pr["prem"]).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+            rank_block(ui, grid, "Clasificatorias de 5", pr["prem"]).grid(row=2 if narrow else 1, column=0, columnspan=cols, sticky="ew", pady=(8, 0))
 
 
 class TourOffer(Section):

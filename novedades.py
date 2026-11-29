@@ -10,6 +10,12 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.34.1", "fecha": "30 de noviembre de 2026", "titulo": "Arreglos vistos jugando", "items": [
+        ("mejora", 'Cuando te toca elegir, las recomendaciones van antes que «Tu dúo».'),
+        ("arreglo", 'La herramienta de práctica ya no sale en el historial ni cuenta como derrota.'),
+        ("arreglo", 'Si aún no se han visto los objetos de algún rival, el oro en objetos ya no te da una ventaja que no es real.'),
+        ("arreglo", 'Con la ventana estrecha, tu perfil en Inicio ya no se corta.'),
+    ]},
     {"v": "1.34.0", "fecha": "29 de noviembre de 2026", "titulo": "Hechizos con un botón", "items": [
         ("nuevo", '«Enviar hechizos» en la selección: pone los de la build y deja Destello en la tecla en la que lo llevas.'),
         ("mejora", 'Al empezar la selección, LOL-E la abre aunque estés en otra pestaña.'),

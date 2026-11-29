@@ -1860,6 +1860,32 @@ class LaSeleccionSeAbreSola(unittest.TestCase):
         self.assertEqual(w.page, "partida")
 
 
+class VistoConLa134(unittest.TestCase):
+    def test_la_practica_no_sale_ni_cuenta(self):
+        import history
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "h.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"1": {"id": "1", "t": 2, "gm": "PRACTICETOOL", "q": 3140}, "2": {"id": "2", "t": 1, "gm": "CLASSIC", "q": 420}}, f)
+            self.assertEqual([e["id"] for e in history.load_all(p, os.path.join(tmp, "no.json"))], ["2"])
+
+    def test_sin_ver_los_objetos_del_rival_no_se_compara(self):
+        import live
+        ps = [{"team": "ORDER", "value": 500}, {"team": "CHAOS", "value": 400}, {"team": "CHAOS", "value": 0}]
+        self.assertTrue(live.unseen(ps, "CHAOS"))
+        self.assertFalse(live.unseen(ps, "ORDER"))
+        p = {"level": 1, "value": 500, "k": 0, "d": 0, "a": 0}
+        txt = live.duel_line(p, {**p, "value": 0})
+        self.assertIn("objetos sin ver", txt)
+        self.assertNotIn("delante", txt)
+
+    def test_en_tu_turno_la_recomendacion_va_antes_que_el_duo(self):
+        import gui
+        orden = gui.GUI.ORDERS["myturn"]
+        self.assertLess(orden.index("recs"), orden.index("duo"))
+        self.assertEqual(sorted(orden), sorted(gui.GUI.ORDERS["pick"]))
+
+
 class FilasDeLaBarraIrA(unittest.TestCase):
     def test_reparto(self):
         from ui_kit import flow

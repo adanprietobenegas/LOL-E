@@ -99,11 +99,12 @@ class BarRow:
         self.right_bar = self.cv.create_rectangle(0, S(20), S(width), S(27), fill=NEUTRAL, outline="")
         self.t_left = self.cv.create_text(0, S(8), text="", anchor="w", fill=ui.hexm(PAL["fg"]), font=ui.tkf(12, True, False))
         self.t_right = self.cv.create_text(S(width), S(8), text="", anchor="e", fill=ui.hexm(PAL["fg"]), font=ui.tkf(12, True, False))
-        self.cv.create_text(S(width / 2), S(8), text=title, anchor="center", fill=dim, font=ui.tkf(10, False, False))
+        self.t_title = self.cv.create_text(S(width / 2), S(8), text=title, anchor="center", fill=dim, font=ui.tkf(10, False, False))
         self.last = None
 
-    def update(self, a, b, fmt, ca, cb):
-        key = (a, b, fmt(a), fmt(b), ca, cb)
+    def update(self, a, b, fmt, ca, cb, missing=False):
+        """`missing`: faltan datos del rival; se enseña tu cifra, la suya como «?» y la barra sin repartir."""
+        key = (a, b, fmt(a), fmt(b), ca, cb, missing)
         if key == self.last:
             return
         self.last = key
@@ -121,6 +122,13 @@ class BarRow:
         fg, dim = self.ui.hexm(PAL["fg"]), self.ui.hexm(PAL["dim"])
         self.cv.itemconfigure(self.t_left, text=fmt(a), fill=fg if mine_on else dim)
         self.cv.itemconfigure(self.t_right, text=fmt(b), fill=fg if other_on else dim)
+        self.cv.itemconfigure(self.t_title, text=self.title + (" · rivales sin ver" if missing else ""))
+        if missing:
+            self.cv.coords(self.left_bar, 0, S(20), S(self.W), S(27))
+            self.cv.coords(self.right_bar, S(self.W), S(20), S(self.W), S(27))
+            self.cv.itemconfigure(self.left_bar, fill=NEUTRAL)
+            self.cv.itemconfigure(self.t_left, fill=fg)
+            self.cv.itemconfigure(self.t_right, text="?", fill=dim)
 
 
 class Hint:
@@ -328,7 +336,7 @@ class LiveView:
         teams = snap["teams"]
         a, b = teams.get(kmine, {}), teams.get(kother, {})
         self.bar_kills.update(a.get("kills", 0), b.get("kills", 0), str, c_mine, c_other)
-        self.bar_gold.update(a.get("value", 0), b.get("value", 0), live.money, c_mine, c_other)
+        self.bar_gold.update(a.get("value", 0), b.get("value", 0), live.money, c_mine, c_other, known and live.unseen(snap["players"], kother))
         good, bad, dim = ui.hexm(PAL["good"]), ui.hexm(PAL["bad"]), ui.hexm(PAL["dim"])
         for key, _title in OBJECTIVES:
             va, vb = a.get(key, 0), b.get(key, 0)

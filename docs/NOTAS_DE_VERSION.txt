@@ -7,6 +7,14 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.34.1   (30 de noviembre de 2026)
+---------------------------------------------------------------------
+
+  · history.load_all excluye PRACTICETOOL (se sigue guardando); la cola 3140 ya no se anota como desconocida.
+  · live.unseen: BarRow en neutro con «rivales sin ver» y «?»; duel_line sin comparar si no se han visto sus objetos.
+  · ProfileCard estrecha (<700): las 5 partidas bajo el nombre y rangos en una columna. Orden «myturn»: recomendaciones antes que el dúo.
+  · 311 pruebas. Nada de esto visto aún en una partida real.
+
 VERSIÓN 1.34.0   (29 de noviembre de 2026)
 ---------------------------------------------------------------------
 

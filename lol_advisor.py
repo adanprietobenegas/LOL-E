@@ -18,7 +18,7 @@ import synergy
 import trends
 from sounds import SOUNDS, PHASES, NONE, FILE, phase_cfg, play_file, synth_wav, play_alert, play_phase, beep  # noqa: F401  (los usa la ventana)
 
-APP_NAME, APP_VERSION = "LOL-E", "1.34.0"
+APP_NAME, APP_VERSION = "LOL-E", "1.34.1"
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 # instalado: los datos de cada usuario van a su perfil; en desarrollo, junto al script
@@ -641,7 +641,7 @@ def check_schema():
 
 def note_queue(q):
     """Una cola que LOL-E no conoce cae en «Otros»: se apunta una vez para poder añadirla (la 1740 pasó desapercibida)."""
-    if q and q not in _DIAG["queues"] and queue_group(q) == "Otros":
+    if q and q != 3140 and q not in _DIAG["queues"] and queue_group(q) == "Otros":   # 3140: herramienta de práctica (no cuenta)
         _DIAG["queues"].add(q)
         diag(f"Cola desconocida: {q} (se agrupa en «Otros»)")
 
