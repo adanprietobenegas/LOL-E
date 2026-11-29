@@ -426,7 +426,6 @@ class GUI:
     pending_show, last_show_t, last_turn = None, 0.0, None
     assets_pending, last_assets_t, assets_since = False, 0.0, 0.0
     last_late_t = 0.0
-    auto_game = False
 
     def analysis(self, gid, data):
         self.q.put(("analysis", gid, data))
@@ -551,7 +550,6 @@ class GUI:
                 self.game_view.tab = "Plan"   # al empezar la partida se ve el plan, no el análisis de la anterior
                 self.game_view.sig = None
                 if self.page == "asesor":  # empieza la partida: la ventana enseña tu plan en vez de volver al inicio
-                    self.auto_game = True
                     self.page = "partida"
                     self.tab_seg.set("Partida")
                     self.apply_page()
@@ -602,7 +600,6 @@ class GUI:
             except Exception:
                 pass
         if not had_plan and self.page == "asesor" and self.view in ("idle", None):   # sin campeón marcado: igualmente se enseña la partida
-            self.auto_game = True
             self.page = "partida"
             self.tab_seg.set("Partida")
             self.game_view.tab = "Plan"
@@ -610,6 +607,14 @@ class GUI:
         elif self.view == "game":
             self.game_view.sig = None
             self.game_view.refresh(self.make_ctx(), True)
+
+    def show_selection_tab(self):
+        self.page = "asesor"
+        self.tab_seg.set("Asesor")
+        try:
+            self.datos_btn.configure(border_color=PAL["edge"])
+        except Exception:
+            pass
 
     def handle_event(self, ev, kind):
         if True:
@@ -626,10 +631,8 @@ class GUI:
                     self.apply_opp(r)
                     self.update_plan(r)
                     self.infer_lane_opp()
-                    if first and self.auto_game and self.page == "partida":  # nueva selección: se vuelve al Asesor
-                        self.auto_game = False
-                        self.page = "asesor"
-                        self.tab_seg.set("Asesor")
+                    if first and self.page != "asesor":   # empieza la selección: se abre sola aunque estés en otra pestaña (después puedes ir donde quieras)
+                        self.show_selection_tab()
                     self.apply_window()
                     if first and self.conf.get("topmost_mode", "seleccion") != "nunca":
                         try:
@@ -1920,7 +1923,7 @@ class GUI:
         section("Acerca de")
         k.clbl(sc, f"{APP_NAME} {APP_VERSION}\nNo está respaldado por Riot Games ni refleja las opiniones de Riot Games "
                    "ni de nadie que participe oficialmente en League of Legends. Lee datos "
-                   "de tu cliente y de la API local de la partida; solo escribe objetos o runas en el cliente si tú lo pides, y nunca interviene en el juego.", 10, "dim", wraplength=self.note_w(), justify="left").pack(
+                   "de tu cliente y de la API local de la partida; solo escribe objetos, runas o hechizos en el cliente si tú lo pides, y nunca interviene en el juego.", 10, "dim", wraplength=self.note_w(), justify="left").pack(
             anchor="w", padx=16, pady=(0, 12))
 
     _opp_checked = False   # ya se ha contrastado el rival de línea con la partida en vivo

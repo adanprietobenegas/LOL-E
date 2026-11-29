@@ -13,7 +13,7 @@ Versión: la 1.33.2 o posterior (se ve arriba, junto al nombre). Se actualiza so
 | Bans | Primero las ideas de baneo; si no tienes datos contra nadie, las del meta de tu línea |
 | Bajo «Te toca…» | Una línea con el daño, tanques y control de los rivales y de tu equipo |
 | Un aliado solo marca un campeón | Aro naranja y «Sin confirmar»; al bloquear pasa a normal |
-| Bloqueas | Tu build sube arriba, con «Enviar objetos al cliente» encima y los nombres de las runas debajo y «Enviar runas al cliente» (comprueba en el cliente que quedan puestas) |
+| Bloqueas | Tu build sube arriba, con «Enviar objetos», «Enviar runas» y «Enviar hechizos» encima (comprueba en el cliente que Destello sigue en su tecla) y los nombres de las runas debajo y «Enviar runas al cliente» (comprueba en el cliente que quedan puestas) |
 | Intercambio | Se ven los campeones nuevos, también el tuyo |
 | Barra «Ir a» | Fija arriba; cada botón lleva a su bloque |
 

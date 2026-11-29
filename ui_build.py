@@ -477,7 +477,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
         itemset.send_async(ui.conf, uid, title, cid, blocks, res, champs[cid].get("icon"))
         row.after(300, poll)
 
-    btn = ctk.CTkButton(row, text="Enviar objetos al cliente", height=28, width=180, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
+    btn = ctk.CTkButton(row, text="Enviar objetos", height=28, width=120, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
                         text_color=ON_FILL, text_color_disabled=ON_FILL, command=go)   # mientras envía se sigue leyendo
     btn.pack(side="left", padx=(0, 8))
     rd, pick_key = ui.runedata or {}, (cid, lane, enemy)
@@ -503,9 +503,11 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
             poll_runes(_RUNE_SENT[key], rune_ids(page["runes"]))
         rbtn = ctk.CTkButton(row, text="Enviar runas", height=28, width=120, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
                              text_color=ON_FILL, command=go_runes)
-        rbtn.pack(side="left")
+        rbtn.pack(side="left", padx=(0, 8))
         ui.tip(rbtn, "Envía la página de runas que se está enseñando más abajo (la más usada, o la que hayas elegido) a tu cliente, como «LOL-E · campeón».")
     msg.pack(fill="x")
+    if len(d.get("spells") or []) == 2:
+        spell_button(ui, parent, row, msg, list(d["spells"]))
     var = ctk.BooleanVar(value=bool(ui.conf.get("auto_itemset")))
 
     def toggle():
@@ -517,7 +519,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
     sw.pack(anchor="w", pady=(0, 8))
     explica = ("Crea un conjunto de objetos propio en tu cliente («LOL-E · campeón · línea»). El juego lo lee al EMPEZAR la partida: envíalo durante la "
                "selección; si lo envías con la partida ya cargada, aparecerá en la siguiente. Solo se tocan los conjuntos de LOL-E; los tuyos no. "
-               "Las runas van aparte, con «Enviar runas»; los hechizos ponlos tú en el cliente.")
+               "Las runas y los hechizos van aparte, con «Enviar runas» y «Enviar hechizos».")
     ui.tip(btn, explica)
     ui.tip(sw, explica)
 
@@ -526,6 +528,34 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
             go()
     if ui.conf.get("auto_itemset"):
         row.after(400, go_auto)
+
+
+def spell_button(ui, parent, row, after, spells):
+    """«Enviar hechizos», en la misma fila: solo al pulsarlo se ponen en tu selección (ver spellsend.py)."""
+    res = {}
+    note = ui.lbl(parent, "", 10, "dim", anchor="w", justify="left", wraplength=420)
+
+    def poll():
+        if not note.winfo_exists():
+            return
+        sending = res.get("state") == "sending"
+        btn.configure(state="disabled" if sending else "normal")
+        note.configure(text="Enviando los hechizos…" if sending else res.get("msg", ""),
+                       fg=ui.hexm(PAL["warn" if not sending and not res.get("ok") else "dim"]))
+        if not note.winfo_manager():
+            note.pack(fill="x", after=after)
+        if sending:
+            note.after(300, poll)
+
+    def go():
+        import spellsend
+        names = {s: (((ui.runedata or {}).get("spells") or {}).get(s) or {}).get("n", s) for s in spells}
+        spellsend.send_async(ui.conf, spells, names, res)
+        poll()
+    btn = ctk.CTkButton(row, text="Enviar hechizos", height=28, width=120, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
+                        text_color=ON_FILL, text_color_disabled=ON_FILL, command=go)
+    btn.pack(side="left")
+    ui.tip(btn, "Pone en tu selección los hechizos de esta build. Destello se queda en la tecla en la que lo llevas.")
 
 
 _RUNE_PICK = {}   # (campeón, línea, rival) -> página de runas elegida (se recuerda al repintar)
@@ -681,7 +711,7 @@ def rune_send_row(ui, parent, champs, cid, rn, rd, key, width, auto=False):
     if auto:
         row.after(400, go_auto)   # al cambiar de página (más usada / mayor % de victorias) con el interruptor puesto
     ui.tip(btn, "Escribe estas runas en una página de tu cliente llamada «LOL-E · campeón» y la selecciona. Si no hay hueco, no borra ninguna: te lo dice. "
-                "Los hechizos no se envían.")
+                "Los hechizos van aparte, con «Enviar hechizos».")
     paint()
 
 

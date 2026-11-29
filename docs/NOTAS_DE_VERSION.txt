@@ -7,6 +7,13 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.34.0   (29 de noviembre de 2026)
+---------------------------------------------------------------------
+
+  · spellsend.py: PATCH my-selection solo con el botón «Enviar hechizos» (ui_build.spell_button), Destello en su tecla (conf flash_key), comprobado leyendo la selección.
+  · La selección se abre sola al empezar desde cualquier pestaña (gui.show_selection_tab); desaparece auto_game. Prototipos v1 y v2 sin nombre de invocador.
+  · 308 pruebas. Nada visto aún en una partida real ni contra el cliente real.
+
 VERSIÓN 1.33.2   (29 de noviembre de 2026)
 ---------------------------------------------------------------------
 

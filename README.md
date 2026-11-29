@@ -34,7 +34,7 @@ No hace falta tener Python ni nada más. Se actualiza solo: al abrirse y cada po
 | `backfill.py` | Analiza en segundo plano (fuera de cola y partida) las últimas partidas que faltan |
 | `duo.py` | Tu historial con quien vas en dúo o en grupo |
 | `rivals.py` | Tu historial contra el rival de línea (resultados y minuto 10) |
-| `itemset.py`, `runesend.py`, `sounds.py` | Envío al cliente (solo si se pide) del conjunto de objetos y de la página de runas «LOL-E»; sonidos por fase |
+| `itemset.py`, `runesend.py`, `spellsend.py`, `sounds.py` | Envío al cliente (solo si se pide) del conjunto de objetos, de la página de runas «LOL-E» y de los hechizos; sonidos por fase |
 | `herramientas/` | Scripts de demo y pruebas de modos de juego; `tests_unitarios.py` (28 pruebas de la lógica, sin cliente ni ventana: `python herramientas/tests_unitarios.py`) |
 
 ## Para desarrolladores: ejecutarlo desde el código

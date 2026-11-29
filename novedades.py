@@ -10,6 +10,11 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.34.0", "fecha": "29 de noviembre de 2026", "titulo": "Hechizos con un botón", "items": [
+        ("nuevo", '«Enviar hechizos» en la selección: pone los de la build y deja Destello en la tecla en la que lo llevas.'),
+        ("mejora", 'Al empezar la selección, LOL-E la abre aunque estés en otra pestaña.'),
+        ("mejora", 'El botón de objetos se llama «Enviar objetos» y los tres caben en una fila.'),
+    ]},
     {"v": "1.33.2", "fecha": "29 de noviembre de 2026", "titulo": "Consejos según tu línea y más campeones", "items": [
         ("nuevo", '«Más ideas» bajo las recomendaciones: las siguientes con su nombre y afinidad, y «Ver más en la lista».'),
         ("nuevo", 'En clasificatorias sin posiciones, si solo un rival suele jugar en tu línea aparece como «Probable». En partida manda el real.'),

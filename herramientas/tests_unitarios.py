@@ -1796,6 +1796,70 @@ class EnvioDeRunas(unittest.TestCase):
             self.assertFalse(runesend.send({}, "Urgot", self.RN, self.RD)[0])
 
 
+class EnvioDeHechizos(unittest.TestCase):
+    def test_destello_se_queda_en_su_tecla(self):
+        from spellsend import arrange
+        self.assertEqual(arrange([4, 12], [4, 14]), (4, 12))
+        self.assertEqual(arrange([4, 12], [14, 4]), (12, 4))
+        self.assertEqual(arrange([12, 4], [6, 7]), (12, 4))      # sin Destello ahora ni recordado: en la F
+        self.assertEqual(arrange([12, 4], [6, 7], 0), (4, 12))   # recordado en la D
+        self.assertEqual(arrange([6, 12], [12, 4]), (12, 6))     # sin Destello, lo que ya llevas no cambia de tecla
+        self.assertIsNone(arrange([4], [4, 14]))
+        self.assertIsNone(arrange([4, 4], [4, 14]))
+
+    class Cliente:
+        def __init__(self, spells, obedece=True):
+            self.spells, self.obedece, self.writes = spells, obedece, []
+
+        def get(self, path):
+            if self.spells is None:
+                return None
+            return {"localPlayerCellId": 2, "myTeam": [{"cellId": 2, "spell1Id": self.spells[0], "spell2Id": self.spells[1]}]}
+
+        def call(self, lcu, method, path, body=None):
+            self.writes.append((method, path))
+            if self.obedece:
+                self.spells = [body["spell1Id"], body["spell2Id"]]
+
+    def enviar(self, c, conf):
+        import spellsend
+        with mock.patch("itemset._call", c.call):
+            return spellsend.apply(c, [4, 12], conf)
+
+    def test_escribe_solo_tus_hechizos_y_lo_comprueba(self):
+        c, conf = self.Cliente([4, 14]), {}
+        self.assertTrue(self.enviar(c, conf)[0])
+        self.assertEqual((c.spells, conf["flash_key"]), ([4, 12], 0))
+        self.assertEqual(c.writes, [("PATCH", "/lol-champ-select/v1/session/my-selection")])
+        self.assertFalse(self.enviar(self.Cliente([4, 14], obedece=False), {})[0])
+
+    def test_fuera_de_la_seleccion_no_toca_nada(self):
+        c = self.Cliente(None)
+        self.assertFalse(self.enviar(c, {})[0])
+        self.assertEqual(c.writes, [])
+
+    def test_la_demostracion_no_escribe(self):
+        import spellsend
+        with mock.patch.object(spellsend.core, "DEMO_MODE", True, create=True):
+            self.assertFalse(spellsend.send({}, [4, 12])[0])
+
+
+class LaSeleccionSeAbreSola(unittest.TestCase):
+    def test_solo_al_empezar_la_seleccion(self):
+        import gui
+        from types import SimpleNamespace as NS
+        nada = lambda *a: None
+        w = NS(ctx={}, advisor="idle", page="historial", opp_choice=0, last_turn=None, kit=NS(anim=False), conf={"topmost_mode": "nunca"},
+               new_cycle=nada, apply_opp=nada, update_plan=nada, infer_lane_opp=nada, apply_window=nada, apply_page=nada, tab_seg=mock.Mock(), datos_btn=mock.Mock())
+        w.show_selection_tab = lambda: gui.GUI.show_selection_tab(w)
+        gui.GUI.handle_event(w, ("show", {}, {}, 0), "show")
+        self.assertEqual(w.page, "asesor")
+        w.tab_seg.set.assert_called_with("Asesor")
+        w.page = "partida"   # te has ido a otra pestaña durante la selección: no se te devuelve
+        gui.GUI.handle_event(w, ("show", {}, {}, 0), "show")
+        self.assertEqual(w.page, "partida")
+
+
 class FilasDeLaBarraIrA(unittest.TestCase):
     def test_reparto(self):
         from ui_kit import flow
@@ -1811,7 +1875,7 @@ class EstadosEntrePartidas(unittest.TestCase):
         from types import SimpleNamespace as NS
         pintar = NS(sig=1, tab="Plan", refresh=lambda *a: None)
         return NS(ctx=ctx, view="idle", page="partida", opp_choice=0, game_view=pintar, refresh_current=lambda *a: None, new_cycle=lambda: None,
-                  make_ctx=lambda: ctx, auto_game=False)
+                  make_ctx=lambda: ctx)
 
     def test_la_seleccion_abandonada_no_es_una_partida(self):
         import gui

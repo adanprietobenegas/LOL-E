@@ -27,7 +27,7 @@ de un resumen: antes de enviar el registro, comprobarla en el navegador.
 > from Lolalytics and op.gg.
 >
 > **League Client API, write (only on the player's request):** one rune page named "LOL-E · champion" (`/lol-perks/v1/pages`,
-> `/lol-perks/v1/currentpage`; other pages are never deleted) and item sets named "LOL-E · …" (`/lol-item-sets/v1/item-sets`). Each has a button;
+> `/lol-perks/v1/currentpage`; other pages are never deleted), the player's two summoner spells in champion select (`/lol-champ-select/v1/session/my-selection`, button only) and item sets named "LOL-E · …" (`/lol-item-sets/v1/item-sets`). Each has a button;
 > each also has an optional switch, off by default, that sends them when the player locks a champion.
 >
 > **Live Client Data API:** scoreboard, items and objective events of the player's own game.
