@@ -188,7 +188,8 @@ class WaitCard(Section):
             goal = None
             try:
                 import patrones
-                goal = patrones.goal(patrones.current(core.CACHE), e.get("r") or "")
+                role = e.get("r") or ""
+                goal = patrones.goal(patrones.current_for(core.CACHE, role), role)
             except Exception:
                 pass
             return e, (lp or {}).get("d"), goal
@@ -1002,8 +1003,8 @@ class DuoCard(Section):
         data = duo.detail(core.CACHE, pu, r["role"], their) if head else None
         core.diag_once(f"Historial con el dúo (cuenta {pu[:8]}): " + ("se enseña" if head else "menos de 3 partidas juntos guardadas"))
         recent = p.get("recent") or []
-        if not head and not recent:
-            return
+        if not head and (not recent or r.get("mine_locked") or self.picking(ctx)):
+            return   # sin historial juntos solo ayuda antes de elegir («Su momento»): al elegir sería una tarjeta vacía delante de las recomendaciones
         wrap = max(260, int(ctx["width"]) - 110)
         c = ui.card(self.box)
         ui.lbl(c, "TU DÚO · " + who.upper(), 10, "dim", True, anchor="w").pack(anchor="w")
@@ -1114,7 +1115,7 @@ class MyPick(Section):
             return
         import ui_opp
         pk = ui_opp.picker(ui, c, cid, lane, r.get("enemies") or [], r.get("lane_opp_auto") or 0,
-                           ui.opp_now(), ui.set_opp, ctx["width"] - 110)
+                           ui.opp_now(), ui.set_opp, ctx["width"] - 110, guess=bool(r.get("lane_opp_guess")))
         if pk is not None:
             pk.pack(fill="x", pady=(0, 12))
         rival_lines(ui, c, r["lane_opp"], r["role"], cid, ctx["width"] - 110)
@@ -1275,6 +1276,7 @@ class Recs(Section):
         self.toggles = {}
         self.list_tab, self.info = "Afinidad", {}
         self.unfolded = None   # campeón con el que pediste ver las recomendaciones después de bloquearlo
+        self.extra = 0         # filas de más que has pedido con «Ver más en la lista» (solo en esta selección)
 
     def key(self, ctx):
         r, cf = ctx["r"], self.ui.conf
@@ -1449,14 +1451,67 @@ class Recs(Section):
         return out
 
     def visible(self):
-        ui, f = self.ui, self.ui.conf["filters"]
+        return self.ranked()[: self.shown_n()]
+
+    def shown_n(self):
+        """Cuántas recomendaciones salen como tarjeta o fila: 3 en compacto (o las que hayas fijado) más las que pidas ver."""
+        return (3 if self.ui.conf["compact"] else self.ui.conf["top_n"]) + self.extra
+
+    def ideas(self, limit=7):
+        """Las siguientes de la lista, las que no caben como fila: se enseñan en pequeño."""
+        return self.ranked()[self.shown_n(): self.shown_n() + limit]
+
+    def ranked(self):
+        """Todas las recomendaciones que pasan los filtros, en el orden elegido."""
+        f = self.ui.conf["filters"]
         if self.kind() != "sr":
-            return sorted(self.r["cands"], key=lambda c: -c["score"])[: 3 if ui.conf["compact"] else ui.conf["top_n"]]
+            return sorted(self.r["cands"], key=lambda c: -c["score"])
         out = self.pool()
         order = {"Afinidad": lambda c: -c["score"], "Meta": lambda c: -(c["meta"]["wr"] if c["meta"] else 0),
                  "Sinergia": lambda c: -c["syn"]["score"], "Maestría": lambda c: -c["mastery"]}[f["orden"]]
         out.sort(key=order)
-        return out[: 3 if ui.conf["compact"] else ui.conf["top_n"]]
+        return out
+
+    def more_ideas(self):
+        """«Más ideas»: las siguientes recomendaciones en una fila de retratos con su afinidad, y la opción de verlas como lista."""
+        ui = self.ui
+        rest = self.ideas(max(3, min(8, int((self.width - 70) // 78))))
+        if not rest and not self.extra:
+            return
+        box = ui.frame(self.dyn)
+        box.pack(fill="x", pady=(8, 0))
+        if rest:
+            ui.lbl(box, "MÁS IDEAS", 9, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
+            row = ui.frame(box)
+            row.pack(anchor="w")
+            for c in rest:
+                cell = ui.frame(row)
+                cell.pack(side="left", anchor="n", padx=(0, 6))
+                icon = ui.champ(cell, c["cid"], 36, False)
+                icon.pack()
+                full = name(c["cid"], ui.champs)
+                ui.lbl(cell, full if len(full) <= 11 else full[:10] + "…", 9, "fg", width=72).pack()   # con nombre: un retrato solo no dice a quién propone
+                ui.lbl(cell, self.pct_text(c), 10, ui.acc, True).pack()
+                ui.tip(icon, name(c["cid"], ui.champs) + ("\n" + " · ".join(c["why"][:3]) if c.get("why") else ""))
+        links = ui.frame(box)
+        links.pack(anchor="w", pady=(4, 0))
+
+        def link(text, step):
+            lab = ui.lbl(links, text, 10, "info", True)
+            lab.pack(side="left", padx=(0, 16))
+            lab.configure(cursor="hand2")
+            lab.bind("<Button-1>", lambda _e=None: self.show_more(step))
+        if rest:
+            link("▸ Ver más en la lista", 5)
+        if self.extra:
+            link("▾ Ver menos", 0)
+
+    def show_more(self, step):
+        """+`step` filas (0: vuelve a las de siempre)."""
+        self.extra = self.extra + step if step else 0
+        if not self.extra:
+            self.sel = 0
+        self.render()
 
     def pct(self, c):
         return self.ui.pct(c["score"], self.r["pct_scale"])
@@ -1611,11 +1666,14 @@ class Recs(Section):
             row.pack(fill="x", pady=4)
             inner = ui.frame(row)
             inner.pack(fill="x", padx=12, pady=12)
-            ui.champ(inner, c["cid"], 40, False).pack(side="left")
+            if compact:
+                inner.pack_configure(pady=6)   # filas bajas en compacto: así las «más ideas» quedan a la vista
+            ui.champ(inner, c["cid"], 32 if compact else 40, False).pack(side="left")
             right = ui.frame(inner)   # antes que el centro: si no, las etiquetas se comían su sitio y «afinidad» salía cortada
             right.pack(side="right", anchor="n")
-            ui.lbl(right, str(pct), 22, ui.acc, True, True).pack(anchor="e")
-            ui.lbl(right, "afinidad", 9, "dim").pack(anchor="e")
+            ui.lbl(right, str(pct), 18 if compact else 22, ui.acc, True, True).pack(anchor="e")
+            if not compact:
+                ui.lbl(right, "afinidad", 9, "dim").pack(anchor="e")
             mid = ui.frame(inner)
             mid.pack(side="left", fill="x", expand=True, padx=12)
             ui.lbl(mid, f"{i}.  {name(c['cid'], ui.champs)}", 14, "fg", True, True).pack(anchor="w")
@@ -1623,6 +1681,7 @@ class Recs(Section):
                 ui.chips(mid, c["why"] or ["encaja con tu rol"], 1 if self.width < 660 else 3)
             if not compact:
                 ui.clickable(row, lambda i=i: (self.set_view("carrusel"), self.pick(i - 1)))
+        self.more_ideas()
 
     # ---- vista «Listas»: muchos campeones de un vistazo, con varios criterios ----
     LISTS = ["Afinidad", "Meta", "Contra tu rival", "Ventaja vs rival", "Mis campeones"]
@@ -2305,7 +2364,8 @@ class CounterPicks(Section):
             row.pack(fill="x", pady=(8, 2))
             ui.champ(row, cid, 28, False, "#ff5a5f").pack(side="left", padx=(0, 8))
             ui.lbl(row, ("Tu rival de línea: " if mine else "") + name(cid, ui.champs), 12, "fg", True).pack(side="left")
-            ui.lbl(row, f"   {ln.lower()}" + ("" if mine else " · según su línea habitual"), 10, "dim").pack(side="left")
+            how = ("" if not r.get("lane_opp_guess") or ui.opp_now() else " · probable") if mine else " · según su línea habitual"
+            ui.lbl(row, f"   {ln.lower()}" + how, 10, "dim").pack(side="left")
             st = self.fetch(cid, lane)
             if st == "cargando":
                 ui.lbl(c, "Cargando…", 10, "dim", anchor="w").pack(anchor="w")

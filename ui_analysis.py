@@ -251,8 +251,7 @@ class AnalysisView:
         result = goal = None
         try:
             import patrones
-            pattern = patrones.current(core.CACHE)
-            result, goal = patrones.result(a, pattern), patrones.goal(pattern, analysis.me(a).get("role") or "")
+            result, goal = self.goal_pair(a)
         except Exception:
             core.log_exc("Objetivo en el resumen")
         narrow = gv.width < 640
@@ -267,12 +266,18 @@ class AnalysisView:
         from ui_views import small_btn
         small_btn(ui, host, "Ver el análisis completo", self.show_full, 220).pack(anchor="w", pady=(10, 4))
 
+    def goal_pair(self, a):
+        """(resultado del objetivo en esta partida | None, objetivo para la siguiente | None), según tu línea y tu campeón de esa partida."""
+        import patrones
+        m = analysis.me(a)
+        role, cid = m.get("role") or "", m.get("champ") or 0
+        pattern = patrones.current_for(core.CACHE, role, cid)
+        return patrones.result(a, pattern), patrones.goal(pattern, role, self.cname(cid) if cid else "")
+
     def goal_now(self, a):
         """(¿se cumplió? y frase | None, objetivo para la siguiente | None) según tu patrón de derrotas."""
         try:
-            import patrones
-            pattern = patrones.current(core.CACHE)
-            return patrones.result(a, pattern), patrones.goal(pattern, analysis.me(a).get("role") or "")
+            return self.goal_pair(a)
         except Exception:
             core.log_exc("Objetivo en el resumen")
             return None, None
@@ -431,8 +436,7 @@ class AnalysisView:
             ui.lbl(mid, txt, 13, "good" if d > 0 else "bad" if d < 0 else "dim", True).pack(pady=(2, 0))
             ui.lbl(mid, analysis.rank_text(lp, "ahora "), 9, "dim").pack()
         try:   # el objetivo que llevabas (sacado de tu patrón de derrotas): ¿se cumplió?
-            import patrones
-            res = patrones.result(a, patrones.current(core.CACHE))
+            res = self.goal_pair(a)[0]
         except Exception:
             res = None
         if res:

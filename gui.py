@@ -448,6 +448,7 @@ class GUI:
             return
         sr = kind == "sr"   # ARAM, Arena, etc.: solo el campeón, sin línea ni rivales (no hay build de línea)
         plan = {"cid": r["mine"], "role": (r.get("role") or "") if sr else "", "opp": (r.get("lane_opp") or 0) if sr else 0, "opp_auto": (r.get("lane_opp_auto") or 0) if sr else 0,
+                "opp_guess": bool(sr and r.get("lane_opp_guess")),
                 "enemies": list(r["enemies"]) if sr else [], "allies": list(r["allies"]) if sr else [], "locked": bool(r.get("mine_locked")),
                 "state": "select", "kind": kind, "group": r["mode"].get("group", ""), "mayhem": r["mode"].get("id") in (2400,), "qid": r["mode"].get("id")}
         if plan != {**(self.ctx.get("plan") or {}), "state": "select"}:
@@ -472,6 +473,7 @@ class GUI:
         self._opp_checked = True
         before = plan.get("opp") or 0
         plan["opp_auto"] = plan["opp"] = real
+        plan["opp_guess"] = False
         if real not in (plan.get("enemies") or []):
             plan["enemies"] = list(plan.get("enemies") or []) + [real]
         self.opp_choice = 0
@@ -496,6 +498,7 @@ class GUI:
         MyPick.opened.clear()   # las builds abiertas a mano son de la selección anterior
         if getattr(self, "recs", None) is not None:
             self.recs.unfolded = None   # y las recomendaciones vuelven a plegarse al bloquear
+            self.recs.extra = 0
             self.recs.sel, self.recs.keep_cid = 0, None   # empiezan por la mejor opción, no por la tarjeta que mirabas antes (la lista no se vacía: aún puede repintarse)
         import ui_build, ui_mayhem
         ui_build.OPEN_RUNES.clear()
@@ -590,7 +593,7 @@ class GUI:
             plan["allies"] = [x["cid"] for x in ros if x["team"] == "ally" and not x["me"] and x["cid"]]
             opp = next((x["cid"] for x in ros if x["team"] == "enemy" and x["role"] and x["role"] == plan.get("role") and x["cid"]), 0)
             if opp:
-                plan["opp_auto"] = opp
+                plan["opp_auto"], plan["opp_guess"] = opp, False
             if self.opp_choice and self.opp_choice not in enemies:
                 self.opp_choice = 0
             plan["opp"] = self.opp_choice or plan.get("opp_auto") or plan.get("opp") or 0
@@ -832,7 +835,7 @@ class GUI:
             pass
 
     # ---------- actualizaciones ----------
-    UPDATE_EVERY = 3 * 3600 * 1000     # se vuelve a mirar cada 3 horas: quien deja LOL-E abierto también se actualiza
+    UPDATE_EVERY = 3600 * 1000         # se vuelve a mirar cada hora: quien deja LOL-E abierto también se actualiza (con 3 h hubo que reiniciarla a mano)
     BUSY = ("Matchmaking", "ReadyCheck", "ChampSelect", "GameStart", "InProgress", "Reconnect", "PreEndOfGame", "EndOfGame", "WaitingForStats")   # al acabar, LOL-E aún espera el cambio de PL y analiza la partida
 
     def busy(self):
@@ -1969,12 +1972,12 @@ class GUI:
         r = self.ctx.get("r")
         try:
             import draft5
-            if not r or not draft5.is_draft(r) or r.get("lane_opp") or not r.get("role"):
+            if not r or not draft5.is_draft(r) or (r.get("lane_opp") and not r.get("lane_opp_guess")) or not r.get("role"):
                 return
             roles = draft5.infer_roles(r["enemy_cells"], self.ctx["players"], self.champs)
             opp = next((e["champ"] for e in r["enemy_cells"] if roles.get(e["puuid"]) == r["role"] and e["champ"]), 0)
             if opp:
-                r["lane_opp_auto"] = opp
+                r["lane_opp_auto"], r["lane_opp_guess"] = opp, False
                 r["lane_opp"] = self.opp_choice or opp
                 self.apply_page()
         except Exception:

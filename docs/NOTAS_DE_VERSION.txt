@@ -7,6 +7,13 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.33.2   (29 de noviembre de 2026)
+---------------------------------------------------------------------
+
+  · patrones.find_for / current_for (campeón+línea, línea, líneas, general), claves nuevas jungla_10 y vision_apoyo, guide.for_lane en jungla.
+  · ui_sections.Recs.more_ideas / show_more; lol_advisor.likely_opponent (≥60 % y los demás ≤20 %: 47 aciertos, 3 fallos, 20 sin opinar en 70 partidas).
+  · ui_build.export_row (aviso de runas propio), DuoCard sin tarjeta vacía, UPDATE_EVERY 1 h. 303 pruebas. Nada visto aún en una partida real.
+
 VERSIÓN 1.33.1   (29 de noviembre de 2026)
 ---------------------------------------------------------------------
 

@@ -10,6 +10,14 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.33.2", "fecha": "29 de noviembre de 2026", "titulo": "Consejos según tu línea y más campeones", "items": [
+        ("nuevo", '«Más ideas» bajo las recomendaciones: las siguientes con su nombre y afinidad, y «Ver más en la lista».'),
+        ("nuevo", 'En clasificatorias sin posiciones, si solo un rival suele jugar en tu línea aparece como «Probable». En partida manda el real.'),
+        ("mejora", 'Tu objetivo sale de tus partidas con ese campeón o en esa línea (y dice de cuáles), con objetivos propios de jungla y de apoyo.'),
+        ("arreglo", 'La guía de duelo en jungla ya no habla de oleadas ni de tu torre.'),
+        ("arreglo", 'El aviso de las runas enviadas ya no lo pisa el de los objetos, y «Tu dúo» no deja una tarjeta vacía delante de las recomendaciones.'),
+        ("mejora", 'Las versiones nuevas se buscan cada hora.'),
+    ]},
     {"v": "1.33.1", "fecha": "29 de noviembre de 2026", "titulo": "Arreglos vistos jugando", "items": [
         ("mejora", 'En la selección, «Enviar runas» también arriba, junto al botón de objetos.'),
         ("mejora", 'No se propone banear los campeones que juega quien va contigo, y se dice cuáles se han descartado.'),

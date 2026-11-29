@@ -18,7 +18,7 @@ import synergy
 import trends
 from sounds import SOUNDS, PHASES, NONE, FILE, phase_cfg, play_file, synth_wav, play_alert, play_phase, beep  # noqa: F401  (los usa la ventana)
 
-APP_NAME, APP_VERSION = "LOL-E", "1.33.1"
+APP_NAME, APP_VERSION = "LOL-E", "1.33.2"
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 # instalado: los datos de cada usuario van a su perfil; en desarrollo, junto al script
@@ -840,6 +840,18 @@ def lane_share(cid, role):
         return 0.0
 
 
+RIVAL_SHARE, RIVAL_OTHERS = 0.6, 0.2   # probado con 70 partidas propias: 47 aciertos, 3 fallos y 20 sin opinar
+
+
+def likely_opponent(enemies, role):
+    """El rival que con casi seguridad ocupa tu línea cuando el cliente no da posiciones: juega ahí al menos el 60 % de sus partidas y ningún otro
+    pasa del 20 %. 0 si no está claro (no se adivina entre dos)."""
+    rows = sorted(((lane_share(e, role), e) for e in enemies if e), reverse=True)
+    if rows and rows[0][0] >= RIVAL_SHARE and (len(rows) == 1 or rows[1][0] <= RIVAL_OTHERS):
+        return rows[0][1]
+    return 0
+
+
 def role_fit(c, role, cid=None, conf=None):
     if not role:
         return 0.5
@@ -1183,7 +1195,10 @@ def _advise(session, champs, P, conf, mode):
     enemies = [p["championId"] for p in session["theirTeam"] if p["championId"]]
     lane_opp = next((p["championId"] for p in session["theirTeam"]
                      if p["championId"] and role and norm_role(p.get("assignedPosition")) == role), 0)
-    auto_opp = lane_opp   # el que se deduce solo, por la posición asignada
+    guessed = 0
+    if not lane_opp and role and mode["kind"] == "sr":   # en las colas normales el rival no trae posición: se propone el que casi seguro va a tu línea
+        guessed = lane_opp = likely_opponent(enemies, role)
+    auto_opp = lane_opp   # el que se deduce solo, por la posición asignada o por la línea en la que suele jugarse
     forced = conf.get("_opp") or 0   # rival elegido a mano en la ventana (clave con «_»: no se guarda en config.json)
     if forced and forced in enemies:
         lane_opp = forced   # las puntuaciones («contra tu rival», afinidad, orden) se calculan contra ese
@@ -1241,6 +1256,7 @@ def _advise(session, champs, P, conf, mode):
                       "build": build_tips(champs[cid], ens, als)})
     res = _result(session, champs, P, conf, mode, role, allies, enemies, lane_opp, bans, taken | hovered, cands, ens, als)
     res["lane_opp_auto"] = auto_opp   # la ventana lo necesita para ofrecer «Auto» aunque estés viendo otro rival
+    res["lane_opp_guess"] = bool(guessed)   # es una suposición: la pantalla lo dice
     return res
 
 

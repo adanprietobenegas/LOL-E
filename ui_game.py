@@ -212,13 +212,14 @@ class GameView:
             return None
         try:
             import patrones
-            p = patrones.current(core.CACHE)
+            role, cid = plan.get("role") or "", plan.get("cid") or 0
+            p = patrones.current_for(core.CACHE, role, cid)
             until = patrones.until(p)
             if plan.get("state") == "game" and until:
                 if now >= until:
                     return None
                 self.goal_until = until
-            return patrones.goal(p, plan.get("role") or "")
+            return patrones.goal(p, role, core.name(cid, self.ui.champs) if cid in self.ui.champs else "")
         except Exception:
             return None
 
@@ -300,12 +301,12 @@ class GameView:
             import ui_opp
             if plan.get("state") == "game":   # en partida el rival ya está claro: el selector queda plegado, con el rival actual como resumen
                 def fill_opp(c):
-                    pk_ = ui_opp.picker(ui, c, cid, lane, plan["enemies"], plan.get("opp_auto") or 0, ui.opp_now(), ui.set_opp, self.width - 130)
+                    pk_ = ui_opp.picker(ui, c, cid, lane, plan["enemies"], plan.get("opp_auto") or 0, ui.opp_now(), ui.set_opp, self.width - 130, guess=bool(plan.get("opp_guess")))
                     if pk_ is not None:
                         pk_.pack(fill="x", pady=(4, 8))
                 ui.reg("partida.rival", ui.fold(host, "Rival de línea", fill_opp, ("contra " + core.name(opp, ui.champs)) if opp and opp in ui.champs else "automático", "game_opp", False, padx=0))
             else:
-                pk = ui_opp.picker(ui, host, cid, lane, plan["enemies"], plan.get("opp_auto") or 0, ui.opp_now(), ui.set_opp, self.width - 110)
+                pk = ui_opp.picker(ui, host, cid, lane, plan["enemies"], plan.get("opp_auto") or 0, ui.opp_now(), ui.set_opp, self.width - 110, guess=bool(plan.get("opp_guess")))
                 if pk is not None:
                     pk.pack(fill="x", pady=(0, 8))
                     ui.reg("partida.rival", pk)

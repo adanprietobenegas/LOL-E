@@ -465,7 +465,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
             row.after(300, poll)
             return
         if res.get("state") == "done":
-            msg.configure(text=res["msg"], fg=ui.hexm(PAL["dim"]))
+            msg.configure(text=res["msg"])
             btn.configure(state="normal")
             if not res.get("ok"):
                 _SENT.pop(uid, None)   # no llegó: se puede volver a intentar solo
@@ -482,12 +482,15 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
     btn.pack(side="left", padx=(0, 8))
     rd, pick_key = ui.runedata or {}, (cid, lane, enemy)
     if current_page(champs, cid, d, rd, pick_key) is not None:
+        rmsg = ui.lbl(parent, "", 10, "dim", anchor="w", justify="left", wraplength=420)   # su propia línea: el aviso de los objetos (que se envían solos) la pisaba
         # las runas corren prisa y su fila queda muy abajo (en partidas reales se llegaba con segundos de margen): el botón también aquí arriba
         def poll_runes(res_r, ids):
             if not row.winfo_exists():
                 return
             text, warn = rune_note(ids, res_r, _RUNE_LAST.get("ids"))
-            msg.configure(text=text, fg=ui.hexm(PAL["warn" if warn else "dim"]))
+            rmsg.configure(text=text, fg=ui.hexm(PAL["warn" if warn else "dim"]))
+            if not rmsg.winfo_manager():
+                rmsg.pack(fill="x", after=msg)
             if res_r.get("state") == "sending":
                 row.after(300, poll_runes, res_r, ids)
 

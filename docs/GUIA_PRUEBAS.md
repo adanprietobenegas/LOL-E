@@ -1,6 +1,6 @@
 # Qué probar de LOL-E (para ti y para tu compañero)
 
-Versión: la 1.33.1 o posterior (se ve arriba, junto al nombre). Se actualiza sola cuando está en reposo.
+Versión: la 1.33.2 o posterior (se ve arriba, junto al nombre). Se actualiza sola cuando está en reposo.
 
 ## Antes de jugar
 1. Abre LOL-E y el cliente de League. Arriba debe salir «Conectado a LoL».
@@ -27,6 +27,12 @@ Versión: la 1.33.1 o posterior (se ve arriba, junto al nombre). Se actualiza so
 ## Después
 - El marcador en vivo desaparece.
 - Se abre solo el resumen de la partida, con «Ver el análisis completo»; en Inicio, «Tu última partida» con los PL.
+
+## Nuevo en la 1.33.2
+| Dónde | Qué mirar |
+|---|---|
+| Selección | «Más ideas» bajo las recomendaciones; «Ver más en la lista»; el rival «Probable» |
+| En partida y al acabar | El objetivo dice de dónde sale (con tu campeón, de tu línea) y encaja con ella |
 
 ## Nuevo en la 1.33.1
 | Dónde | Qué mirar |

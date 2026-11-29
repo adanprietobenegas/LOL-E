@@ -3196,6 +3196,68 @@ class VistoEnLaPartidaDel29(unittest.TestCase):
             runesend.page_body = old
             ui_build._RUNE_PICK.pop(key, None)
 
+    def test_se_pueden_ver_mas_recomendaciones(self):
+        import ui_sections as s
+        recs = s.Recs.__new__(s.Recs)
+        recs.ui = type("U", (), {"conf": {"compact": True, "top_n": 5, "filters": {}}})()
+        recs.r = {"mode": {"kind": "aram"}, "cands": [{"cid": i, "score": 100 - i} for i in range(20)]}
+        recs.extra, recs.render = 0, lambda *a: None
+        recs.sel = 4
+        self.assertEqual([c["cid"] for c in recs.visible()], [0, 1, 2])
+        self.assertEqual([c["cid"] for c in recs.ideas(4)], [3, 4, 5, 6])
+        recs.show_more(5)
+        self.assertEqual((len(recs.visible()), recs.ideas(2)[0]["cid"]), (8, 8))
+        recs.show_more(0)
+        self.assertEqual((len(recs.visible()), recs.sel), (3, 0))
+
+    def test_el_rival_probable_solo_si_esta_claro(self):
+        old = core.lane_share
+        reparto = {1: 0.97, 2: 0.05, 3: 0.55, 4: 0.30, 5: 0.65}
+        core.lane_share = lambda cid, role: reparto.get(cid, 0.0)
+        try:
+            self.assertEqual(core.likely_opponent([2, 1, 99], "JUNGLE"), 1)
+            self.assertEqual(core.likely_opponent([1], "JUNGLE"), 1)
+            self.assertEqual(core.likely_opponent([3, 2], "JUNGLE"), 0)       # ninguno llega al 60 %
+            self.assertEqual(core.likely_opponent([5, 4], "JUNGLE"), 0)       # hay otro candidato
+            self.assertEqual(core.likely_opponent([], "JUNGLE"), 0)
+        finally:
+            core.lane_share = old
+
+    def test_el_objetivo_sale_de_tu_linea_y_tu_campeon(self):
+        import patrones
+
+        def partida(role, champ, win, cs, vis, n):
+            serie = lambda v: [v] * 21
+            yo = {"pid": 1, "champ": champ, "team": 100, "role": role, "cs_s": serie(cs[0]), "gold_s": serie(1000), "xp_s": serie(1), "lvl_s": serie(1),
+                  "cs": 0, "gold": 0, "lvl": 1, "vision": vis[0]}
+            el = {**yo, "pid": 2, "champ": 99, "team": 200, "cs_s": serie(cs[1]), "vision": vis[1]}
+            return {"gid": n, "queue": 420, "me": 1, "team": 100, "win": win, "players": {"1": yo, "2": el}, "kills": [], "minutes": [float(i) for i in range(21)]}
+        jungla = [partida("JUNGLE", 5, False, (40, 70), (10, 10), i) for i in range(6)] + [partida("JUNGLE", 5, True, (70, 60), (10, 10), 10 + i) for i in range(6)]
+        apoyo = [partida("SUPPORT", 7, False, (10, 10), (20, 60), 30 + i) for i in range(6)] + [partida("SUPPORT", 7, True, (10, 10), (60, 60), 40 + i) for i in range(6)]
+        arriba = [partida("TOP", 8, False, (40, 70), (10, 10), 50 + i) for i in range(6)] + [partida("TOP", 8, True, (70, 60), (10, 10), 60 + i) for i in range(6)]
+        todo = jungla + apoyo + arriba
+        j, a, t = (patrones.find_for(todo, r) for r in ("JUNGLE", "SUPPORT", "TOP"))
+        self.assertEqual((j["clave"], a["clave"], t["clave"]), ("jungla_10", "vision_apoyo", "farmeo_10"))
+        self.assertTrue(patrones.goal(j, "JUNGLE").startswith("Tu objetivo de jungla: "))
+        self.assertTrue(patrones.goal(a, "SUPPORT").startswith("Tu objetivo de apoyo: "))
+        c = patrones.find_for(todo, "TOP", 8)
+        self.assertTrue(patrones.goal(c, "TOP", "Urgot").startswith("Tu objetivo con Urgot: "))
+        self.assertIsNone(patrones.goal(j, "TOP"))                                # un objetivo de jungla no sale en superior
+        pocas = patrones.find_for(arriba, "MIDDLE")                               # sin partidas de central: las de tus otras líneas
+        self.assertEqual((pocas["clave"], pocas["ambito"]), ("farmeo_10", "lineas"))
+        self.assertIsNone(patrones.find_for(arriba, "JUNGLE"))                    # lo de superior no se le pone al jungla
+        self.assertIn("jungla rival", patrones.goal({"clave": "oro_15"}, "JUNGLE"))
+        self.assertIsNotNone(patrones.result(jungla[0], j))
+
+    def test_la_guia_de_jungla_no_habla_de_subditos_ni_de_torre(self):
+        import guide
+        filas = [("Nivel 1", "Llegas con ventaja física al primer cruce de súbditos.", "good"),
+                 ("Velocidad", "él decide más fácilmente si pelea; no te alejes de tu torre sin visión.", "bad")]
+        jungla = " ".join(f[1] for f in guide.for_lane(filas, "jungle"))
+        self.assertNotIn("súbditos", jungla)
+        self.assertNotIn("torre", jungla)
+        self.assertEqual(guide.for_lane(filas, "top"), filas)
+
     def test_el_nombre_del_duo_se_sabe_desde_la_sala(self):
         import players
         pedidos = []

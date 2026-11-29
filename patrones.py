@@ -29,6 +29,10 @@ def _checks(a):
     out["farmeo_10"] = (cs10[0] - cs10[1] <= -10) if cs10 and m.get("role") in ("TOP", "MIDDLE", "BOTTOM") else None
     g15 = (cp.get(15) or {}).get("gold")
     out["oro_15"] = (g15[0] - g15[1] <= -1000) if g15 else None
+    # propias de una línea: de jungla los campamentos (el farmeo del minuto 10 incluye los monstruos); de apoyo la visión frente al otro apoyo
+    out["jungla_10"] = (cs10[0] - cs10[1] <= -10) if cs10 and m.get("role") == "JUNGLE" else None
+    o = analysis.player(a, opp) if opp else None
+    out["vision_apoyo"] = (m.get("vision", 0) < 0.8 * o["vision"]) if m.get("role") == "SUPPORT" and o and o.get("vision") else None
     return out
 
 
@@ -36,10 +40,19 @@ TEXT = {
     "muertes_pronto": "moriste 2 o más veces antes del minuto 15",
     "farmeo_10": "ibas 10 súbditos o más por detrás de tu rival en el minuto 10",
     "oro_15": "ibas 1.000 de oro o más por detrás de tu rival en el minuto 15",
+    "jungla_10": "ibas 10 de farmeo o más por detrás del jungla rival en el minuto 10",
+    "vision_apoyo": "acabaste con menos del 80 % de la visión del apoyo rival",
 }
+GENERAL = ("muertes_pronto", "farmeo_10", "oro_15")   # las que se buscan mezclando líneas
+ONLY = {"farmeo_10": ("TOP", "MIDDLE", "BOTTOM"), "jungla_10": ("JUNGLE",), "vision_apoyo": ("SUPPORT",)}
 
 
-def find(analyses):
+def applies(key, role):
+    """¿Tiene sentido ese objetivo en esa línea? Sin línea conocida, cualquiera."""
+    return not role or role not in ROLE_NAMES or role in ONLY.get(key, (role,))
+
+
+def find(analyses, keys=GENERAL):
     """El patrón más claro entre las derrotas, o None. Resultado: {clave, texto, derrotas: (cumplen, total), victorias: (cumplen, total)}."""
     rows = []
     for a in analyses:
@@ -52,7 +65,8 @@ def find(analyses):
     if len(rows) < MIN_GAMES:
         return None
     best = None
-    for key, text in TEXT.items():
+    for key in keys:
+        text = TEXT[key]
         lo = [c[key] for w, c in rows if not w and c.get(key) is not None]
         wi = [c[key] for w, c in rows if w and c.get(key) is not None]
         if len(lo) < MIN_LOSSES or len(wi) < MIN_WINS:
@@ -75,10 +89,15 @@ GOAL = {
     "muertes_pronto": "no mueras más de una vez antes del minuto 15.",
     "farmeo_10": "llega al minuto 10 a menos de 10 súbditos de tu rival.",
     "oro_15": "no vayas 1.000 de oro por detrás en el minuto 15: si pierdes la línea, juega seguro y cede el farmeo.",
+    "jungla_10": "llega al minuto 10 con menos de 10 de farmeo de diferencia con el jungla rival: limpia tus campamentos antes de forzar jugadas.",
+    "vision_apoyo": "acaba con al menos el 80 % de la visión del apoyo rival: centinelas y balizas de control antes de cada objetivo.",
 }
+GOLD_JUNGLE = "no vayas 1.000 de oro por detrás del jungla rival en el minuto 15: si vas por detrás, asegura campamentos y no fuerces."
+GOLD_SUPPORT = "no vayas 1.000 de oro por detrás en el minuto 15: juega pegado a tu tirador y no regales muertes."
+ROLE_NAMES = {"TOP": "de superior", "JUNGLE": "de jungla", "MIDDLE": "de central", "BOTTOM": "de tirador", "SUPPORT": "de apoyo"}
 
 
-UNTIL = {"muertes_pronto": 15 * 60, "farmeo_10": 10 * 60, "oro_15": 15 * 60}   # segundo de partida a partir del cual el objetivo ya está decidido
+UNTIL = {"muertes_pronto": 15 * 60, "farmeo_10": 10 * 60, "oro_15": 15 * 60, "jungla_10": 10 * 60}   # segundo de partida a partir del cual el objetivo ya está decidido
 
 
 def until(p):
@@ -89,12 +108,68 @@ def until(p):
 LANERS = ("TOP", "MIDDLE", "BOTTOM")
 
 
-def goal(p, role=""):
-    """Un objetivo medible para la próxima partida, sacado del patrón (None si no hay patrón). Con `role` (tu línea ahora o en esa partida): el de
-    súbditos no se enseña de jungla ni de apoyo."""
-    if not p or p.get("clave") not in GOAL or (p["clave"] == "farmeo_10" and role and role not in LANERS):
+def goal(p, role="", champ=""):
+    """Un objetivo medible para la próxima partida, sacado del patrón (None si no hay patrón o no vale para tu línea). Dice de dónde sale:
+    de tus partidas con ese campeón, de esa línea, de tus partidas en línea o de todas."""
+    if not p or p.get("clave") not in GOAL or not applies(p["clave"], role):
         return None
-    return "Tu objetivo: " + GOAL[p["clave"]]
+    scope = p.get("ambito")
+    head = ("Tu objetivo" + (f" con {champ}" if scope == "campeon" and champ else f" {ROLE_NAMES[role]}" if scope == "linea" and role in ROLE_NAMES
+                             else " en línea" if scope == "lineas" else ""))
+    text = GOAL[p["clave"]]
+    if p["clave"] == "oro_15" and role in ("JUNGLE", "SUPPORT"):
+        text = GOLD_JUNGLE if role == "JUNGLE" else GOLD_SUPPORT
+    return f"{head}: {text}"
+
+
+def find_for(analyses, role="", champ=0):
+    """El patrón que más te toca para la partida: primero el de tus derrotas con ese campeón en esa línea, luego el de la línea, el de tus líneas
+    (superior, central y tirador juntas) y por último el general, siempre que valga para tu línea. Cada paso exige la misma muestra mínima."""
+    if not role or role not in ROLE_NAMES:
+        return find(analyses)
+    mine = []
+    for a in analyses:
+        try:
+            m = a["players"][str(a["me"])]
+            mine.append((("SUPPORT" if m.get("role") == "UTILITY" else m.get("role")), m.get("champ"), a))
+        except Exception:
+            continue
+    keys = tuple(k for k in TEXT if applies(k, role))
+    steps = [("campeon", [a for r, c, a in mine if r == role and c == champ] if champ else []),
+             ("linea", [a for r, _c, a in mine if r == role])]
+    if role in LANERS:
+        steps.append(("lineas", [a for r, _c, a in mine if r in LANERS]))
+    steps.append(("", [a for _r, _c, a in mine]))
+    for scope, group in steps:
+        p = find(group, tuple(k for k in keys if k in GENERAL) if not scope else keys)
+        if p:
+            return {**p, "ambito": scope}
+    return None
+
+
+_FOR = {}   # (cache_dir, línea, campeón) -> (instante, patrón)
+
+
+def current_for(cache_dir, role="", champ=0, every=30):
+    """Como current(), pero para tu línea y campeón de ahora."""
+    import time
+    key = (cache_dir, role, champ)
+    t, p = _FOR.get(key, (0, None))
+    if time.time() - t < every:
+        return p
+    try:
+        p = find_for(load(cache_dir), role, champ)
+    except Exception:
+        p = None
+    _FOR[key] = (time.time(), p)
+    return p
+
+
+def reset(cache_dir):
+    """Hay análisis nuevos: todo se recalcula."""
+    _NOW.pop(cache_dir, None)
+    for key in [k for k in _FOR if k[0] == cache_dir]:
+        _FOR.pop(key, None)
 
 
 def result(a, p):

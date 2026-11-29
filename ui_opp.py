@@ -41,7 +41,7 @@ def wr_vs(ui, rows, opp):
     return None
 
 
-def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520):
+def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, guess=False):
     """Fila con una ficha por rival. `auto`: el rival que se deduce solo (0 si no se sabe); `chosen`: el elegido a mano (0 si ninguno);
     `on_pick(cid)`: se llama con el rival elegido, o con 0 para volver a «Auto»."""
     enemies = [e for e in dict.fromkeys(enemies) if e in ui.champs]
@@ -52,7 +52,8 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520):
     if chosen:
         state = f"Elegido por ti: {core.name(chosen, ui.champs)}. Pulsa «Auto» para volver a la detección."
     elif auto:
-        state = f"Detectado: {core.name(auto, ui.champs)}. Si no es tu rival, elige otro."
+        state = (f"Probable: {core.name(auto, ui.champs)}, por la línea en la que suele jugarse. Si no es tu rival, elige otro." if guess
+                 else f"Detectado: {core.name(auto, ui.champs)}. Si no es tu rival, elige otro.")
     else:
         state = "Aún no se sabe contra quién vas. Elige uno para ver tu build, runas y guía contra él, y cámbialo cuando lo sepas."
     ui.lbl(box, state, 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 40)).pack(anchor="w", pady=(2, 8))

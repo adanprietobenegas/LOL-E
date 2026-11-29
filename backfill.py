@@ -61,7 +61,7 @@ def run(lcu, puuid, cache_dir, say=lambda t: None, wait=None):
         if not wait(PAUSE):
             break
     if done:
-        patrones._NOW.pop(cache_dir, None)   # el patrón se recalcula ya con lo nuevo
+        patrones.reset(cache_dir)   # el patrón se recalcula ya con lo nuevo
         say(f"Análisis en segundo plano: {done} {'partida nueva' if done == 1 else 'partidas nuevas'} (quedan {len(pending(cache_dir))})")
     return done
 

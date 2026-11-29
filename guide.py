@@ -201,6 +201,26 @@ def duel(mine, opp, nm, no, attr_m=None, attr_o=None, dmg_o=""):
     return out
 
 
+JUNGLE_WORDS = (("busca entrar con una habilidad o con los súbditos de por medio.", "busca entrar con una habilidad o por sorpresa."),
+                ("al primer cruce de súbditos.", "al primer cruce."),
+                ("Decides tú el ritmo de la línea.", "Decides tú el ritmo de las peleas."),
+                ("no te alejes de tu torre sin visión.", "no pelees sin visión ni aliados cerca."),
+                ("suele decidir la línea.", "suele decidir las primeras peleas."))
+
+
+def for_lane(rows, lane):
+    """De jungla, las frases pensadas para la línea (súbditos, torre) se cambian por las que valen en la jungla. Cada fila: (título, texto, …)."""
+    if lane != "jungle":
+        return rows
+    out = []
+    for row in rows:
+        text = row[1]
+        for a, b in JUNGLE_WORDS:
+            text = text.replace(a, b)
+        out.append((row[0], text) + tuple(row[2:]))
+    return out
+
+
 def spikes(d, name, skills, items, info):
     """Picos de poder: niveles de la definitiva, habilidad principal y coste acumulado de los primeros objetos (sin minutos exactos)."""
     out = []

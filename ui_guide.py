@@ -43,8 +43,8 @@ def _spells(ui, parent, d, width):
             ui.lbl(box, txt, 10, "dim", anchor="w", justify="left", wraplength=max(220, width - 120)).pack(anchor="w", padx=(24, 0))
 
 
-def _own(ui, parent, d, name, width, b):
-    sp = guide.spikes(d, name, (b or {}).get("skills") or [], [i for i in (((b or {}).get("items") or {}).get("core") or []) if "Boots" not in (ui.items.get(i) or {}).get("t", [])], ui.items)
+def _own(ui, parent, d, name, width, b, lane=""):
+    sp = guide.for_lane(guide.spikes(d, name, (b or {}).get("skills") or [], [i for i in (((b or {}).get("items") or {}).get("core") or []) if "Boots" not in (ui.items.get(i) or {}).get("t", [])], ui.items), lane)
     if d["ally"]:
         ui.lbl(parent, "CONSEJOS DE RIOT PARA JUGAR CON " + name.upper(), 9, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
         for t in d["ally"]:
@@ -57,11 +57,11 @@ def _own(ui, parent, d, name, width, b):
         ui.lbl(parent, "Los niveles y el coste son exactos; el minuto en que llegas a cada objeto depende de tu partida.", 9, "dim", anchor="w").pack(anchor="w", pady=(4, 0))
 
 
-def _vs(ui, parent, dm, do, cid, opp, width, in_game=False):
+def _vs(ui, parent, dm, do, cid, opp, width, in_game=False, lane=""):
     nm, no = ui.champs[cid]["name"], ui.champs[opp]["name"]
     am = ui.champs[cid].get("attr") or {}
     ao = ui.champs[opp].get("attr") or {}
-    rows = guide.duel(dm, do, nm, no, am, ao, ui.champs[opp].get("dmg", ""))
+    rows = guide.for_lane(guide.duel(dm, do, nm, no, am, ao, ui.champs[opp].get("dmg", "")), lane)
     if in_game:   # prudencia con las normas de Riot: durante la partida no se enseñan los tiempos de recarga del rival
         rows = [x for x in rows if x[0] not in ("Ventana de intercambio", "Su definitiva")]
     if rows:
@@ -112,9 +112,9 @@ def guide_block(ui, host, cid, opp, lane, width, in_game=False):
                 st["n"] += 1
                 box.after(600, paint)
         nm = ui.champs[cid]["name"]
-        ui.fold(box, f"Cómo jugar con {nm}", lambda p: _own(ui, p, a[1], nm, width, b), "habilidades · picos de poder", "gd_own", False, padx=0)
+        ui.fold(box, f"Cómo jugar con {nm}", lambda p: _own(ui, p, a[1], nm, width, b, lane), "habilidades · picos de poder", "gd_own", False, padx=0)
         if o and o[0] == "ok":
             no = ui.champs[opp]["name"]
-            ui.fold(box, f"Tu duelo contra {no}", lambda p: _vs(ui, p, a[1], o[1], cid, opp, width, in_game),
+            ui.fold(box, f"Tu duelo contra {no}", lambda p: _vs(ui, p, a[1], o[1], cid, opp, width, in_game, lane),
                     "ventajas" if in_game else "ventajas · ventanas de intercambio", "gd_vs_live" if in_game else "gd_vs", not in_game, padx=0)
     paint()
