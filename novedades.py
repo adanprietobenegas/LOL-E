@@ -10,6 +10,19 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.35.0", "fecha": "30 de noviembre de 2026", "titulo": "Selección más clara y compras que te siguen", "items": [
+        ("nuevo", 'En partida, bajo la compra sugerida: «Después» con los siguientes objetos (pulsa uno para ir a por él), «Saltar este» y «Volver al orden».'),
+        ("nuevo", 'Si compras componentes caros de otro objeto, la sugerencia lo sigue. La anticuración y otras piezas que se aparcan no la cambian: salen en «A medias» con lo que falta.'),
+        ("mejora", 'Nuevo icono de tu línea con una breve animación, y tu línea escrita en grande.'),
+        ("mejora", 'La composición de los equipos se ve en cinco casillas: daño físico y mágico, de un vistazo.'),
+        ("mejora", 'Los botones de envío van agrupados en «Enviar al cliente», los atajos tienen borde y las runas salen en columnas.'),
+        ("mejora", 'Con la ventana estrecha encajan mejor Campeones y Parche.'),
+        ("arreglo", 'La herramienta de práctica ya no se analiza al acabar ni cuenta en «Modos».'),
+        ("arreglo", 'El aviso sonoro de «ya puedes comprar» no llegaba a sonar: arreglado.'),
+        ("arreglo", 'La tarjeta de baneos ya no sale vacía: completa con contra quién peor te va y con lo fuerte del parche, o explica por qué no hay propuestas.'),
+        ("arreglo", 'En partida, la penetración solo se aconseja si frena tu tipo de daño.'),
+        ("mejora", 'Al empezar la selección se pinta sin transición.'),
+    ]},
     {"v": "1.34.1", "fecha": "30 de noviembre de 2026", "titulo": "Arreglos vistos jugando", "items": [
         ("mejora", 'Cuando te toca elegir, las recomendaciones van antes que «Tu dúo».'),
         ("arreglo", 'La herramienta de práctica ya no sale en el historial ni cuenta como derrota.'),

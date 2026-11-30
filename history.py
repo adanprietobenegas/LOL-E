@@ -216,6 +216,14 @@ def save(path, games):
         safeio.write(path, data)
 
 
+PRACTICE_Q = 3140   # cola de la herramienta de práctica (visto en el cliente real)
+
+
+def is_practice(g):
+    """¿Es de la herramienta de práctica? Vale para una partida del cliente (queueId, gameMode) y para una guardada (q, gm)."""
+    return (g.get("gameMode") or g.get("gm")) == "PRACTICETOOL" or (g.get("queueId") or g.get("q")) == PRACTICE_Q
+
+
 def load_all(history_path, legacy_path):
     """Todas las partidas conocidas, de la más reciente a la más antigua."""
     data = _read(history_path, {})
@@ -224,7 +232,7 @@ def load_all(history_path, legacy_path):
             data[gid] = {"id": gid, "t": v["t"], "d": 0, "q": v.get("q", 0), "c": v["c"], "w": bool(v["w"]), "r": v.get("r", ""),
                          "k": None, "de": None, "a": None, "cs": None, "lv": None, "dm": None, "g": None, "v": None, "rm": False}
     # la herramienta de práctica no es una partida: se guarda, pero no sale ni cuenta (aparecía como derrota)
-    return sorted((e for e in data.values() if e.get("gm") != "PRACTICETOOL"), key=lambda e: -e["t"])
+    return sorted((e for e in data.values() if not is_practice(e)), key=lambda e: -e["t"])
 
 
 def kda(e):

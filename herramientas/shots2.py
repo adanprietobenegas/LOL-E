@@ -22,7 +22,7 @@ ids = lcu.get(f"/lol-match-history/v1/games/{gm['gameId']}")["participantIdentit
 pu = next(i["player"]["puuid"] for i in ids if i["player"]["puuid"] != P["profile"]["puuid"])
 base = players.fetch_player(lcu, pu)
 team = {}
-for n, (nm, champ_pts) in enumerate((("Mikasa", 80000), ("ElDuoDeAdan", 3000), ("Zed4Life", 0), ("TankeroPro", 24000))):
+for n, (nm, champ_pts) in enumerate((("Mikasa", 80000), ("Teemillo", 3000), ("Zed4Life", 0), ("TankeroPro", 24000))):
     p = copy.deepcopy(base); p["puuid"] = f"fake{n}"; p["name"] = nm
     p["mastery"] = {**p["mastery"], 64: champ_pts, 103: champ_pts, 222: champ_pts, 89: champ_pts}
     if n == 2: p["recent"] = [{**x, "w": False} for x in p["recent"][:7]] + p["recent"][7:]; p["wr10"] = .3

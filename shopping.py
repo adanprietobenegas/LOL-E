@@ -87,36 +87,80 @@ def build_order(items_build, is_boots):
     return list(dict.fromkeys(seq))
 
 
-def next_purchase(order, inventory, gold, items):
-    """Primer objeto de `order` que todavía no tienes (ni has mejorado a otro que lo contiene), con lo que te falta y si puedes pagarlo ya.
-    Devuelve {id, remaining, affordable, missing, partial} o None si no hay nada que proponer (build vacía, todo comprado o precios
-    desconocidos). `partial`: componentes de esa receta que ya llevas."""
+FOLLOW = 700   # oro invertido en componentes de otro objeto a partir del cual se entiende que vas a por él (un componente suelto y barato no lo dice)
+
+
+# Primeras piezas que se compran para tenerlas ya y se dejan «a medias» (cortar curaciones, una defensa puntual): llevarlas no significa que ahora vayas
+# a por el objeto entero, así que no cambian la sugerencia; se recuerdan aparte.
+PARKED = {3076,   # Chaleco de zarzas
+          3123,   # Llamada del verdugo
+          3916,   # Orbe del olvido
+          3140,   # Fajín de mercurio
+          3155,   # Sorbemaleficios
+          2420}   # Brazalete de la buscadora
+
+
+def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=()):
+    """Tu siguiente compra: normalmente el primer objeto de `order` que todavía no tienes (ni has mejorado a otro que lo contiene). Pero manda lo que
+    haces: `pin` es el que has elegido a mano; `skip`, los que has saltado; y si del primero no llevas nada y sí componentes caros de otro (de la
+    build o de `options`, las alternativas que se compran con tu campeón), se sigue ese.
+    Una pieza de `PARKED` sola no hace seguir su objeto (hace falta haber seguido con otra de sus piezas).
+    Devuelve {id, remaining, affordable, missing, partial, why, upcoming, parked} o None si no hay nada que proponer (build vacía, todo comprado o saltado, o
+    precios desconocidos). `partial`: componentes de esa receta que ya llevas; `why`: "" (el orden), "pin" o "follow"; `upcoming`: los siguientes;
+    `parked`: [(objeto entero, oro que te falta)] de las piezas que tienes aparcadas."""
     inv = [norm(i, items) for i in inventory if i]   # lo que llevas, en su forma comprable (Muramana cuenta como Manamune)
     in_stock = set(inv)
     # con unas botas de segundo nivel o más ya puestas, no se propone otro par (la build puede traer unas distintas de las que elegiste)
     boots_made = any("Boots" in (items.get(j) or {}).get("t", []) and (items.get(j) or {}).get("depth") not in (None, 1) for j in in_stock)
-    for iid in order:
-        iid = norm(iid, items)
-        if iid not in items or iid in in_stock or is_quest(iid, items):
-            continue
-        if boots_made and "Boots" in items[iid].get("t", []):
-            continue
-        if any(iid in recipe_tree(j, items) for j in in_stock):   # ya llevas uno mejor hecho con él
-            continue
-        rem = remaining_cost(iid, items, inv)
-        if rem is None:
-            continue
-        return {"id": iid, "remaining": rem, "affordable": gold >= rem, "missing": max(0, rem - int(gold)),
-                "partial": sorted(c for c in set(items[iid].get("from") or []) if c in in_stock or any(c in recipe_tree(j, items) for j in in_stock))}
-    return None
+
+    def open_(ids):
+        for iid in ids:
+            iid = norm(iid, items)
+            if iid not in items or iid in in_stock or is_quest(iid, items):
+                continue
+            if boots_made and "Boots" in items[iid].get("t", []):
+                continue
+            if any(iid in recipe_tree(j, items) for j in in_stock):   # ya llevas uno mejor hecho con él
+                continue
+            if remaining_cost(iid, items, inv) is not None:
+                yield iid
+
+    skip = {norm(i, items) for i in skip}
+    pending = [i for i in dict.fromkeys(open_(order)) if i not in skip]
+    pinned = next(open_([pin]), 0) if pin else 0
+    planned = {norm(i, items) for i in order}
+    loose = [i for i in inv if i not in planned]   # un objeto de la build ya terminado no cuenta como «vas a por» el que lo contiene
+    invested = lambda i: int(items[i].get("g") or 0) - remaining_cost(i, items, loose)
+    target, why = (pinned, "pin") if pinned else (pending[0] if pending else 0, "")
+    if not pinned and (not target or invested(target) <= 0):
+        others = [i for i in dict.fromkeys(pending + list(open_(options))) if i not in skip and i != target]
+        going = lambda i: invested(i) >= FOLLOW and int(items[i].get("g") or 0) > remaining_cost(i, items, [x for x in loose if x not in PARKED])
+        best = max(filter(going, others), key=invested, default=0)
+        if best:
+            target, why = best, "follow"
+    if not target:
+        return None
+    rem = remaining_cost(target, items, inv)
+    parked = []
+    known = [norm(i, items) for i in list(order) + list(options)]
+    for part in dict.fromkeys(i for i in inv if i in PARKED):
+        into = [i for i in (items.get(part) or {}).get("into") or [] if i < 10000]
+        into.sort(key=lambda i: i not in known)   # primero el que se compra con tu campeón
+        whole = next(open_(into), 0)
+        if whole and whole != target and whole not in pending and whole not in skip and whole not in [p for p, _r in parked]:
+            parked.append((whole, remaining_cost(whole, items, inv)))
+    return {"parked": parked, "id": target, "remaining": rem, "affordable": gold >= rem, "missing": max(0, rem - int(gold)), "why": why,
+            "upcoming": [i for i in pending if i != target][:4],
+            "partial": sorted(c for c in set(items[target].get("from") or []) if c in in_stock or any(c in recipe_tree(j, items) for j in in_stock))}
 
 
 def describe(res, items):
     """Frase para la pantalla a partir de `next_purchase`."""
     nombre = lambda i: (items.get(i) or {}).get("n") or f"objeto {i}"
+    lead = {"pin": "Has elegido", "follow": "Vas a por"}.get(res.get("why"), "Siguiente objeto de tu build:")
     if res["affordable"]:
-        return f"Siguiente objeto de tu build: {nombre(res['id'])}. Con tu oro ya puedes comprarlo ({res['remaining']} de oro)."
-    txt = f"Siguiente objeto de tu build: {nombre(res['id'])}. Te faltan {res['missing']} de oro"
+        return f"{lead} {nombre(res['id'])}. Con tu oro ya puedes comprarlo ({res['remaining']} de oro)."
+    txt = f"{lead} {nombre(res['id'])}. Te faltan {res['missing']} de oro"
     if res["partial"]:
         txt += f" (ya llevas {', '.join(nombre(c) for c in res['partial'])})"
     return txt + "."

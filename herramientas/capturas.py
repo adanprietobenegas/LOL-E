@@ -78,7 +78,7 @@ def jugador(n, nombre, tier, cids, wr, rol):
 
 team = {p["puuid"]: p for p in (
     jugador(0, "Mikasa", ("GOLD", "Oro", "I"), [64, 121, 254], .6, "JUNGLE"),
-    jugador(1, "ElDuoDeAdan", ("PLATINUM", "Platino", "IV"), [103, 134, 61], .5, "MIDDLE"),
+    jugador(1, "Teemillo", ("PLATINUM", "Platino", "IV"), [103, 134, 61], .5, "MIDDLE"),
     jugador(2, "Zed4Life", ("SILVER", "Plata", "II"), [222, 51, 81], .25, "BOTTOM"),
     jugador(3, "TankeroPro", ("GOLD", "Oro", "III"), [89, 412, 111], .55, "SUPPORT"))}
 rivales = {p["puuid"]: p for p in (
@@ -149,6 +149,14 @@ def vivo2():
     return s
 
 
+def vivo_aparcado():
+    s = __import__("live").summarize(__import__("cliente_falso").live_sample(), champs)
+    s["t"] += 40
+    me = next(p for p in s["players"] if p["me"])
+    me["items"] = list(me["items"]) + [3076]
+    return s
+
+
 def fin_partida():
     ui.phase("EndOfGame")
 
@@ -177,7 +185,7 @@ def resumen_final():
 
 
 def ejemplo_duo():
-    """Historial inventado con «ElDuoDeAdan» (el compañero marcado como grupo en la muestra) para ver sus líneas."""
+    """Historial inventado con «Teemillo» (el compañero marcado como grupo en la muestra) para ver sus líneas."""
     import duo
     duo.stats = lambda *a: {"n": 14, "wins": 9, "alone": (31, 66), "combo": (54, 64, 3, 4)}
     duo.detail = lambda *a: {"theirs": [(64, 5, 8), (121, 2, 4)], "mine": [(54, 4, 6), (86, 2, 5), (122, 1, 2)], "mine_role": True,
@@ -229,6 +237,22 @@ def pulsar(valor):
     seg._buttons_dict[valor].invoke()
 
 
+def boton(texto):
+    """Pulsa el primer botón visible con ese texto (si no está, cuenta como error)."""
+    import customtkinter as ctk
+    def walk(w):
+        for ch in w.winfo_children():
+            if isinstance(ch, ctk.CTkButton) and ch.cget("text") == texto and ch.winfo_ismapped():
+                return ch
+            r = walk(ch)
+            if r is not None:
+                return r
+    b = walk(ui.body)
+    if b is None:
+        print("no encuentro el botón", texto, flush=True); errs.append(texto); return
+    b.invoke()
+
+
 def vista(v):
     ui.set("rec_view", v, redraw=True)
 
@@ -258,6 +282,8 @@ PASOS = [
     ("10c_partida_en_vivo", lambda: (ui.ctx["plan"].__setitem__("opp", next(c for c, v in champs.items() if v["name"] == "Darius")),   # tu rival de línea: el de la muestra
                                      ui.live(__import__("live").summarize(__import__("cliente_falso").live_sample(), champs))), 3000),
     ("10d_vivo_compra", lambda: ui.live(__import__("live").summarize(__import__("cliente_falso").live_sample(), champs)), 3500),   # 2.ª lectura: ya con la build cargada
+    ("10g_vivo_saltado", lambda: boton("Saltar este"), 1500),   # el siguiente objeto pasa a ser el objetivo, con «Volver al orden»
+    ("10h_vivo_a_medias", lambda: (boton("Volver al orden"), ui.live(vivo_aparcado())), 2500),   # una pieza aparcada (Chaleco de zarzas)
     ("10f_vivo_detalle", lambda: (ui.conf.setdefault("folds", {}).__setitem__("live_board", True), ui.game_view.refresh(ui.make_ctx(), True),
                                   ui.root.after(1200, lambda: ui.live(vivo2()))), 4500),   # el pliegue de los diez abierto y una segunda lectura con cambios: se actualiza en sitio
     ("10e_fin_con_scroll", lambda: (ui.body._parent_canvas.yview_moveto(1.0), ui.root.after(300, lambda: (ui.idle(l.player_info(P), "Partida terminada. Historial actualizado. Esperando la siguiente…"), ui.phase("None"), analisis_guardado()))), 3500),   # el usuario miraba la parte baja del bloque en vivo cuando acabó la partida: no debe quedar la pantalla en blanco

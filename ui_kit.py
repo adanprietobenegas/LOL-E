@@ -7,6 +7,7 @@ import math, os, sys, threading, tkinter as tk, tkinter.font as tkfont, urllib.r
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageTk
 
+import line_art
 import lol_advisor as core
 from lol_advisor import CACHE, name, why_kind
 
@@ -200,32 +201,6 @@ def mix(a, b, t):
     """Color intermedio entre dos colores hexadecimales."""
     ca, cb = rgb(a), rgb(b)
     return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(ca, cb))
-
-
-def role_glyph(role, size, on, off, bg, border):
-    """Icono de línea: el mapa con la línea asignada resaltada (superior, jungla, central, tirador o apoyo)."""
-    S = size * 4
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((0, 0, S - 1, S - 1), radius=int(S * .22), fill=bg + (255,), outline=border + (255,), width=max(2, S // 40))
-    p = lambda x, y: (S * x, S * y)
-    m = .21
-    thin, thick = int(S * .045), int(S * .10)
-    lanes = {"TOP": [p(m, 1 - m), p(m, m), p(1 - m, m)], "BOTTOM": [p(m, 1 - m), p(1 - m, 1 - m), p(1 - m, m)],
-             "MIDDLE": [p(m, 1 - m), p(1 - m, m)]}
-    for name, pts in lanes.items():
-        hot = role == name or (role == "SUPPORT" and name == "BOTTOM")
-        col_, w = (on if hot else off), (thick if role == name else thin if not hot else int(S * .07))
-        d.line(pts, fill=col_ + (255,), width=w, joint="curve")
-    for cx, cy in ((.34, .62), (.66, .38)):  # campamentos de la jungla
-        r = S * (.075 if role == "JUNGLE" else .05)
-        d.polygon([(S * cx, S * cy - r), (S * cx + r, S * cy), (S * cx, S * cy + r), (S * cx - r, S * cy)],
-                  fill=(on if role == "JUNGLE" else off) + (255,))
-    if role == "SUPPORT":  # una cruz junto al carril inferior
-        c, r = p(.7, .7), S * .07
-        d.line([(c[0] - r, c[1]), (c[0] + r, c[1])], fill=on + (255,), width=int(S * .045))
-        d.line([(c[0], c[1] - r), (c[0], c[1] + r)], fill=on + (255,), width=int(S * .045))
-    return im.resize((size, size), Image.LANCZOS)
 
 
 _FETCH_LOCK = threading.Lock()
@@ -597,11 +572,11 @@ class Kit:
         btn.bind("<Enter>", lambda e: go(1.0), add="+")
         btn.bind("<Leave>", lambda e: go(0.0), add="+")
 
-    def role_icon(self, role, size):
-        key = ("role", role, size, self.conf["accent"])
+    def role_icon(self, role, size, t=1.0):
+        key = ("role", role, size, self.conf["accent"], t)
         if key not in self.icons:
-            imgs = [role_glyph(role, size * 2, rgb(hexc(self.acc, d)), rgb(hexc("dim", d)), rgb(hexc("card2", d)),
-                               rgb(hexc("border", d))) for d in (False, True)]
+            imgs = [line_art.emblem(role, size * 2, rgb(hexc(self.acc, d)), rgb(hexc("dim", d)), rgb(hexc("card2", d)),
+                                    rgb(hexc("border", d)), t) for d in (False, True)]
             self.icons[key] = ctk.CTkImage(light_image=imgs[0], dark_image=imgs[1], size=(size, size))
         return self.icons[key]
 

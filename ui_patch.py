@@ -23,7 +23,7 @@ import lol_advisor as core
 import meta as metamod
 import parche
 import parche_stats
-from ui_kit import PAL, ON_FILL
+from ui_kit import PAL, ON_FILL, flow
 
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 VERDICT = {"buff": ("▲  Mejora", "good"), "nerf": ("▼  Debilitación", "bad"), "mixed": ("◆  Mixto", "warn"), "adjust": ("●  Ajuste", "dim"), "new": ("★  Novedad", "info")}
@@ -199,14 +199,19 @@ class PatchView:
         def pick(k):
             paint(k)
             cb(k)
-        per = max(2, int((self.width - reserve) // 112)) if self.width < 760 else 99   # en ventanas estrechas las pastillas pasan a la fila de debajo
-        for i, (k, text) in enumerate(items):
-            lab = self.pill(row, text, k == current, lambda k=k: pick(k))
-            if per == 99:
+        if self.width < 760:   # en estrecho van en las filas que hagan falta según lo que mide cada una (en rejilla, la más larga dejaba huecos)
+            font, sx = self.ui.tkf(10, False, False), self.ui.scale_px()
+            lines = flow([font.measure(f"  {text}  ") / sx + 6 for _k, text in items], max(240, self.width - 110), 5)
+        else:
+            lines = [list(range(len(items)))]
+        for idx in lines:
+            line = self.ui.frame(row)
+            line.pack(anchor="w")
+            for i in idx:
+                k, text = items[i]
+                lab = self.pill(line, text, k == current, lambda k=k: pick(k))
                 lab.pack(side="left", padx=(0, 5), pady=2)
-            else:
-                lab.grid(row=i // per, column=i % per, padx=(0, 5), pady=2, sticky="w")
-            labs[k] = lab
+                labs[k] = lab
         self.pills[name] = paint
         return row
 
@@ -592,10 +597,19 @@ class PatchView:
                 ic = tk.Label(row, image=ph, bd=0, bg=bg)
                 ic.image = ph
                 ic.pack(side="left", padx=(0, 10))
-            tk.Label(row, text=e["name"], font=ui.tkf(11, True, False), fg=self.hexm("fg"), bg=bg, width=13, anchor="w").pack(side="left")
-            tk.Label(row, text=vk, font=ui.tkf(10, True, False), fg=self.hexm(vcol), bg=bg, width=15, anchor="w").pack(side="left")
-            tk.Label(row, text=txt, font=ui.tkf(10, False, False), fg=self.hexm("dim"), bg=bg, anchor="w", justify="left",
-                     wraplength=int(max(120, self.width - 430) * ui.scale_px()) if self.width < 760 else 0).pack(side="left", fill="x", expand=True)
+            # sin sitio para una sola línea, el texto va debajo del nombre y del veredicto, a todo el ancho de la tarjeta
+            stacked = self.width < 1100
+            body = tk.Frame(row, bg=bg) if stacked else row
+            if stacked:
+                body.pack(side="left", fill="x", expand=True)
+            head = tk.Frame(body, bg=bg) if stacked else row
+            if stacked:
+                head.pack(anchor="w")
+            tk.Label(head, text=e["name"], font=ui.tkf(11, True, False), fg=self.hexm("fg"), bg=bg, width=13, anchor="w").pack(side="left")
+            tk.Label(head, text=vk, font=ui.tkf(10, True, False), fg=self.hexm(vcol), bg=bg, width=15, anchor="w").pack(side="left")
+            if txt:
+                tk.Label(body, text=txt, font=ui.tkf(10, False, False), fg=self.hexm("dim"), bg=bg, anchor="w", justify="left",
+                         wraplength=int(max(240, self.width - 160) * ui.scale_px()) if stacked else 0).pack(side="top" if stacked else "left", anchor="w")
             ui.clickable(row, lambda n=e["name"]: self.jump_to(n))
         if len(rows) > 6:
             tk.Label(inner, text=f"… y {len(rows) - 6} más (filtra con «Solo mis campeones»)", font=ui.tkf(9, False, False), fg=self.hexm("dim"), bg=bg).pack(anchor="w", pady=(2, 0))

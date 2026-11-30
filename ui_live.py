@@ -6,6 +6,8 @@ pocos segundos parpadeaba y hacía perder el sitio. Los datos salen de la API lo
 """
 import tkinter as tk
 
+import customtkinter as ctk
+
 import builds
 import live
 import lol_advisor as core
@@ -42,29 +44,47 @@ def _my_build(ui, snap, plan):
     return (yo, st[1]) if st[0] == "ok" else None
 
 
-_memo = {"snap": None, "opp": None, "val": None}   # la misma lectura se consulta dos veces (aviso sonoro y pantalla): se calcula una
+_memo = {"snap": None, "key": None, "val": None}   # la misma lectura se consulta dos veces (aviso sonoro y pantalla): se calcula una
+
+# Lo que has decidido sobre tus compras en ESTA partida (se olvida al cambiar de campeón o empezar otra): el objeto elegido a mano y los saltados.
+CHOICE = {"cid": 0, "t": 0.0, "pin": 0, "skip": []}
+
+
+def reset_choice(cid=0):
+    CHOICE.update(cid=cid, t=0.0, pin=0, skip=[])
+
+
+def _choice(snap, plan):
+    cid, t = (plan or {}).get("cid") or 0, snap.get("t") or 0
+    if cid != CHOICE["cid"] or t < CHOICE["t"] - 60:   # otro campeón, o el reloj ha vuelto atrás: es otra partida
+        reset_choice(cid)
+    CHOICE["t"] = t
+    return CHOICE
 
 
 def buy_hint(ui, snap, plan):
-    if _memo["snap"] is snap and _memo["opp"] == (plan or {}).get("opp") and _memo["val"]:
+    ch = _choice(snap, plan)
+    key = ((plan or {}).get("opp"), ch["pin"], tuple(ch["skip"]))
+    if _memo["snap"] is snap and _memo["key"] == key and _memo["val"]:
         return _memo["val"]
     val = _buy_hint(ui, snap, plan)
     if val:   # un None (build aún sin cargar) no se recuerda: se reintenta en la siguiente consulta
-        _memo.update(snap=snap, opp=(plan or {}).get("opp"), val=val)
+        _memo.update(snap=snap, key=key, val=val)
     return val
 
 
 def _buy_hint(ui, snap, plan):
-    """(frase, id del objeto, ¿puedes pagarlo ya?) con tu siguiente compra según tu build de la web y lo que llevas, o None si no se puede saber
-    (sin plan de la Grieta, build aún sin cargar, catálogo sin recetas, nada que proponer)."""
+    """(frase, id del objeto, ¿puedes pagarlo ya?, siguientes, aparcados) con tu siguiente compra según tu build de la web, lo que llevas y lo que hayas elegido,
+    o None si no se puede saber (sin plan de la Grieta, build aún sin cargar, catálogo sin recetas, nada que proponer)."""
     try:
         mine = _my_build(ui, snap, plan)
         if not mine:
             return None
         yo, st = mine
         order = shopping.build_order(st.get("items") or {}, lambda i: "Boots" in (ui.items.get(i) or {}).get("t", []))
-        res = shopping.next_purchase(order, yo["items"], int(snap.get("gold") or 0), ui.items)
-        return (shopping.describe(res, ui.items), res["id"], res["affordable"]) if res else None
+        res = shopping.next_purchase(order, yo["items"], int(snap.get("gold") or 0), ui.items, CHOICE["skip"], CHOICE["pin"],
+                                     shopping.candidate_pool(ui.items, st))
+        return (shopping.describe(res, ui.items), res["id"], res["affordable"], res["upcoming"], res["parked"]) if res else None
     except Exception:
         core.log_exc("Siguiente compra")
         return None
@@ -163,6 +183,77 @@ class Hint:
         if not self.shown:
             self.row.pack(fill="x", pady=(8, 0))
             self.shown = True
+
+
+class NextSteps:
+    """Bajo la siguiente compra: los objetos que vienen después (pulsar uno lo pone como objetivo) y «Saltar este». Así puedes irte por otro camino
+    sin que la pantalla se quede en un objeto que no vas a comprar."""
+
+    def __init__(self, ui, parent, changed):
+        self.ui, self.changed = ui, changed
+        self.row = ui.frame(parent)
+        self.last, self.shown = None, False
+
+    def set(self, buy):
+        """buy: lo que devuelve `buy_hint` o None."""
+        current, upcoming, parked = (buy[1], tuple(buy[3]), tuple(buy[4])) if buy else (0, (), ())
+        undo = bool(CHOICE["pin"] or CHOICE["skip"])
+        sig = (current, upcoming, parked, undo)
+        if sig == self.last:
+            return
+        self.last = sig
+        ui = self.ui
+        for w in self.row.winfo_children():
+            w.destroy()
+        if not current and not undo:
+            if self.shown:
+                self.row.pack_forget()
+                self.row.master.configure(height=1)
+                self.shown = False
+            return
+        line = ui.frame(self.row)
+        line.pack(anchor="w")
+        if upcoming:
+            ui.lbl(line, "Después:", 10, "dim").pack(side="left", padx=(0, 6))
+            for iid in upcoming:
+                box = ui.frame(line)
+                box.pack(side="left", padx=(0, 4))
+                _item(ui, box, iid, 24)
+                ui.clickable(box, lambda i=iid: self.choose(i))
+        elif not current:
+            ui.lbl(line, "No quedan más objetos en tu build.", 10, "dim").pack(side="left")
+        for text, cmd, on in (("Saltar este", lambda: self.skip(current), bool(current)), ("Volver al orden", self.reset, undo)):
+            if on:
+                ctk.CTkButton(line, text=text, width=0, height=24, corner_radius=7, font=ui.font(10), fg_color=PAL["card"], border_width=1,
+                              border_color=PAL["edge"], text_color=PAL["fg"], hover_color=PAL["border"], command=cmd).pack(side="left", padx=(8, 0))
+        if parked:   # piezas compradas para tenerlas ya: no mandan en la sugerencia, pero se recuerda lo que cuesta terminarlas
+            half = ui.frame(self.row)
+            half.pack(anchor="w", pady=(4, 0))
+            ui.lbl(half, "A medias:", 10, "dim").pack(side="left", padx=(0, 6))
+            for iid, left in parked:
+                box = ui.frame(half)
+                box.pack(side="left", padx=(0, 10))
+                _item(ui, box, iid, 24)
+                ui.lbl(box, f"{(ui.items.get(iid) or {}).get('n', '')}: faltan {left}", 10, "dim").pack(side="left", padx=(4, 0))
+                ui.clickable(box, lambda i=iid: self.choose(i))
+        if not self.shown:
+            self.row.pack(anchor="w", pady=(6, 0))
+            self.shown = True
+
+    def choose(self, iid):
+        CHOICE["pin"] = iid
+        CHOICE["skip"] = [i for i in CHOICE["skip"] if i != iid]
+        self.changed()
+
+    def skip(self, iid):
+        CHOICE["pin"] = 0
+        if iid not in CHOICE["skip"]:
+            CHOICE["skip"].append(iid)
+        self.changed()
+
+    def reset(self):
+        CHOICE.update(pin=0, skip=[])
+        self.changed()
 
 
 class PlayerCell:
@@ -273,6 +364,7 @@ class LiveView:
             s.pack(fill="x")
         self.buy = Hint(ui, slots[0], wrap)
         ui.reg("vivo.objeto", self.buy.row)
+        self.steps = NextSteps(ui, slots[0], self._rebuy)
         self.counter = Hint(ui, slots[1], wrap)
         self.duel = ui.lbl(slots[2], "", 11, "fg", anchor="w", justify="left", wraplength=max(240, width - 110))
         self.reading = ui.lbl(slots[3], "", 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 110))
@@ -341,19 +433,25 @@ class LiveView:
         for key, _title in OBJECTIVES:
             va, vb = a.get(key, 0), b.get(key, 0)
             self.obj[key].configure(text=f"{self.obj_title[key]} {va}·{vb}" if self.compact_obj else f"{va} · {vb}", fg=(good if known else ui.hexm(PAL["fg"])) if va > vb else (bad if known else ui.hexm(PAL["fg"])) if vb > va else dim)
-        buy = buy_hint(ui, snap, plan)
-        self.buy.set((buy[0], buy[1]) if buy else None)
+        self._rebuy()
         self.counter.set(counter_hint(ui, snap, plan, other))
         pareja = live.duel(snap, opp_cid)
         self._text(self.timer, "timer_on", live.timers(snap) or "", 6)
         self._text(self.duel, "duel_on", live.duel_line(*pareja, ui.champs.get(opp_cid, {}).get("name", "")) if pareja else "", 6)
-        frases = live.reading(live.itemization(other, ui.items or {}))
+        champ = ui.champs.get((plan or {}).get("cid"))
+        frases = live.reading(live.itemization(other, ui.items or {}), mine=core.lean(champ) if champ else 0.0)
         if self.counter.last:   # la sugerencia ya dice qué acumulan o qué daño hacen: no se repite
             repeated = ("Acumulan", "Daño del equipo rival") if self.counter.last[0].startswith("El daño rival") else ("Acumulan",)
             frases = [f for f in frases if not f.startswith(repeated)]
         self._text(self.reading, "reading_on", " ".join(frases) + "  (orientativo)" if frases else "", 6)
         if self.board_built:
             self._update_board(snap)
+
+    def _rebuy(self):
+        """La siguiente compra y lo que viene después; también al pulsar, sin esperar a la próxima lectura."""
+        buy = buy_hint(self.ui, self.snap, self.plan)
+        self.buy.set((buy[0], buy[1]) if buy else None)
+        self.steps.set(buy)
 
     def _text(self, lab, flag, text, pady):
         """Etiqueta que se muestra solo si tiene texto; no se vuelve a empaquetar si ya estaba puesta."""

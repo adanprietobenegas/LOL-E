@@ -18,7 +18,7 @@ import synergy
 import trends
 from sounds import SOUNDS, PHASES, NONE, FILE, phase_cfg, play_file, synth_wav, play_alert, play_phase, beep  # noqa: F401  (los usa la ventana)
 
-APP_NAME, APP_VERSION = "LOL-E", "1.34.1"
+APP_NAME, APP_VERSION = "LOL-E", "1.35.0"
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 # instalado: los datos de cada usuario van a su perfil; en desarrollo, junto al script
@@ -641,7 +641,7 @@ def check_schema():
 
 def note_queue(q):
     """Una cola que LOL-E no conoce cae en «Otros»: se apunta una vez para poder añadirla (la 1740 pasó desapercibida)."""
-    if q and q != 3140 and q not in _DIAG["queues"] and queue_group(q) == "Otros":   # 3140: herramienta de práctica (no cuenta)
+    if q and q != history.PRACTICE_Q and q not in _DIAG["queues"] and queue_group(q) == "Otros":   # la herramienta de práctica no cuenta
         _DIAG["queues"].add(q)
         diag(f"Cola desconocida: {q} (se agrupa en «Otros»)")
 
@@ -778,8 +778,8 @@ def load_player_data(lcu, season=None):
     sr = []
     for e in hist:
         note_queue(e["q"])
-        if e.get("rm"):
-            continue   # partida anulada (rendición temprana): no cuenta como derrota en ninguna estadística
+        if e.get("rm") or e["q"] == history.PRACTICE_Q:
+            continue   # partida anulada (rendición temprana) o herramienta de práctica: no cuentan como derrota en ninguna estadística
         grp = queue_group(e["q"])
         m = P["modes"].setdefault(grp, [0, 0, []])
         m[0] += 1; m[1] += e["w"]; m[2].append(e["w"])
@@ -940,6 +940,14 @@ def ban_suggestions(champs, P, taken, n, conf=None, role=""):
             if g >= mg and l / g >= ml and o in champs and o not in taken]
     cand.sort(reverse=True)
     return [(champs[o]["name"], g - l, g, o) for l, g, o in cand[:n]]
+
+
+def ban_near(champs, P, taken, role="", n=8):
+    """Cuando nadie llega al umbral de `ban_suggestions`: contra quién peor te va en tu línea (has perdido al menos la mitad), aunque sean pocas partidas.
+    Mismo formato: (nombre, victorias, partidas, id)."""
+    src = {o: v for (r_, o), v in (P.get("oppr") or {}).items() if r_ == role} if role and P.get("oppr") else P.get("opp") or {}
+    cand = sorted(((l / g, l, g, o) for o, (g, l) in src.items() if g and l and l / g >= .5 and o in champs and o not in taken), reverse=True)
+    return [(champs[o]["name"], g - l, g, o) for _r, l, g, o in cand[:n]]
 
 
 META_THREAT_PR = 2.0   # % de uso mínimo en la línea para sugerirlo como amenaza (con menos, es una rareza con pocas partidas)
@@ -1117,10 +1125,12 @@ def _result(session, champs, P, conf, mode, role, allies, enemies, lane_opp, ban
     shown = set(taken) | {x[3] for x in ideas}
     spare = meta_threats(champs, md, role, shown, 12) if mode["kind"] == "sr" else []   # de sobra: la ventana quita lo que juega tu dúo y rellena
     threats = spare[: max(0, 3 - len(ideas))]
+    near = ban_near(champs, P, shown, role) if mode["kind"] == "sr" else []
     me_cell = session["localPlayerCellId"]
     mine, locked = my_champion(session)
     return {"mine": mine, "mine_locked": locked, "role": role, "allies": allies, "enemies": enemies, "bans": bans, "cands": cands, "top": top, "mode": mode,
-            "lane_opp": lane_opp, "ban_ideas": ideas, "meta_bans": threats, "meta_spare": spare,
+            "lane_opp": lane_opp, "ban_ideas": ideas, "meta_bans": threats, "meta_spare": spare, "ban_near": near,
+            "meta_old": time.strftime("%d/%m", time.localtime(md["ts"])) if md and md.get("stale") and md.get("ts") else "",
             "turn": my_turn(session), "ally_stats": als, "enemy_stats": ens,
             "pct_scale": 0.8 * (w["mastery"] + w["winrate"]) if mode["kind"] == "aram" else 0.6 * sum(w.values()),
             "enemy_cells": [{"cell": p["cellId"], "champ": p["championId"] or 0, "puuid": p.get("puuid", ""), "name": p.get("gameName", "")}
@@ -1518,6 +1528,10 @@ def run(conf, champs, ui):
                         getattr(ui, "history_updated", lambda: None)()
                         if missing:
                             diag(f"La partida {cur_gid} no aparece en el historial tras {end_tries} esperas (modo sin historial o cliente lento): no se analiza ninguna")
+                            rank_before, cur_gid, end_tries, played, sel_seen = None, None, 0, False, False
+                            raise _Later
+                        if history.is_practice(g):
+                            diag(f"Partida de práctica ({g['gameId']}): no se analiza")
                             rank_before, cur_gid, end_tries, played, sel_seen = None, None, 0, False, False
                             raise _Later
                         qkey = {420: "solo", 440: "flex", 710: "prem"}.get(g.get("queueId"))
@@ -1980,7 +1994,7 @@ def seed_cache():
 
 
 # módulos de la app que el ejecutable empaquetado debe poder importar (la prueba `ComprobacionDelEmpaquetado` los compara con los archivos de la carpeta)
-AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "ayuda", "backfill", "builds", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "parche", "parche_stats", "patrones", "players", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_sections", "ui_views", "ui_vs", "updater", "wrapped")
+AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "ayuda", "backfill", "builds", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "parche", "parche_stats", "patrones", "players", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "line_art", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_sections", "ui_views", "ui_vs", "updater", "wrapped")
 
 
 def autotest():

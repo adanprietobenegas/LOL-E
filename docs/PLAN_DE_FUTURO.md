@@ -4,6 +4,8 @@ Actualizado el 13/11/2026 (versión del código 1.22.25). Sustituye a `HOJA_DE_R
 está en `docs/HISTORIAL_DE_SESIONES.md`; el estado de hoy, en `docs/CONTINUAR.md`. **Este plan se revisa al terminar cada fase: tacha lo
 hecho (con la versión) y reordena lo demás.** No es un compromiso de fechas.
 
+> 30/11/2026, 1.34.1: A2 y la apertura sola de la selección, vistos en real con la 1.34.0. Por ver: los arreglos de la 1.34.1.
+>
 > 29/11/2026, 1.34.0: hechos **A2** (hechizos con botón) y abrir la selección sola desde otra pestaña. Pendiente verlos en real.
 
 ## Al día a 29/11/2026 (versión 1.33.2)

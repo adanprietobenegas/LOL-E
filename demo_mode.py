@@ -108,7 +108,7 @@ class Demo:
                     "roles": [role], "mastery": {c: 9000 * (i + 1) * (n + 1) for i, c in enumerate(cids)},
                     "mastery_top": [{"c": c, "pts": 9000 * (i + 1) * (n + 1), "lvl": 5 + i, "last": 0} for i, c in enumerate(cids)],
                     "stats": players.recent_stats(rec[:10], rec, rec)}
-        team = {p["puuid"]: p for p in (one(0, "Mikasa", ("GOLD", "Oro", "I"), [64, 121, 254], .6, "JUNGLE"), one(1, "ElDuoDeAdan", ("PLATINUM", "Platino", "IV"), [103, 134, 61], .5, "MIDDLE"),
+        team = {p["puuid"]: p for p in (one(0, "Mikasa", ("GOLD", "Oro", "I"), [64, 121, 254], .6, "JUNGLE"), one(1, "Teemillo", ("PLATINUM", "Platino", "IV"), [103, 134, 61], .5, "MIDDLE"),
                                         one(2, "Zed4Life", ("SILVER", "Plata", "II"), [222, 51, 81], .25, "BOTTOM"), one(3, "TankeroPro", ("GOLD", "Oro", "III"), [89, 412, 111], .55, "SUPPORT"))}
         rivals = {p["puuid"]: p for p in (one(5, "Yasuo Main", ("GOLD", "Oro", "II"), [157, 777, 92], .5, "TOP"), one(6, "KhaJungla", ("GOLD", "Oro", "IV"), [23, 121, 64], .45, "JUNGLE"),
                                           one(7, "Syndra77", ("PLATINUM", "Platino", "III"), [134, 103, 99], .7, "MIDDLE"), one(8, "CaitADC", ("SILVER", "Plata", "I"), [51, 222, 81], .5, "BOTTOM"),

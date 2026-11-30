@@ -160,7 +160,7 @@ def fetch_player(lcu, puuid):
         rec = []
         for g in games:
             pa = history.my_part(g, puuid)   # por puuid; nunca «el primero» si la lista trajera a los diez
-            if pa is None:
+            if pa is None or history.is_practice(g):
                 continue
             st = pa["stats"]
             rec.append({"c": pa["championId"], "w": bool(st["win"]), "q": g.get("queueId"), "role": _role(pa),

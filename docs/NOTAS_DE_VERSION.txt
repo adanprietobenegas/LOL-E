@@ -7,6 +7,17 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.35.0   (30 de noviembre de 2026)
+---------------------------------------------------------------------
+
+  · line_art.py: emblema de línea nuevo con animación de entrada (sustituye a role_glyph). team_bars en selección y Partida. Botones de envío de
+    contorno bajo «Enviar al cliente»; «Ir a» con borde; runas en columnas.
+  · shopping.next_purchase: pin, skip, alternativas; sigue lo que se compra (700+), PARKED no manda y sale en «A medias». ui_live.NextSteps.
+  · Práctica fuera del cierre de partida y de «Modos». Ajustes en ventana estrecha (Campeones, Parche).
+  · Vistos en una flexible: buy_alert pasaba la ventana en vez del kit; lol_advisor.ban_near y ui_sections.ban_fill; live.reading según core.lean;
+    sin cortinilla al entrar en la selección.
+  · 321 pruebas y comprobación completa. Los cambios de esta versión no se han visto aún en una partida real.
+
 VERSIÓN 1.34.1   (30 de noviembre de 2026)
 ---------------------------------------------------------------------
 

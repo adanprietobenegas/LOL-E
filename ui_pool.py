@@ -181,7 +181,8 @@ class PoolPanel:
         head = ui.frame(wrap)
         head.pack(fill="x", padx=12, pady=(0, 2))
         avail = (self.ctx["width"] - 120) * 0.6 if self.wide else self.ctx["width"] - 110   # hueco de la tabla (en ancho comparte con el detalle)
-        self.name_w = 130 + int(max(0, min(160, avail - 336))) if nar else 150   # en estrecho las columnas son fijas: lo que sobra va al nombre
+        # en estrecho las otras columnas son fijas y el nombre se lleva el resto: así la tabla llega hasta el borde de la tarjeta
+        self.name_w = int(max(110, min(460, self.ctx["width"] - 62 - 198))) if nar else 150
         cols = [("", 34), ("Campeón", self.name_w), ("Partidas", 56), ("Victorias", 64 if nar else 120)]
         self.show_form = not nar and avail >= 610   # la columna «Forma» solo si cabe: antes se cortaba y la fila perdía su borde derecho
         if not nar:

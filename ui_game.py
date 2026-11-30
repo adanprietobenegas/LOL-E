@@ -267,10 +267,10 @@ class GameView:
         except Exception:
             core.log_exc("Aviso de parche en Partida")
         if plan.get("kind") in (None, "sr") and plan.get("enemies") and plan.get("state") == "game":
-            from ui_sections import comp_line
-            line = comp_line(core.comp_stats(plan.get("enemies") or [], ui.champs, True))
-            if line:
-                ui.lbl(host, f"Rivales: {line}", 11, "dim", anchor="w", justify="left", wraplength=max(240, self.width - 110)).pack(anchor="w", pady=(0, 6))
+            from ui_sections import comp_line, team_bars
+            stats = core.comp_stats(plan.get("enemies") or [], ui.champs, True)
+            if comp_line(stats):
+                team_bars(ui, host, (("Rivales", stats),), self.width, pady=(0, 8))   # igual que en la selección
         goal = self.goal_text(plan, (ctx.get("live") or {}).get("t", 0)) if plan.get("state") in ("select", "game") else None
         if goal:   # un solo objetivo medible, sacado de lo que te pasa en tus derrotas
             ui.reg("partida.objetivo", ui.lbl(host, goal, 11, "warn", True, anchor="w", justify="left", wraplength=max(240, self.width - 110))).pack(anchor="w", pady=(0, 8))

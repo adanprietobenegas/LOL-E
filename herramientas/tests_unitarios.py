@@ -716,6 +716,16 @@ class FlujoCompleto(unittest.TestCase):
         self.assertEqual(self.leer("error.log"), "")
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "lp.json")))             # y no queda ninguna variación de PL
 
+    def test_la_practica_no_se_analiza_ni_cuenta_como_modo(self):
+        from cliente_falso import ClienteFalso
+        fake = ClienteFalso(practica=True)
+        ev = self.correr(fake)
+        self.assertEqual(self.leer("error.log"), "")
+        self.assertIn("Partida de práctica (900): no se analiza", self.leer("diag.log"))
+        self.assertFalse([e for e in ev if e[0] in ("analysis.load", "analysis")])
+        P = core.load_player_data(fake)
+        self.assertEqual(sum(m[0] for m in P["modes"].values()), 2)                     # solo las dos de antes
+
     def test_save_lp_no_pisa_una_variacion_real_con_un_cero(self):
         import analysis
         tmp = tempfile.mkdtemp()
@@ -1884,6 +1894,90 @@ class VistoConLa134(unittest.TestCase):
         orden = gui.GUI.ORDERS["myturn"]
         self.assertLess(orden.index("recs"), orden.index("duo"))
         self.assertEqual(sorted(orden), sorted(gui.GUI.ORDERS["pick"]))
+
+
+class EmblemaDeLinea(unittest.TestCase):
+    def test_se_dibujan_enteros_y_distintos(self):
+        import line_art
+        colores = ((200, 170, 110), (166, 179, 195), (27, 44, 70), (46, 66, 90))
+        vistos = set()
+        for r in line_art.ROLES:
+            for t in (0.0, 0.5, 1.0):
+                im = line_art.emblem(r, 56, *colores, t=t)
+                self.assertEqual((im.size, im.mode), ((56, 56), "RGBA"))
+            vistos.add(im.tobytes())
+        self.assertEqual(len(vistos), 5)
+
+
+class CambiarDeObjeto(unittest.TestCase):
+    ITEMS = {1: {"n": "A", "g": 3000, "t": [], "from": [10, 11]}, 2: {"n": "B", "g": 3200, "t": [], "from": [20]}, 3: {"n": "C", "g": 2800, "t": [], "from": [30]},
+             10: {"n": "a1", "g": 1000, "t": []}, 11: {"n": "a2", "g": 400, "t": []}, 20: {"n": "b1", "g": 1300, "t": []}, 30: {"n": "c1", "g": 900, "t": []}}
+
+    def compra(self, inv=(), **kw):
+        import shopping
+        return shopping.next_purchase([1, 2], list(inv), 0, self.ITEMS, **kw)
+
+    def test_en_orden_y_con_los_siguientes(self):
+        r = self.compra()
+        self.assertEqual((r["id"], r["why"], r["upcoming"]), (1, "", [2]))
+
+    def test_saltar_y_elegir(self):
+        self.assertEqual(self.compra(skip=[1])["id"], 2)
+        r = self.compra(pin=2)
+        self.assertEqual((r["id"], r["why"], r["upcoming"]), (2, "pin", [1]))
+        self.assertIsNone(self.compra(skip=[1, 2]))
+        self.assertEqual(self.compra([2], pin=2)["id"], 1)                 # lo elegido, ya comprado: vuelve al orden
+
+    def test_si_compras_componentes_de_otro_se_sigue_ese(self):
+        r = self.compra([20])
+        self.assertEqual((r["id"], r["why"]), (2, "follow"))
+        self.assertEqual(self.compra([30], options=[3])["id"], 3)          # también una alternativa fuera de la build
+        self.assertEqual(self.compra([11, 20])["id"], 1)                   # llevando algo del primero, no se cambia solo
+        self.assertEqual(self.compra([11])["id"], 1)
+
+    def test_una_pieza_aparcada_no_manda_pero_se_recuerda(self):
+        import shopping
+        cat = {**self.ITEMS, 3076: {"n": "Chaleco", "g": 800, "t": [], "into": [3075]}, 40: {"n": "Cinturón", "g": 400, "t": []},
+               3075: {"n": "Malla", "g": 2450, "t": [], "from": [3076, 40]}}
+        r = shopping.next_purchase([1, 2], [3076], 0, cat, options=[3075])
+        self.assertEqual((r["id"], r["why"], r["parked"]), (1, "", [(3075, 1650)]))
+        r = shopping.next_purchase([1, 2], [3076, 40], 0, cat, options=[3075])    # has seguido con ella: ahora sí
+        self.assertEqual((r["id"], r["why"], r["parked"]), (3075, "follow", []))
+        r = shopping.next_purchase([1, 2], [3076], 0, cat, pin=3075)              # o la eliges tú
+        self.assertEqual((r["id"], r["why"], r["parked"]), (3075, "pin", []))
+
+    def test_la_eleccion_se_olvida_en_otra_partida(self):
+        import ui_live
+        ui_live.reset_choice()
+        ui_live._choice({"t": 600}, {"cid": 86})["skip"].append(1)
+        self.assertEqual(ui_live._choice({"t": 610}, {"cid": 86})["skip"], [1])
+        self.assertEqual(ui_live._choice({"t": 20}, {"cid": 86})["skip"], [])
+        ui_live.CHOICE["pin"] = 2
+        self.assertEqual(ui_live._choice({"t": 30}, {"cid": 99})["pin"], 0)
+        ui_live.reset_choice()
+
+
+class VistoEnLaFlexDel30(unittest.TestCase):
+    def test_el_aviso_de_compra_usa_la_pieza_con_los_objetos(self):
+        import gui, inspect
+        self.assertIn("buy_hint(self.kit,", inspect.getsource(gui.GUI.buy_alert))
+
+    def test_la_penetracion_solo_si_es_tu_defensa(self):
+        import live
+        m = {"ad": 3000, "ap": 1000, "armor": 3000, "mr": 100}
+        self.assertIn("penetración de armadura", live.reading(m, mine=1.0)[1])
+        self.assertEqual(live.reading(m, mine=-1.0)[1], "Acumulan armadura: a tu daño mágico le afecta poco.")
+        self.assertEqual(live.reading(m)[1], "Acumulan armadura.")
+
+    def test_los_baneos_se_rellenan_con_tus_partidas_y_luego_el_parche(self):
+        import ui_sections
+        champs = {i: {"name": f"C{i}"} for i in range(1, 8)}
+        P = {"oppr": {("TOP", 1): (1, 1), ("TOP", 2): (4, 2), ("TOP", 3): (3, 1), ("MIDDLE", 4): (1, 1)}}
+        near = core.ban_near(champs, P, set(), "TOP")
+        self.assertEqual([x[3] for x in near], [1, 2])
+        r = {"ban_ideas": [], "ban_near": near, "meta_spare": [("C1", 55.0, 1), ("C5", 53.0, 5), ("C6", 52.0, 6)]}
+        ideas, cerca, parche, _ = ui_sections.ban_fill(r, {2: "alguien"})
+        self.assertEqual(([x[3] for x in cerca], [x[2] for x in parche]), ([1], [5, 6]))
 
 
 class FilasDeLaBarraIrA(unittest.TestCase):
@@ -3187,6 +3281,7 @@ class AvisoDeCompra(unittest.TestCase):
             conf = {"beep": True, "buy_alert": True, "volume": 0.5}
             ctx = {"plan": {}}
         g = Falso()
+        g.kit = object()
         veces = []
         pistas = iter([("a", 5, False), ("a", 5, True), ("a", 5, True), ("b", 7, True), None])
         with mock.patch.object(sounds, "play_alert", lambda s, v: veces.append((s, v))), mock.patch.object(ui_live, "buy_hint", lambda *a: next(pistas)):
@@ -3406,7 +3501,7 @@ class PartidaEnVivo(unittest.TestCase):
         eq = [{"items": [3031, 3047, 2003]}, {"items": [3031, 3068]}, {"items": [6655, 3340]}]
         m = self.live.itemization(eq, db)
         self.assertEqual(m, {"ad": 6800, "ap": 3000, "armor": 3800, "mr": 0})        # sin consumibles ni baliza
-        self.assertEqual(self.live.reading(m), ["Daño del equipo rival, según sus objetos: 69 % físico · 31 % mágico.",
+        self.assertEqual(self.live.reading(m, mine=1.0), ["Daño del equipo rival, según sus objetos: 69 % físico · 31 % mágico.",
                                                 "Acumulan armadura: la penetración de armadura rinde más que el daño bruto."])
         self.assertEqual(self.live.reading({"ad": 900, "ap": 500, "armor": 700, "mr": 100}), [])   # con poco oro no se opina
         self.assertIn("resistencia mágica", self.live.reading({"ad": 0, "ap": 0, "armor": 500, "mr": 3000})[0])

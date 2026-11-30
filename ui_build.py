@@ -447,12 +447,19 @@ def auto_items(ui, widget, champs, d, cid, enemy, lane, blocks):
     widget.after(500, check)
 
 
+def send_button(ui, row, what, command):
+    """Un botón del grupo «Enviar al cliente» («objetos», «runas» o «hechizos»)."""
+    return ctk.CTkButton(row, text=what.capitalize(), height=30, width=120, corner_radius=8, font=ui.font(11, True), fg_color=PAL["card2"],
+                         hover_color=PAL["border"], border_width=1, border_color=ui.acc, text_color=PAL["fg"], text_color_disabled=PAL["dim"], command=command)
+
+
 def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
     """Botón «Enviar al cliente» (y envío automático opcional): crea en League un conjunto de objetos propio con esta build."""
     import itemset
     if not blocks:
         return
     uid, title, content = item_content(d, champs, cid, enemy, lane, blocks)
+    ui.lbl(parent, "ENVIAR AL CLIENTE", 9, "dim", True, anchor="w").pack(fill="x", pady=(4, 4))
     row = ui.frame(parent)
     row.pack(fill="x", pady=(0, 4))
     res = {}
@@ -477,8 +484,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
         itemset.send_async(ui.conf, uid, title, cid, blocks, res, champs[cid].get("icon"))
         row.after(300, poll)
 
-    btn = ctk.CTkButton(row, text="Enviar objetos", height=28, width=120, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
-                        text_color=ON_FILL, text_color_disabled=ON_FILL, command=go)   # mientras envía se sigue leyendo
+    btn = send_button(ui, row, "objetos", go)
     btn.pack(side="left", padx=(0, 8))
     rd, pick_key = ui.runedata or {}, (cid, lane, enemy)
     if current_page(champs, cid, d, rd, pick_key) is not None:
@@ -501,8 +507,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
             key = pick_key + (page["label"],)
             send_runes(ui, champs, cid, page["runes"], rd, key)
             poll_runes(_RUNE_SENT[key], rune_ids(page["runes"]))
-        rbtn = ctk.CTkButton(row, text="Enviar runas", height=28, width=120, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
-                             text_color=ON_FILL, command=go_runes)
+        rbtn = send_button(ui, row, "runas", go_runes)
         rbtn.pack(side="left", padx=(0, 8))
         ui.tip(rbtn, "Envía la página de runas que se está enseñando más abajo (la más usada, o la que hayas elegido) a tu cliente, como «LOL-E · campeón».")
     msg.pack(fill="x")
@@ -519,7 +524,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
     sw.pack(anchor="w", pady=(0, 8))
     explica = ("Crea un conjunto de objetos propio en tu cliente («LOL-E · campeón · línea»). El juego lo lee al EMPEZAR la partida: envíalo durante la "
                "selección; si lo envías con la partida ya cargada, aparecerá en la siguiente. Solo se tocan los conjuntos de LOL-E; los tuyos no. "
-               "Las runas y los hechizos van aparte, con «Enviar runas» y «Enviar hechizos».")
+               "Las runas y los hechizos van aparte, con sus botones «Runas» y «Hechizos».")
     ui.tip(btn, explica)
     ui.tip(sw, explica)
 
@@ -552,8 +557,7 @@ def spell_button(ui, parent, row, after, spells):
         names = {s: (((ui.runedata or {}).get("spells") or {}).get(s) or {}).get("n", s) for s in spells}
         spellsend.send_async(ui.conf, spells, names, res)
         poll()
-    btn = ctk.CTkButton(row, text="Enviar hechizos", height=28, width=120, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
-                        text_color=ON_FILL, text_color_disabled=ON_FILL, command=go)
+    btn = send_button(ui, row, "hechizos", go)
     btn.pack(side="left")
     ui.tip(btn, "Pone en tu selección los hechizos de esta build. Destello se queda en la tecla en la que lo llevas.")
 
@@ -594,14 +598,37 @@ def rune_icons(ui, parent, rn, rd, width):
             if nm:
                 ui.tip(lab, f"{nm[0]}\n{nm[1]}")
             lab.pack(side="left", padx=2)
-    kn = (rd.get("runes") or {}).get(rn["keystone"], {}).get("n")
-    sec_tree = (rd.get("runes") or {}).get((rn.get("secondary") or [0])[0], {}).get("t")
-    tree = (rd.get("trees") or {}).get((rd.get("runes") or {}).get(rn["keystone"], {}).get("t"))
-    if kn:
-        txt = f"{kn}" + (f" ({tree})" if tree else "") + (f"  +  {(rd.get('trees') or {}).get(sec_tree)}" if sec_tree else "")
-        ui.lbl(parent, txt, 10, "dim", anchor="w", wraplength=max(200, width - 140), justify="left").pack(anchor="w", pady=(4, 0))
-    for title, text in rune_names(rn, rd):   # por su nombre: las pones tú en el cliente y pasar el ratón icono a icono es lento
-        ui.lbl(parent, f"{title}: {text}", 10, "fg", anchor="w", wraplength=max(240, width - 40), justify="left").pack(anchor="w")
+    rune_columns(ui, parent, rn, rd, width)
+
+
+def rune_columns(ui, parent, rn, rd, width):
+    """Los nombres de la página en columnas (árbol principal con la clave destacada, secundario y fragmentos), en el mismo orden que en el cliente:
+    las pones a mano allí y una frase seguida costaba de seguir."""
+    runes, trees = rd.get("runes") or {}, rd.get("trees") or {}
+    key = runes.get(rn.get("keystone")) or {}
+    names = dict(rune_names(rn, rd))
+    sec = trees.get((runes.get((rn.get("secondary") or [0])[0]) or {}).get("t"))
+    cols = []
+    if key.get("n") or "Principal" in names:
+        cols.append((trees.get(key.get("t")) or "Principal", key.get("n"), names.get("Principal")))
+    if "Secundaria" in names:
+        cols.append((sec or "Secundaria", None, names["Secundaria"]))
+    if "Fragmentos" in names:
+        cols.append(("Fragmentos", None, names["Fragmentos"]))
+    if not cols:
+        return
+    box = ui.frame(parent)
+    box.pack(fill="x", pady=(8, 0))
+    wrap = int(max(110, min(220, (width - 60) / len(cols))))
+    for i, (title, big, rest) in enumerate(cols):
+        col = ui.frame(box)
+        col.grid(row=0, column=i, sticky="nw", padx=(0, 16))
+        ui.lbl(col, title.upper(), 9, "dim", True, anchor="w").pack(anchor="w", pady=(0, 2))
+        if big:
+            ui.lbl(col, big, 11, ui.acc, True, anchor="w", justify="left", wraplength=wrap).pack(anchor="w")
+        for text in (rest or "").split("  ·  "):
+            if text:
+                ui.lbl(col, text, 10, "fg", anchor="w", justify="left", wraplength=wrap).pack(anchor="w")
 
 
 OPEN_RUNES = set()   # (campeón, línea, rival) cuyo pliegue «Runas, hechizos e inicio» está abierto: cualquier repintado lo volvía a cerrar
@@ -687,8 +714,8 @@ def rune_send_row(ui, parent, champs, cid, rn, rd, key, width, auto=False):
     def go():
         send_runes(ui, champs, cid, rn, rd, key)
         paint()
-    btn = ctk.CTkButton(row, text="Enviar runas al cliente", height=28, width=180, corner_radius=8, font=ui.font(11, True), fg_color=ui.acc,
-                        text_color=ON_FILL, text_color_disabled=ON_FILL, command=go)
+    btn = send_button(ui, row, "runas", go)
+    btn.configure(text="Enviar runas al cliente", width=180)
     btn.pack(anchor="w")
     msg = ui.lbl(row, "", 10, "dim", anchor="w", justify="left", wraplength=max(200, width - 140))
     msg.pack(anchor="w", fill="x", pady=(2, 0))
@@ -711,7 +738,7 @@ def rune_send_row(ui, parent, champs, cid, rn, rd, key, width, auto=False):
     if auto:
         row.after(400, go_auto)   # al cambiar de página (más usada / mayor % de victorias) con el interruptor puesto
     ui.tip(btn, "Escribe estas runas en una página de tu cliente llamada «LOL-E · campeón» y la selecciona. Si no hay hueco, no borra ninguna: te lo dice. "
-                "Los hechizos van aparte, con «Enviar hechizos».")
+                "Los hechizos van aparte, con el botón «Hechizos».")
     paint()
 
 

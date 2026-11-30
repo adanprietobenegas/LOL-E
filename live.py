@@ -146,9 +146,10 @@ def itemization(players, items_db):
     return {"ad": ad, "ap": ap, "armor": armor, "mr": mr}
 
 
-def reading(m, minimum=2500):
+def reading(m, minimum=2500, mine=0.0):
     """Frases cortas sobre un equipo rival a partir de `itemization`. Solo habla cuando hay oro suficiente para que signifique algo
-    (con un par de objetos sueltos, cualquier porcentaje engaña)."""
+    (con un par de objetos sueltos, cualquier porcentaje engaña). `mine`: tu tipo de daño (>0,2 físico, <-0,2 mágico, ver core.lean): solo se aconseja
+    penetración de la defensa que de verdad te frena."""
     out = []
     attack = m["ad"] + m["ap"]
     if attack >= minimum:
@@ -156,9 +157,11 @@ def reading(m, minimum=2500):
         out.append(f"Daño del equipo rival, según sus objetos: {ad} % físico · {100 - ad} % mágico.")
     if m["armor"] + m["mr"] >= minimum:
         if m["armor"] >= 1.8 * m["mr"]:
-            out.append("Acumulan armadura: la penetración de armadura rinde más que el daño bruto.")
+            out.append("Acumulan armadura: la penetración de armadura rinde más que el daño bruto." if mine > 0.2 else
+                       "Acumulan armadura: a tu daño mágico le afecta poco." if mine < -0.2 else "Acumulan armadura.")
         elif m["mr"] >= 1.8 * m["armor"]:
-            out.append("Acumulan resistencia mágica: la penetración mágica rinde más que el daño bruto.")
+            out.append("Acumulan resistencia mágica: la penetración mágica rinde más que el daño bruto." if mine < -0.2 else
+                       "Acumulan resistencia mágica: a tu daño físico le afecta poco." if mine > 0.2 else "Acumulan resistencia mágica.")
         else:
             out.append("Acumulan armadura y resistencia mágica por igual.")
     return out

@@ -499,7 +499,8 @@ class GUI:
             self.recs.unfolded = None   # y las recomendaciones vuelven a plegarse al bloquear
             self.recs.extra = 0
             self.recs.sel, self.recs.keep_cid = 0, None   # empiezan por la mejor opción, no por la tarjeta que mirabas antes (la lista no se vacía: aún puede repintarse)
-        import ui_build, ui_mayhem
+        import ui_build, ui_live, ui_mayhem
+        ui_live.reset_choice()   # lo que elegiste o saltaste en la tienda era de la partida anterior
         ui_build.OPEN_RUNES.clear()
         ui_build._RUNE_SENT.clear()   # «Runas enviadas» de la selección anterior no vale para esta
         ui_build._RUNE_LAST.clear()
@@ -1252,7 +1253,7 @@ class GUI:
         prev = self.view
         self.show_view(self.effective_view())
         self.refresh_current()
-        if prev is not None and prev != self.view and self.kit.anim_on():
+        if prev is not None and prev != self.view and self.view != "select" and self.kit.anim_on():   # al empezar la selección corre prisa: sin cortinilla
             self.wipe()
 
     def wipe(self, n=8):
@@ -2011,7 +2012,7 @@ class GUI:
             return
         try:
             import sounds, ui_live
-            hint = ui_live.buy_hint(self, snap, self.ctx.get("plan"))
+            hint = ui_live.buy_hint(self.kit, snap, self.ctx.get("plan"))   # la pieza que tiene campeones, objetos y ajustes (con la ventana daba error siempre)
             done = getattr(self, "buy_notified", None)
             if done is None:
                 done = self.buy_notified = set()

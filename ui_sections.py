@@ -871,6 +871,37 @@ def comp_line(st):
     return line + (f" · control {ctl(st.get('cc', 0))}" if st["ad"] + st["ap"] >= 3 else "")   # con uno o dos campeones, «control 3 de 3» confunde
 
 
+def team_bars(ui, parent, teams, width, pady=(12, 0)):
+    """La composición de cada equipo en cinco casillas (una por jugador): daño físico, daño mágico y, en gris, lo que aún no se sabe o no se
+    decanta. Con tanques y control al lado. Los mismos datos que comp_line."""
+    box = ui.frame(parent)
+    box.pack(fill="x", pady=pady)
+    row = 0
+    px = ui.scale_px()
+    cell, gap, h = int(min(34, max(20, (width - 420) / 8)) * px), int(3 * px), int(8 * px)
+    for who, st in teams:
+        if not comp_line(st):
+            continue
+        ui.lbl(box, who, 11, "fg" if who == "Rivales" else "dim", True, anchor="w").grid(row=row, column=0, sticky="w", padx=(0, 12), pady=2)
+        mid = ui.frame(box)
+        mid.grid(row=row, column=1, sticky="w", pady=2)
+        cv = tk.Canvas(mid, width=5 * cell + 4 * gap, height=h, bd=0, highlightthickness=0, bg=ui.bg(mid))
+        cv.pack(side="left", padx=(0, 12))
+        colors = (["warn"] * st["ad"] + ["info"] * st["ap"] + ["border"] * 5)[:5]
+        for i, color in enumerate(colors):
+            cv.create_rectangle(i * (cell + gap), 0, i * (cell + gap) + cell, h, fill=ui.hexm(PAL[color]), width=0)
+        ui.lbl(mid, f"{st['ad']} físico", 10, "warn", True).pack(side="left")
+        ui.lbl(mid, f"  {st['ap']} mágico", 10, "info", True).pack(side="left")
+        tanks = st.get("tanks", 0)
+        tail = f"{tanks} {'tanque' if tanks == 1 else 'tanques'}" + (f" · control {ctl(st.get('cc', 0))}" if st["ad"] + st["ap"] >= 3 else "")
+        if width >= 660:
+            ui.lbl(mid, f"   ·   {tail}", 10, "dim").pack(side="left")
+        else:
+            row += 1
+            ui.lbl(box, tail, 10, "dim", anchor="w").grid(row=row, column=1, sticky="w")
+        row += 1
+
+
 class TurnCard(Section):
     """Tu turno: icono de línea, estado, fases de la selección y cuenta atrás en anillo."""
     STEPS = ["Planificación", "Baneos", "Elección", "Final"]
@@ -897,7 +928,10 @@ class TurnCard(Section):
         st_col = {"ban": "bad", "pick": "good"}.get(r["turn"])
         tk.Frame(row, width=4, bg=ui.hexm(PAL[st_col]) if st_col else ui.hexm(ui.acc)).pack(side="left", fill="y", padx=(0, 12))
         if sr and r["role"] in ROLES_ES:
-            ctk.CTkLabel(row, image=ui.role_icon(r["role"], 56), text="").pack(side="left", padx=(0, 16))
+            emblem = ctk.CTkLabel(row, image=ui.role_icon(r["role"], 56), text="")
+            emblem.pack(side="left", padx=(0, 16))
+            if ui.anim and ui.anim_on():
+                self.enter(emblem, r["role"])
         self.timer_lbl = ctk.CTkLabel(row, text="")
         self.timer_lbl.pack(side="right")   # primero: con un título largo y la ventana estrecha se quedaba sin sitio y no salía
         left = ui.frame(row)
@@ -916,7 +950,10 @@ class TurnCard(Section):
             ui.pulse(dot_lbl, ui.hexm(dot), ui.hexm("dim"))
         if sr:
             role = ROLES_ES.get(r["role"], "sin asignar")
-            ui.lbl(left, f"Tu línea: {role.lower()}", 11, "dim").pack(anchor="w", pady=(2, 4))
+            mine = ui.frame(left)
+            mine.pack(anchor="w", pady=(2, 4))
+            ui.lbl(mine, "Tu línea: ", 11, "dim").pack(side="left")
+            ui.lbl(mine, role.upper(), 12, ui.acc, True).pack(side="left")   # junto al emblema, la línea dicha en grande: se entiende sin conocer el dibujo
             steps = ui.frame(left)
             steps.pack(anchor="w")
             idx = self.step(session)
@@ -927,14 +964,17 @@ class TurnCard(Section):
                     ui.lbl(steps, "  ─  ", 9, "dim").pack(side="left")
         else:
             ui.lbl(left, f"{r['mode']['group'] or 'Otro modo'}  ·  sin roles ni bans", 11, "dim").pack(anchor="w", pady=(2, 0))
-        lines = [(t, v) for t, v in (("Rivales", comp_line(r.get("enemy_stats"))), ("Tu equipo", comp_line(r.get("ally_stats")))) if v] if sr else []
+        lines = sr and (comp_line(r.get("enemy_stats")) or comp_line(r.get("ally_stats")))
         if lines:
-            box = ui.frame(c)
-            box.pack(fill="x", pady=(10, 0))
-            for who, text in lines:
-                ui.lbl(box, f"{who}: {text}", 11, "fg" if who == "Rivales" else "dim", anchor="w", justify="left",
-                       wraplength=max(260, ctx["width"] - 110)).pack(anchor="w")
+            team_bars(ui, c, (("Rivales", r.get("enemy_stats")), ("Tu equipo", r.get("ally_stats"))), ctx["width"])
         self.tick(ctx)
+
+    def enter(self, label, role, i=0, frames=14):
+        """Animación de entrada del emblema de línea (una vez, al empezar la selección o cambiar tu turno)."""
+        if not label.winfo_exists() or i > frames:
+            return
+        label.configure(image=self.ui.role_icon(role, 56, round(i / frames, 3)))
+        label.after(22, self.enter, label, role, i + 1)
 
     def tick(self, ctx):
         """Solo cambia la imagen del anillo: no se repinta nada más."""
@@ -1140,16 +1180,15 @@ class MyPick(Section):
 
 def jump_buttons(ui, box, items, width):
     """Los botones de «Ir a» en tantas filas como hagan falta según lo que mide cada nombre. `items`: [(nombre, acción)]."""
-    font, sx = ui.tkf(11, False, False), ui.scale_px()
-    widths = [font.measure(n) / sx + 24 for n, _cmd in items]
-    for r, idx in enumerate(flow(widths, max(160, width - 80))):
+    font, sx = ui.tkf(10, False, False), ui.scale_px()
+    widths = [font.measure(n) / sx + 20 for n, _cmd in items]
+    for idx in flow(widths, max(160, width - 40), 6):
         row = ui.frame(box)
-        row.pack(fill="x", pady=(0, 6))
-        ui.lbl(row, "IR A" if r == 0 else "", 9, "dim", True, width=34, anchor="w").pack(side="left", padx=(10, 8))
-        for i in idx:
+        row.pack(fill="x", padx=8, pady=(0, 5))
+        for i in idx:   # cada sección, en su propio recuadro con borde: se distinguen de un vistazo y caben en una fila
             name_, cmd = items[i]
-            ctk.CTkButton(row, text=name_, width=0, height=26, corner_radius=13, font=ui.font(11), fg_color=PAL["card2"], text_color=PAL["fg"],
-                          hover_color=PAL["border"], command=cmd).pack(side="left", padx=(0, 6))
+            ctk.CTkButton(row, text=name_, width=0, height=26, corner_radius=7, font=ui.font(10), fg_color=PAL["card2"], border_width=1,
+                          border_color=PAL["edge"], text_color=PAL["fg"], hover_color=PAL["border"], command=cmd).pack(side="left", padx=(0, 6))
 
 
 class JumpBar(Section):
@@ -1206,6 +1245,16 @@ def ban_lists(r, mates):
     return ideas, threats, [(n, mates[cid]) for n, cid in would if cid in mates]
 
 
+def ban_fill(r, mates):
+    """(ideas, «peor te va», parche, quitados): las ideas y, hasta juntar tres, primero lo de tus partidas bajo el umbral y después lo del parche."""
+    ideas, threats, skipped = ban_lists(r, mates)
+    near = [x for x in r.get("ban_near") or [] if x[3] not in mates and x[3] not in {i[3] for i in ideas}][: max(0, 3 - len(ideas))]
+    used = {x[3] for x in near}
+    pool = r.get("meta_spare") or r.get("meta_bans") or []
+    threats = [x for x in pool if x[2] not in mates and x[2] not in used][: max(0, 3 - len(ideas) - len(near))]
+    return ideas, near, threats, skipped
+
+
 def skipped_text(skipped):
     """«No te propongo Singed ni Yone: los juega Andr3s.»"""
     if not skipped:
@@ -1221,53 +1270,50 @@ class BanIdeas(Section):
     def key(self, ctx):
         r = ctx["r"]
         active = r["turn"] == "ban" or ctx["session"]["timer"]["phase"] == "PLANNING"
-        return (active, tuple(x[3] for x in r["ban_ideas"]), tuple((x[2], round(x[1], 1)) for x in r.get("meta_bans") or []), r["mode"]["kind"],
+        return (active, tuple(x[3] for x in r["ban_ideas"]), tuple(x[3] for x in r.get("ban_near") or []), r.get("meta_old"),
+                tuple((x[2], round(x[1], 1)) for x in r.get("meta_bans") or []), r["mode"]["kind"],
                 tuple(sorted(mate_champs(ctx).items())) if active else ())
 
     def build(self, ctx):
         ui, r = self.ui, ctx["r"]
         if r["mode"]["kind"] != "sr" or not (r["turn"] == "ban" or ctx["session"]["timer"]["phase"] == "PLANNING"):
             return
-        ideas, threats, skipped = ban_lists(r, mate_champs(ctx))
+        ideas, near, threats, skipped = ban_fill(r, mate_champs(ctx))
         note = skipped_text(skipped)
         wrap = max(240, ctx["width"] - 110)
-        if not ideas and threats:   # sin partidas suficientes (instalación nueva o línea nueva): se enseña lo que más gana en tu línea
-            c = ui.card(self.box, "Lo que más gana en tu línea este parche")
+        old = f"datos guardados del {r['meta_old']}" if r.get("meta_old") else ""
+        title = "Banea a quien te gana en tu línea" if ideas or near or not threats else "Lo que más gana en tu línea este parche"
+        c = ui.card(self.box, title)
+
+        def line(text, pady=(0, 0), size=9):
+            ui.lbl(c, text, size, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=pady)
+
+        def cells(items, size, border, color, text):
             row = ui.frame(c)
             row.pack(anchor="w")
-            for n, wr, cid in threats:
+            for it in items:
                 cell = ui.frame(row)
                 cell.pack(side="left", padx=(0, 16))
-                ui.champ(cell, cid, 40, False, None).pack(side="left")
-                ui.lbl(cell, f"{n}\n{wr:.1f} %".replace(".", ","), 10, "dim", justify="left", anchor="w").pack(side="left", padx=8)
-            ui.lbl(c, "Ningún rival de tu línea destaca todavía en tus partidas: son datos de todos los jugadores (Lolalytics).", 9, "dim",
-                   anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(6, 0))
-            if note:
-                ui.lbl(c, note, 9, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(4, 0))
-            return
-        c = ui.card(self.box, "Banea a quien te gana en tu línea")
-        if not ideas:
-            ui.lbl(c, note or "Aún no tienes partidas suficientes contra nadie en tu línea para sugerir un baneo. Mira el meta en «Enfrentamiento».", 11, "dim",
-                   anchor="w", justify="left", wraplength=wrap).pack(anchor="w")
-            return
-        row = ui.frame(c)
-        row.pack(anchor="w")
-        for n, w, g, cid in ideas:
-            cell = ui.frame(row)
-            cell.pack(side="left", padx=(0, 16))
-            ui.champ(cell, cid, 40, False, "#ff5a5f").pack(side="left")
-            ui.lbl(cell, f"{n}\n{g - w} {'derrota' if g - w == 1 else 'derrotas'} de {g}", 10, "bad", justify="left", anchor="w").pack(side="left", padx=8)
+                ui.champ(cell, it[-1], size, False, border).pack(side="left")
+                ui.lbl(cell, f"{it[0]}\n{text(it)}", 10 if size >= 40 else 9, color, justify="left", anchor="w").pack(side="left", padx=8)
+
+        lost = lambda it: f"{it[2] - it[1]} {'derrota' if it[2] - it[1] == 1 else 'derrotas'} de {it[2]}"
+        if ideas:
+            cells(ideas, 40, "#ff5a5f", "bad", lost)
+        if near:
+            line("Contra quien peor te va, con pocas partidas todavía:" if not ideas else "Y también (pocas partidas):", (10 if ideas else 0, 4))
+            cells(near, 40 if not ideas else 32, None, "dim", lost)
         if threats:   # menos de tres tuyas: se completa con lo que más gana en tu línea, separado y dicho
-            ui.lbl(c, "Y lo que más gana en tu línea este parche (todos los jugadores):", 9, "dim", anchor="w").pack(anchor="w", pady=(10, 4))
-            more = ui.frame(c)
-            more.pack(anchor="w")
-            for n, wr, cid in threats:
-                cell = ui.frame(more)
-                cell.pack(side="left", padx=(0, 16))
-                ui.champ(cell, cid, 32, False, None).pack(side="left")
-                ui.lbl(cell, f"{n}\n{wr:.1f} %".replace(".", ","), 9, "dim", justify="left", anchor="w").pack(side="left", padx=6)
+            if ideas or near:
+                line("Y lo que más gana en tu línea este parche (todos los jugadores" + (f"; {old}" if old else "") + "):", (10, 4))
+            cells(threats, 32 if ideas or near else 40, None, "dim", lambda it: f"{it[1]:.1f} %".replace(".", ","))
+            if not (ideas or near):
+                line("Ningún rival de tu línea destaca todavía en tus partidas: son datos de todos los jugadores (Lolalytics" + (f", {old}" if old else "") + ").", (6, 0))
+        if not (ideas or near or threats):
+            line("No hay propuestas: en tus partidas no hay ningún rival de esta línea contra el que pierdas la mitad o más"
+                 + ("" if r.get("meta_spare") else ", y los datos del parche (Lolalytics) no están disponibles ahora") + ". Puedes mirar «Enfrentamiento».", size=11)
         if note:
-            ui.lbl(c, note, 9, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(8, 0))
+            line(note, (8, 0))
 
 
 CLASES = {"Todas": None, "Tanque": "Tank", "Luchador": "Fighter", "Asesino": "Assassin", "Mago": "Mage",
