@@ -1977,7 +1977,20 @@ class VistoEnLaFlexDel30(unittest.TestCase):
         self.assertEqual([x[3] for x in near], [1, 2])
         r = {"ban_ideas": [], "ban_near": near, "meta_spare": [("C1", 55.0, 1), ("C5", 53.0, 5), ("C6", 52.0, 6)]}
         ideas, cerca, parche, _ = ui_sections.ban_fill(r, {2: "alguien"})
-        self.assertEqual(([x[3] for x in cerca], [x[2] for x in parche]), ([1], [5, 6]))
+        self.assertEqual(([x[3] for x in cerca], [x[2] for x in parche]), ([], [1, 5, 6]))   # una sola derrota no desplaza al parche
+        ideas, cerca, parche, _ = ui_sections.ban_fill(r, {})
+        self.assertEqual(([x[3] for x in cerca], [x[2] for x in parche]), ([2], [1, 5]))       # con dos o más partidas, lo tuyo va delante
+        r["meta_spare"] = []
+        self.assertEqual([x[3] for x in ui_sections.ban_fill(r, {})[1]], [2, 1])               # sin datos del parche, también las de una partida
+
+    def test_las_barras_frente_a_tu_media_dicen_lo_mismo_que_las_frases(self):
+        import analysis
+        cmp = {"kda": (1.4, 3.1), "cspm": (5.7, 7.6), "dpm": (902, 1168), "vpm": None, "scope": "champ", "n": 11}
+        filas = analysis.average_rows(cmp)
+        self.assertEqual([(f[0], f[3], f[4], f[5]) for f in filas],
+                         [("KDA", "1,4", "3,1", "bad"), ("Súbditos por minuto", "5,7", "7,6", "dim"), ("Daño por minuto", "902", "1168", "dim")])
+        self.assertEqual([f[5] for f in filas], [t for _, t in analysis.average_lines(cmp, "Urgot")])
+        self.assertEqual(analysis.average_rows(None), [])
 
 
 class FilasDeLaBarraIrA(unittest.TestCase):

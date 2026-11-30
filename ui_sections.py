@@ -1169,9 +1169,8 @@ class MyPick(Section):
                            ui.opp_now(), ui.set_opp, ctx["width"] - 110, guess=bool(r.get("lane_opp_guess")))
         if pk is not None:
             pk.pack(fill="x", pady=(0, 12))
-        rival_lines(ui, c, r["lane_opp"], r["role"], cid, ctx["width"] - 110)
-        build_panel(ui, c, cid, lane, r["lane_opp"] or None, ctx["width"] - 110, r.get("enemy_stats"),
-                    auto_runes=bool(r.get("mine_locked"))).pack(fill="x")
+        build_panel(ui, c, cid, lane, r["lane_opp"] or None, ctx["width"] - 110, r.get("enemy_stats"), auto_runes=bool(r.get("mine_locked")),
+                    intro=lambda host: rival_lines(ui, host, r["lane_opp"], r["role"], cid, ctx["width"] - 110)).pack(fill="x")
         import ui_claves
         ui_claves.block(ui, c, cid, ctx["width"] - 110)
         import ui_guide
@@ -1246,12 +1245,16 @@ def ban_lists(r, mates):
 
 
 def ban_fill(r, mates):
-    """(ideas, «peor te va», parche, quitados): las ideas y, hasta juntar tres, primero lo de tus partidas bajo el umbral y después lo del parche."""
+    """(ideas, «peor te va», parche, quitados): las ideas y, hasta juntar tres, lo de tus partidas bajo el umbral (con 2 o más partidas), después lo del
+    parche y, solo si aún faltan, los rivales de una sola partida."""
     ideas, threats, skipped = ban_lists(r, mates)
-    near = [x for x in r.get("ban_near") or [] if x[3] not in mates and x[3] not in {i[3] for i in ideas}][: max(0, 3 - len(ideas))]
+    mine = [x for x in r.get("ban_near") or [] if x[3] not in mates and x[3] not in {i[3] for i in ideas}]
+    near = [x for x in mine if x[2] >= 2][: max(0, 3 - len(ideas))]
     used = {x[3] for x in near}
     pool = r.get("meta_spare") or r.get("meta_bans") or []
     threats = [x for x in pool if x[2] not in mates and x[2] not in used][: max(0, 3 - len(ideas) - len(near))]
+    used |= {x[2] for x in threats}
+    near += [x for x in mine if x[2] < 2 and x[3] not in used][: max(0, 3 - len(ideas) - len(near) - len(threats))]
     return ideas, near, threats, skipped
 
 

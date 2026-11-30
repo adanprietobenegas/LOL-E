@@ -49,9 +49,10 @@ VIEWS = ["Más usada", "Variantes", "Situaciones"]
 _VIEW = {}
 
 
-def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=False, export=True, auto_runes=False):
+def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=False, export=True, auto_runes=False, intro=None):
     """Devuelve un contenedor que se rellena solo cuando llegan los datos (sin bloquear la ventana).
-    `ens`: composición del equipo rival (comp_stats) para marcar qué situaciones aplican ahora."""
+    `ens`: composición del equipo rival (comp_stats) para marcar qué situaciones aplican ahora. `intro(marco)`: lo que va entre los botones de envío
+    y la build (tu historial contra el rival): así los botones quedan a la vista."""
     box = ui.frame(parent)
     champs = ui.champs
     key = builds.request(core.CACHE, champs[cid], lane, champs[enemy] if enemy else None)
@@ -75,6 +76,8 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
             return
         st = builds.peek(key)
         ui.clear(content)
+        if intro and st[0] != "ok":
+            intro(content)
         if st[0] == "loading":
             ui.lbl(content, "Cargando la build…", 10, "dim").pack(anchor="w", pady=4)
             state["n"] += 1
@@ -91,6 +94,8 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
                 auto_send(ui, box, champs, cid, d, (cid, lane, enemy))
             if not in_game and export:   # arriba del todo: en la selección es lo primero que se pulsa (durante la partida enviarlo ya no sirve)
                 export_row(ui, content, d, champs, cid, enemy, lane, build_blocks(ui, d, cid, lane, ens))
+            if intro:
+                intro(content)
             if rich and cols > 1:
                 # cabe en el ancho: se ven todas las vistas a la vez, en columnas
                 grid = ui.frame(content)

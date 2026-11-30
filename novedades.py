@@ -10,6 +10,11 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.35.1", "fecha": "30 de noviembre de 2026", "titulo": "Botones a mano y tu partida en barras", "items": [
+        ("mejora", 'En la selección, los botones de «Enviar al cliente» van antes de tu historial contra el rival.'),
+        ("mejora", 'Al analizar una partida, la comparación con tu media se ve en barras, con una marca donde está tu media.'),
+        ("mejora", 'En los baneos, un rival con una sola derrota ya no ocupa el sitio de lo más fuerte del parche.'),
+    ]},
     {"v": "1.35.0", "fecha": "30 de noviembre de 2026", "titulo": "Selección más clara y compras que te siguen", "items": [
         ("nuevo", 'En partida, bajo la compra sugerida: «Después» con los siguientes objetos (pulsa uno para ir a por él), «Saltar este» y «Volver al orden».'),
         ("nuevo", 'Si compras componentes caros de otro objeto, la sugerencia lo sigue. La anticuración y otras piezas que se aparcan no la cambian: salen en «A medias» con lo que falta.'),

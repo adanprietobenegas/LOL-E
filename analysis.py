@@ -477,6 +477,21 @@ def average_lines(cmp, champ_name=""):
     return out
 
 
+def average_rows(cmp):
+    """Las mismas comparaciones de `average_lines` para dibujarlas: [(nombre, esta partida, tu media, texto de esta, texto de la media, tono)]."""
+    if not cmp:
+        return []
+    one = lambda x: f"{x:.1f}".replace(".", ",")
+    whole = lambda x: str(round(x))
+    out = []
+    for key, name_, fmt in (("kda", "KDA", one), ("cspm", "Súbditos por minuto", one), ("dpm", "Daño por minuto", whole), ("vpm", "Visión por minuto", one)):
+        if cmp.get(key):
+            now, avg = cmp[key]
+            tone = "good" if now >= avg * 1.25 else "bad" if now <= avg * 0.75 else "dim"
+            out.append((name_, now, avg, fmt(now), fmt(avg), tone))
+    return out
+
+
 def headline(a, items):
     """Una frase con la conclusión de la partida, a partir de los mismos datos que los consejos (no añade juicio propio).
     En una derrota manda lo que más pesó; en una victoria, lo mejor. Vacía si no hay nada destacable."""

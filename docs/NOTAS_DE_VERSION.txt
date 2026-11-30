@@ -7,6 +7,12 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.35.1   (30 de noviembre de 2026)
+---------------------------------------------------------------------
+
+  · build_panel(intro=): export_row antes de rival_lines. ban_fill: las de una partida solo si faltan opciones. analysis.average_rows y
+    ui_analysis.average_bars. 322 pruebas y comprobación completa; sin ver en una partida real.
+
 VERSIÓN 1.35.0   (30 de noviembre de 2026)
 ---------------------------------------------------------------------
 

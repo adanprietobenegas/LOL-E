@@ -395,15 +395,39 @@ class AnalysisView:
         ui.reg("analisis.tarjeta", btn)
         msg.pack(anchor="w")
 
+    def average_bars(self, host, cmp, champ_name):
+        """Cada dato de esta partida como una barra, con una marca donde está tu media: se ve de un vistazo en qué has estado por debajo."""
+        rows = analysis.average_rows(cmp)
+        if not rows:
+            return
+        ui = self.ui
+        where = f"con {champ_name} ({cmp['n']} partidas)" if cmp["scope"] == "champ" and champ_name else f"en este modo ({cmp['n']} partidas)"
+        ui.lbl(host, f"Frente a tu media {where}", 10, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
+        box = ui.frame(host)
+        box.pack(anchor="w", pady=(0, 8))
+        px = ui.scale_px()
+        w, h = int(max(110, min(260, self.gv.width - 420)) * px), int(14 * px)
+        for i, (label, now, avg, t_now, t_avg, tone) in enumerate(rows):
+            ui.lbl(box, label, 11, "fg", anchor="w").grid(row=i, column=0, sticky="w", padx=(0, 12), pady=2)
+            cv = tk.Canvas(box, width=w, height=h, bd=0, highlightthickness=0, bg=ui.bg(box))
+            cv.grid(row=i, column=1, sticky="w", pady=2)
+            top = max(now, avg) * 1.1 or 1
+            cv.create_rectangle(0, int(3 * px), w, h - int(3 * px), fill=ui.hexm(PAL["well"]), width=0)
+            cv.create_rectangle(0, int(3 * px), int(w * now / top), h - int(3 * px), fill=ui.hexm(PAL[tone]), width=0)
+            x = int(w * avg / top)
+            cv.create_rectangle(x - int(px), 0, x + int(px), h, fill=ui.hexm(PAL["fg"]), width=0)   # tu media
+            ui.lbl(box, t_now, 11, "fg" if tone == "dim" else tone, True, anchor="w").grid(row=i, column=2, sticky="w", padx=(12, 6))
+            ui.lbl(box, f"media {t_avg}", 10, "dim", anchor="w").grid(row=i, column=3, sticky="w")
+
     def media(self, host, a):
-        """Tu partida frente a tu media (con ese campeón si hay partidas suficientes): una o dos líneas bajo el titular."""
+        """Tu partida frente a tu media (con ese campeón si hay partidas suficientes): una barra por dato bajo el titular."""
         try:
             todas = history.load_all(history.hpath(core.CACHE), history.gpath(core.CACHE))
             este = next((g for g in todas if str(g["id"]) == str(self.gv.gid)), None)
             nombre = self.ui.champs.get((este or {}).get("c"), {}).get("name", "")
-            lineas = analysis.average_lines(analysis.vs_average(este, todas), nombre)
-            for txt, tono in lineas:
-                self.ui.lbl(host, txt, 11, tono, anchor="w", justify="left", wraplength=max(260, self.gv.width - 110)).pack(anchor="w", pady=(0, 4))
+            cmp = analysis.vs_average(este, todas)
+            lineas = analysis.average_lines(cmp, nombre)
+            self.average_bars(host, cmp, nombre)
             if este:
                 self.share_button(host, este, [t for t, _ in lineas])
         except Exception:
