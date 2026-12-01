@@ -106,7 +106,7 @@ def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=()):
     build o de `options`, las alternativas que se compran con tu campeón), se sigue ese.
     Una pieza de `PARKED` sola no hace seguir su objeto (hace falta haber seguido con otra de sus piezas).
     Devuelve {id, remaining, affordable, missing, partial, why, upcoming, parked} o None si no hay nada que proponer (build vacía, todo comprado o saltado, o
-    precios desconocidos). `partial`: componentes de esa receta que ya llevas; `why`: "" (el orden), "pin" o "follow"; `upcoming`: los siguientes;
+    precios desconocidos). `partial`: piezas sueltas de esa receta que ya llevas; `why`: "" (el orden), "pin" o "follow"; `upcoming`: los siguientes;
     `parked`: [(objeto entero, oro que te falta)] de las piezas que tienes aparcadas."""
     inv = [norm(i, items) for i in inventory if i]   # lo que llevas, en su forma comprable (Muramana cuenta como Manamune)
     in_stock = set(inv)
@@ -151,7 +151,7 @@ def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=()):
             parked.append((whole, remaining_cost(whole, items, inv)))
     return {"parked": parked, "id": target, "remaining": rem, "affordable": gold >= rem, "missing": max(0, rem - int(gold)), "why": why,
             "upcoming": [i for i in pending if i != target][:4],
-            "partial": sorted(c for c in set(items[target].get("from") or []) if c in in_stock or any(c in recipe_tree(j, items) for j in in_stock))}
+            "partial": sorted(in_stock & recipe_tree(target, items))}   # solo piezas SUELTAS: las ya gastadas en otro objeto no cuentan
 
 
 def describe(res, items):

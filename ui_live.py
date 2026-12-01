@@ -4,6 +4,7 @@ debajo de tu build, los diez jugadores emparejados por línea (datos de live.sum
 La vista se construye UNA vez y después solo se actualizan textos, barras e iconos que han cambiado (`LiveView.update`): repintarla entera cada
 pocos segundos parpadeaba y hacía perder el sitio. Los datos salen de la API local del juego (los de la tabla de puntuación).
 """
+import re
 import tkinter as tk
 
 import customtkinter as ctk
@@ -422,7 +423,8 @@ class LiveView:
         self.steps = NextSteps(ui, slots[0], self._rebuy)
         self.counter = Hint(ui, slots[1], wrap)
         self.duel = Duel(ui, slots[2], W, compact and W >= 480)
-        self.damage = BarRow(ui, slots[3], "Daño rival según sus objetos", W)
+        both = 2 * max(200, W // 2 - 12) + 16 if compact and W >= 480 else W   # lo mismo que ocupan las dos barras de arriba
+        self.damage = BarRow(ui, slots[3], "Daño rival según sus objetos", both)
         self.damage_on = False
         self.reading = ui.lbl(slots[3], "", 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 110))
         self.timer = ui.lbl(slots[4], "", 11, "info", True, anchor="w", justify="left", wraplength=max(240, width - 110))
@@ -491,7 +493,12 @@ class LiveView:
             va, vb = a.get(key, 0), b.get(key, 0)
             self.obj[key].configure(text=f"{self.obj_title[key]} {va}·{vb}" if self.compact_obj else f"{va} · {vb}", fg=(good if known else ui.hexm(PAL["fg"])) if va > vb else (bad if known else ui.hexm(PAL["fg"])) if vb > va else dim)
         self._rebuy()
-        self.counter.set(counter_hint(ui, snap, plan, other))
+        counter, buy = counter_hint(ui, snap, plan, other), buy_hint(ui, snap, plan)
+        if counter and buy and counter[1] == buy[1]:   # ya es tu siguiente compra: no se dice dos veces
+            counter = None
+        elif counter:   # el reparto exacto ya está en la barra de daño
+            counter = (re.sub(r" \(\d+ %\)", "", counter[0]), counter[1])
+        self.counter.set(counter)
         pareja = live.duel(snap, opp_cid)
         self._text(self.timer, "timer_on", live.timers(snap) or "", 6)
         self.duel.set(pareja, opp_cid)

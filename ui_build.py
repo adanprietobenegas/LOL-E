@@ -420,6 +420,7 @@ def build_blocks(ui, d, cid, lane, ens):
 
 
 _SENT = {}  # uid -> lo último enviado con él: no se repite en cada repintado, pero sí si el cliente tiene ahora otra cosa
+_VS = set()   # conjuntos que en esta selección ya salieron «contra X»
 
 
 def item_content(d, champs, cid, enemy, lane, blocks):
@@ -439,8 +440,10 @@ def auto_items(ui, widget, champs, d, cid, enemy, lane, blocks):
     if not blocks or not ui.conf.get("auto_itemset"):
         return
     uid, title, content = item_content(d, champs, cid, enemy, lane, blocks)
-    if _SENT.get(uid) == content:
+    if _SENT.get(uid) == content or (not enemy and uid in _VS):   # ya enviaste el de «contra X» y ahora el rival está en duda: no se pisa
         return
+    if " vs " in title:
+        _VS.add(uid)
     _SENT[uid], res = content, {}
     itemset.send_async(ui.conf, uid, title, cid, blocks, res, champs[cid].get("icon"))
 

@@ -7,6 +7,13 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.1   (1 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · auto_view.AutoView + GameView.auto_tick (cada 500 ms): tablero de los diez al cargar, vuelta arriba (20 s de partida y 12 s a la vista) y a los
+    40 s desplazada sin ratón. shopping.next_purchase: partial solo con piezas sueltas. ui_build._VS. ui_live: barra de daño y consejo.
+    Sin ver en una partida real.
+
 VERSIÓN 1.36.0   (1 de diciembre de 2026)
 ---------------------------------------------------------------------
 

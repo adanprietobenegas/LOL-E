@@ -3547,6 +3547,31 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertNotIn("por delante", parejo)                                   # 300 de diferencia: ruido
         self.assertIn("Vas por delante", self.live.duel_line({**yo, "value": 8000}, {**rival, "value": 5000}))
 
+    def test_las_piezas_ya_gastadas_no_se_dan_por_tuyas(self):
+        import shopping
+        items = {1: {"n": "Pieza", "g": 900, "t": []}, 2: {"n": "Hecho", "g": 3000, "t": [], "from": [1]},
+                 3: {"n": "Objetivo", "g": 2800, "t": [], "from": [1]}}
+        r = shopping.next_purchase([3], [2], 0, items)
+        self.assertEqual((r["partial"], r["missing"]), ([], 2800))
+        self.assertEqual(shopping.next_purchase([3], [2, 1], 0, items)["partial"], [1])
+
+    def test_los_diez_solos_al_cargar_y_vuelta_a_lo_vivo(self):
+        import auto_view
+        v = auto_view.AutoView()
+        self.assertIsNone(v.step(0, False, None, False, False))
+        self.assertEqual(v.step(1, True, None, False, False), "players")        # cargando
+        self.assertIsNone(v.step(2, True, None, True, True))                     # con el ratón encima no se mueve
+        self.assertEqual(v.step(60, True, 5, True, False), "players")
+        self.assertEqual(v.step(80, True, 21, True, False), "top")
+        self.assertIsNone(v.step(81, True, 22, True, False))                     # desplazada a mano: espera
+        self.assertEqual(v.step(122, True, 63, True, False), "top")
+        v.reset()
+        v.step(0, True, 30, False, False)                                        # carga muy rápida: un mínimo a la vista
+        self.assertEqual(v.step(5, True, 35, True, False), "players")
+        self.assertEqual(v.step(13, True, 43, True, False), "top")
+        v.reset()
+        self.assertIsNone(v.step(0, True, 600, False, False))                    # abierta a media partida
+
     def test_cifras_de_las_barras_en_vivo(self):
         self.assertEqual(self.live.damage_split({"ad": 6900, "ap": 3100}), (69, 31))
         self.assertIsNone(self.live.damage_split({"ad": 900, "ap": 500}))                      # con poco oro no hay barra

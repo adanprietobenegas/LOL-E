@@ -159,6 +159,14 @@ def collapsible(ui, parent, title, summary, key, build, open_=True):
         paint()
     for w in (head, arrow, ttl, sm):
         w.bind("<Button-1>", toggle)
+
+    def set_open(value=None):
+        """Abre o cierra sin cambiar lo que tienes guardado; sin valor, vuelve a como lo dejaste."""
+        value = folds.get(key, open_) if value is None else value
+        if st["open"] != value:
+            st["open"] = value
+            paint()
+    box.set_open = set_open
     paint()
     return box
 
@@ -205,6 +213,8 @@ class Board:
         mine = [(x, pl.get(x["puuid"])) for x in ros if x["team"] == "ally"]
         theirs = [(x, pl.get(x["puuid"])) for x in ros if x["team"] == "enemy"]
         self.compare(host, mine, theirs)
+        v.lanes_top = tk.Frame(host, width=1, height=1, bg=ui.bg(host))   # donde empiezan las diez tarjetas (a donde baja sola la pantalla al cargar)
+        v.lanes_top.pack(anchor="w")
         self.lanes(host, mine, theirs)
         ui.lbl(host, "Pasa el ratón por una tarjeta para ver sus últimas 10 partidas; haz clic para abrir su perfil completo. "
                      "Todo sale del cliente de cada jugador: un rango oculto o sin partidas se marca como tal.", 9, "dim", anchor="w",

@@ -504,6 +504,7 @@ class GUI:
         ui_build.OPEN_RUNES.clear()
         ui_build._RUNE_SENT.clear()   # «Runas enviadas» de la selección anterior no vale para esta
         ui_build._RUNE_LAST.clear()
+        ui_build._VS.clear()
         ui_build._RUNE_AUTO.clear()   # y el envío automático vuelve a valer: en el cliente puede haber otra página puesta
         ui_mayhem.OPEN_MORE.clear()
         pl = c.get("plan")
@@ -764,6 +765,10 @@ class GUI:
             core.log_exc("Banda del modo en vivo")
         if self.view == "select" and self.ctx["session"]:
             self.turn.tick(self.ctx)
+        try:
+            self.game_view.auto_tick(time.time())
+        except Exception:
+            core.log_exc("Pantalla en partida automática")
         self.root.after(500, self.tick)
 
     # ---- el recolector de basura, solo en el hilo de la ventana ----

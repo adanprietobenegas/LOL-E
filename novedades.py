@@ -10,6 +10,13 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.1", "fecha": "1 de diciembre de 2026", "titulo": "En partida, sin tocar nada", "items": [
+        ("nuevo", 'Al cargar la partida salen solos los diez jugadores; a los 20 segundos de juego vuelve arriba, a lo que va en vivo. Con la ventana ancha.'),
+        ("mejora", 'Si la pantalla en partida se queda desplazada y el ratón no está encima, vuelve arriba sola.'),
+        ("arreglo", 'La compra sugerida ya no dice que llevas piezas que están dentro de un objeto terminado.'),
+        ("arreglo", 'Si el rival de línea vuelve a estar en duda, no se pisa el conjunto de objetos «contra X» ya enviado.'),
+        ("mejora", 'La barra de daño rival queda alineada y el consejo contra su daño no repite el porcentaje ni tu siguiente compra.'),
+    ]},
     {"v": "1.36.0", "fecha": "1 de diciembre de 2026", "titulo": "La partida de un vistazo", "items": [
         ("nuevo", 'En partida, «Tú contra» tu rival de línea: su icono y marcador, y dos barras de nivel y oro en objetos.'),
         ("mejora", 'El daño del equipo rival, según sus objetos, es ahora una barra de físico y mágico.'),

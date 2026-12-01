@@ -19,6 +19,7 @@ from ui_build import build_panel
 from ui_history import fecha, mode_of
 from ui_kit import PAL, ROLES_ES
 from ui_views import small_btn
+from auto_view import AutoView
 
 TABS = ["Plan", "Análisis"]
 CHARTS = ["Oro del equipo", "Oro vs rival", "Experiencia", "Súbditos", "Ruta en el mapa"]
@@ -50,6 +51,8 @@ class GameView:
         self.an = AnalysisView(ui, gui, self)
 
     # ---- ciclo de vida ----
+    auto = None
+
     def refresh(self, ctx, force=False):
         ui = self.ui
         hidden = getattr(self.gui, "hidden", None)
@@ -86,6 +89,7 @@ class GameView:
         self.host = ui.frame(card)
         self.host.pack(fill="x")
         self.anchors = []
+        self.roster_box = self.lanes_top = None
         (self.plan_tab if self.tab == "Plan" else self.analysis_tab)(ctx)
         try:
             self.gui.paint_game_jump(self.anchors if self.compact else [], self.width)
@@ -140,7 +144,8 @@ class GameView:
                     core.log_exc("Tablero de jugadores")
                     ui.lbl(c, "No se pudo dibujar el tablero de jugadores. El motivo queda en Ajustes › «Abrir el registro de errores».", 10, "dim").pack(anchor="w")
             live = (plan or {}).get("state") == "game"   # en partida sale cerrado (primero tu build); fuera de ella, como lo dejaste
-            ui.reg("partida.jugadores", ui_vs.collapsible(ui, self.host, "Jugadores de la partida", summ, "game_roster_live" if live else "game_roster", fill, not live))
+            self.roster_box = ui_vs.collapsible(ui, self.host, "Jugadores de la partida", summ, "game_roster_live" if live else "game_roster", fill, not live)
+            ui.reg("partida.jugadores", self.roster_box)
             return
         from ui_sections import Lobby
         pl, r = ctx.get("roster_pl") or {}, ctx.get("r") or {}
@@ -166,6 +171,39 @@ class GameView:
                           False, mates.get(x["puuid"]), ring, qid, tag)
         ui.lbl(self.host, "Rango y partidas recientes salen del cliente de cada jugador. Un rango oculto o sin partidas se marca como tal.", 9, "dim",
                anchor="w", justify="left", wraplength=max(260, self.width - 110)).pack(anchor="w", pady=(8, 12))
+
+    def auto_tick(self, now):
+        """En partida y sin tocar nada: los diez jugadores al cargar, vuelta a lo vivo a los pocos segundos (ver auto_view)."""
+        gui = self.gui
+        ctx = gui.ctx
+        plan = ctx.get("plan") or {}
+        self.auto = self.auto or AutoView()
+        if plan.get("state") != "game":
+            self.auto.reset()
+            return
+        hidden = getattr(gui, "hidden", None)
+        if gui.view != "game" or self.tab != "Plan" or (hidden is not None and hidden()):
+            return
+        box = getattr(self, "roster_box", None)
+        if box is not None and not box.winfo_exists():
+            box = None
+        cv = gui.body._parent_canvas
+        try:
+            over = gui.root.winfo_containing(*gui.root.winfo_pointerxy()) is not None
+        except (KeyError, tk.TclError):   # sobre un desplegable de la propia ventana
+            over = True
+        game_t = (ctx.get("live") or {}).get("t")
+        if game_t is not None:   # la lectura llega cada pocos segundos: se avanza con el reloj local
+            game_t += max(0.0, now - (ctx.get("live_at") or now))
+        action = self.auto.step(now, hasattr(box, "set_open") and bool(ctx.get("roster_pl")), game_t, cv.yview()[0] > 0.005, over)
+        if action == "players" and hasattr(box, "set_open"):
+            box.set_open(True)
+            top = getattr(self, "lanes_top", None)
+            gui.go_to(top if top is not None and top.winfo_exists() else box)   # los diez enteros: la comparativa queda justo encima
+        elif action == "top":
+            if hasattr(box, "set_open"):
+                box.set_open()
+            cv.yview_moveto(0)
 
     def on_live(self, ctx):
         """Llegó un resumen nuevo de la partida en vivo: se ACTUALIZA en sitio la vista que ya existe (solo cambia lo que ha cambiado; repintar
