@@ -40,6 +40,32 @@ def is_quest(iid, items):
     return "Lane" in t and "GoldPer" in t
 
 
+# El juego solo deja llevar UNO de cada uno de estos grupos (Data Dragon no lo dice: wiki oficial, página «Item group», revisada el parche 26.12).
+EXCLUSIVE = (
+    (4632, 3102, 3814),                       # anulación
+    (4630, 4010, 8010, 3137, 3302, 3135),     # penetración mágica
+    (3803, 6657),                             # eternidad
+    (3035, 3071, 3036, 3033, 6694, 3302),     # penetración de armadura
+    (3077, 6698, 3074, 6631, 3748),           # hidras
+    (6660, 3068, 6664),                       # inmolación
+    (3003, 3155, 6673, 3156, 2525, 3040, 3053),   # salvavidas
+    (3003, 3004, 3070, 2526, 3119),           # lágrima
+    (3139, 3140),                             # fajín de mercurio
+    (3057, 2510, 3508, 6662, 3100, 3078),     # hoja encantada
+    (2420, 2421, 3157),                       # estasis
+)
+
+
+def blocked_by(iid, items, inventory):
+    """El objeto que llevas y que impide comprar `iid` (mismo grupo exclusivo y no es una pieza de su receta), o 0."""
+    tree = recipe_tree(iid, items)
+    for have in inventory:
+        have = norm(have, items)
+        if have != iid and have not in tree and any(iid in g and have in g for g in EXCLUSIVE):
+            return have
+    return 0
+
+
 def recipe_tree(iid, items, _seen=None):
     """Todos los objetos que forman `iid` (componentes y sub-componentes), sin él mismo."""
     out = set()
@@ -122,6 +148,8 @@ def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=()):
                 continue
             if any(iid in recipe_tree(j, items) for j in in_stock):   # ya llevas uno mejor hecho con él
                 continue
+            if blocked_by(iid, items, in_stock):   # el juego no deja tener los dos
+                continue
             if remaining_cost(iid, items, inv) is not None:
                 yield iid
 
@@ -182,7 +210,8 @@ def counter_item(enemy, pool, items, inventory, minimum=2500):
     armadura/resistencia mágica). Primero la penetración si acumulan una defensa; si no, la defensa contra su tipo de daño dominante.
     Solo habla con oro suficiente (`minimum`) y entre los objetos de `pool` que aún no llevas. Devuelve {id, why}."""
     have = {norm(i, items) for i in inventory}
-    libres = list(dict.fromkeys(norm(i, items) for i in pool if norm(i, items) not in have and not is_quest(norm(i, items), items)))
+    libres = list(dict.fromkeys(norm(i, items) for i in pool if norm(i, items) not in have and not is_quest(norm(i, items), items)
+                                and not blocked_by(norm(i, items), items, have)))
     defensa, ataque = enemy["armor"] + enemy["mr"], enemy["ad"] + enemy["ap"]
     if defensa >= minimum:
         for dom, otro, efecto, texto in (("armor", "mr", "penarm", "acumulan armadura"), ("mr", "armor", "penmag", "acumulan resistencia mágica")):

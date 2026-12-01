@@ -3572,6 +3572,18 @@ class PartidaEnVivo(unittest.TestCase):
         v.reset()
         self.assertIsNone(v.step(0, True, 600, False, False))                    # abierta a media partida
 
+    def test_no_se_propone_lo_que_el_juego_no_deja_tener_a_la_vez(self):
+        import shopping
+        items = {3135: {"n": "Bastón", "g": 3000, "t": []}, 3137: {"n": "Florescencia", "g": 3000, "t": []},
+                 3057: {"n": "Brillo", "g": 900, "t": []}, 3100: {"n": "Liche", "g": 2900, "t": [], "from": [3057]},
+                 1: {"n": "Otro", "g": 2000, "t": []}}
+        self.assertEqual(shopping.next_purchase([3137, 1], [3135], 0, items)["id"], 1)
+        self.assertIsNone(shopping.next_purchase([3137], [3135], 0, items, pin=3137))
+        self.assertEqual(shopping.next_purchase([3100], [3057], 0, items)["id"], 3100)   # su propia pieza no lo impide
+        enemigo = {"ad": 0, "ap": 0, "armor": 0, "mr": 5000}
+        items[3137]["x"] = ["penmag"]
+        self.assertIsNone(shopping.counter_item(enemigo, [3137], items, [3135]))
+
     def test_cifras_de_las_barras_en_vivo(self):
         self.assertEqual(self.live.damage_split({"ad": 6900, "ap": 3100}), (69, 31))
         self.assertIsNone(self.live.damage_split({"ad": 900, "ap": 500}))                      # con poco oro no hay barra

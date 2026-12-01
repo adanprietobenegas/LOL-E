@@ -212,9 +212,13 @@ class Board:
             v.roster_lbl.pack(anchor="w", pady=(0, 4))
         mine = [(x, pl.get(x["puuid"])) for x in ros if x["team"] == "ally"]
         theirs = [(x, pl.get(x["puuid"])) for x in ros if x["team"] == "enemy"]
-        self.compare(host, mine, theirs)
-        v.lanes_top = tk.Frame(host, width=1, height=1, bg=ui.bg(host))   # donde empiezan las diez tarjetas (a donde baja sola la pantalla al cargar)
+        self.compact = (plan or {}).get("state") == "game"   # en partida: los diez en una sola pantalla, para leerlos sin tocar nada
+        if not self.compact:
+            self.compare(host, mine, theirs)
+        v.lanes_top = tk.Frame(host, width=1, height=1, bg=ui.bg(host))   # donde empieza lo que cabe en una pantalla (a donde baja sola al cargar)
         v.lanes_top.pack(anchor="w")
+        if self.compact:
+            self.compare_line(host, mine, theirs)
         self.lanes(host, mine, theirs)
         ui.lbl(host, "Pasa el ratón por una tarjeta para ver sus últimas 10 partidas; haz clic para abrir su perfil completo. "
                      "Todo sale del cliente de cada jugador: un rango oculto o sin partidas se marca como tal.", 9, "dim", anchor="w",
@@ -266,6 +270,20 @@ class Board:
         if a["n"] < len(mine) or b["n"] < len(theirs):
             ui.lbl(box, "Las medias solo cuentan a quien ya se ha leído y tiene datos.", 9, "dim").pack(pady=(0, 8))
 
+    def compare_line(self, host, mine, theirs):
+        """La comparación de equipos en una línea: tu equipo a la izquierda y el rival a la derecha."""
+        ui = self.ui
+        a, b = team_stats(mine, self.info, ui), team_stats(theirs, self.info, ui)
+        row = ui.frame(host)
+        row.pack(pady=(0, 2))
+        for title, key, fmt in (("Rango medio", "rank", lambda s: score_rank(s)[0]), ("Victorias recientes", "wr", lambda s: f"{s * 100:.0f} %")):
+            va, vb = a[key], b[key]
+            if va is None and vb is None:
+                continue
+            ui.lbl(row, fmt(va) if va is not None else "s/d", 11, "good", True).pack(side="left")
+            ui.lbl(row, f"  {title}  ", 9, "dim").pack(side="left")
+            ui.lbl(row, fmt(vb) if vb is not None else "s/d", 11, "bad", True).pack(side="left", padx=(0, 32))
+
     # ---------- las cinco líneas ----------
     def lanes(self, host, mine, theirs):
         ui = self.ui
@@ -276,7 +294,7 @@ class Board:
         cw = (width - 84) // 2
         for k in keys:
             box = ui.frame(host)
-            box.pack(fill="x", pady=4)
+            box.pack(fill="x", pady=2 if self.compact else 4)
             g = ui.frame(box)
             g.pack(fill="x")
             g.grid_columnconfigure(0, weight=1, uniform="lane")
@@ -301,8 +319,8 @@ class Board:
         card = ctk.CTkFrame(parent, fg_color=PAL["card2"], corner_radius=12, border_width=2 if (x["me"] or lane_rival) else 0,
                             border_color=self.c_ally if x["me"] else self.c_rival)
         inner = ui.frame(card)
-        inner.pack(fill="both", expand=True, padx=12, pady=8)
-        ui.champ(inner, x["cid"], 46, False, ring if x["cid"] else None).pack(side="left", anchor="n")
+        inner.pack(fill="both", expand=True, padx=12, pady=4 if self.compact else 8)
+        ui.champ(inner, x["cid"], 36 if self.compact else 46, False, ring if x["cid"] else None).pack(side="left", anchor="n")
         col_ = ui.frame(inner)
         col_.pack(side="left", fill="x", expand=True, padx=(12, 0))
         head = ui.frame(col_)
@@ -319,7 +337,7 @@ class Board:
         shown = ("Tú · " if x["me"] else "") + name
         ui.lbl(head, ui.fit(shown, ui.tkf(11, True, False), max(60, cw - 46 - 36 - rank_w)), 11, "fg", True).pack(side="left")
         line = ui.frame(col_)
-        line.pack(fill="x", pady=(4, 0))
+        line.pack(fill="x", pady=(0 if self.compact else 4, 0))
         if p and not p.get("error"):
             rec = p.get("recent") or []
             if rec:
@@ -332,13 +350,18 @@ class Board:
             ui.lbl(line, "No se pudieron leer sus datos", 9, "dim").pack(side="left")
         elif x["puuid"]:
             ui.lbl(line, "Leyendo tu perfil…" if x["me"] else "Leyendo su perfil…", 9, "dim").pack(side="left")
-        bw = ui.frame(col_)
-        bw.pack(fill="x", pady=(4, 0))
+        if self.compact:   # las etiquetas van a la derecha de la forma reciente, en la misma línea
+            bw = ui.frame(line)
+            bw.pack(side="right")
+        else:
+            bw = ui.frame(col_)
+            bw.pack(fill="x", pady=(4, 0))
         used = 0
+        room = (cw - 36 - 24 - 112) * ui.scale_px() if self.compact else cw - 46 - 24
         for txt, colr in badges(p, x, self.party, self.mates.get(x["puuid"]))[:3]:
             f = ui.tkf(10, False, False)
             w = f.measure(txt) + 30
-            if used + w > cw - 46 - 24 and used:
+            if used + w > room and (used or self.compact):
                 break
             ui.chip(bw, txt, colr).pack(side="left", padx=(0, 4))
             used += w + 4

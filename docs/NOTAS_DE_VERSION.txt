@@ -11,7 +11,7 @@ VERSIÓN 1.36.1   (1 de diciembre de 2026)
 ---------------------------------------------------------------------
 
   · auto_view.AutoView + GameView.auto_tick (cada 500 ms): tablero de los diez al cargar, vuelta arriba (20 s de partida y 12 s a la vista) y a los
-    40 s desplazada sin ratón. shopping.next_purchase: partial solo con piezas sueltas. ui_build._VS. ui_live: barra de daño y consejo.
+    40 s desplazada sin ratón. shopping.next_purchase: partial solo con piezas sueltas. ui_build._VS. ui_live: barra de daño y consejo. shopping.EXCLUSIVE. Board.compact en partida (compare_line).
     Sin ver en una partida real.
 
 VERSIÓN 1.36.0   (1 de diciembre de 2026)
