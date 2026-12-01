@@ -7,6 +7,12 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.2   (1 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · ui_live.Duel con tres barras (nivel, súbditos, oro), live.threats y LiveView._threats; Board.lanes con pady=2 (borde sin recortar).
+    comprobar_todo en verde; sin ver en una partida real.
+
 VERSIÓN 1.36.1   (1 de diciembre de 2026)
 ---------------------------------------------------------------------
 

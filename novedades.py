@@ -10,6 +10,11 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.2", "fecha": "1 de diciembre de 2026", "titulo": "Tu rival y los más peligrosos", "items": [
+        ("nuevo", 'En partida, una barra de súbditos entre tú y tu rival de línea, junto a las de nivel y oro en objetos (las tres en una fila).'),
+        ("nuevo", '«Cuidado con»: los rivales que van muy por delante (al menos 4 bajas y 3 más que muertes), con su icono y marcador.'),
+        ("arreglo", 'El borde de tu tarjeta y el de tu rival de línea ya no se recortan en la lista de los diez jugadores.'),
+    ]},
     {"v": "1.36.1", "fecha": "1 de diciembre de 2026", "titulo": "En partida, sin tocar nada", "items": [
         ("nuevo", 'Al cargar la partida salen solos los diez jugadores; a los 20 segundos de juego vuelve arriba, a lo que va en vivo. Con la ventana ancha.'),
         ("mejora", 'Si la pantalla en partida se queda desplazada y el ratón no está encima, vuelve arriba sola.'),

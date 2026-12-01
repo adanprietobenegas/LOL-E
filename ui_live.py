@@ -274,15 +274,16 @@ class Duel:
         self.note.pack(side="left", padx=(12, 0))
         bars = ui.frame(self.box)
         bars.pack(fill="x")
-        w = max(200, width // 2 - 12) if side_by_side else width
-        self.level = BarRow(ui, bars, "Nivel", w)
-        self.gold = BarRow(ui, bars, "Oro en objetos", w)
-        if side_by_side:
-            self.level.cv.pack(side="left", padx=(0, 16))
-            self.gold.cv.pack(side="left")
-        else:
-            self.level.cv.pack(anchor="w")
-            self.gold.cv.pack(anchor="w", pady=(2, 0))
+        per = 3 if side_by_side and width >= 720 else 2 if side_by_side else 1   # cuántas barras caben en una fila
+        w = max(180, (width - 16 * (per - 1)) // per)
+        made, row = [], None
+        for i, title in enumerate(("Nivel", "Súbditos", "Oro en objetos")):
+            if i % per == 0:
+                row = ui.frame(bars)
+                row.pack(fill="x", pady=(2 if i else 0, 0))
+            made.append(BarRow(ui, row, title, w))
+            made[-1].cv.pack(side="left", padx=(0, 16))
+        self.level, self.cs, self.gold = made
         self.cid, self.shown = None, False
 
     def set(self, pair, cid=0):
@@ -306,6 +307,7 @@ class Duel:
         self.note.configure(text=note, fg=ui.hexm(PAL["good" if note.startswith("Vas") else "bad"]))
         good, bad = ui.hexm(PAL["good"]), ui.hexm(PAL["bad"])
         self.level.update(yo["level"], rival["level"], str, good, bad)
+        self.cs.update(yo["cs"], rival["cs"], str, good, bad)
         self.gold.update(yo["value"], rival["value"], live.money, good, bad, not rival["value"], "sin ver")
         if not self.shown:
             self.box.pack(fill="x", pady=(8, 0))
@@ -426,6 +428,9 @@ class LiveView:
         both = 2 * max(200, W // 2 - 12) + 16 if compact and W >= 480 else W   # lo mismo que ocupan las dos barras de arriba
         self.damage = BarRow(ui, slots[3], "Daño rival según sus objetos", both)
         self.damage_on = False
+        self.threat_row = ui.frame(slots[3])   # los rivales que van fed: detrás de la barra de daño y antes de lo demás
+        self.threat_row.pack(anchor="w", fill="x")
+        self.threat_key = None
         self.reading = ui.lbl(slots[3], "", 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 110))
         self.timer = ui.lbl(slots[4], "", 11, "info", True, anchor="w", justify="left", wraplength=max(240, width - 110))
         self.reading_on = self.timer_on = False
@@ -505,12 +510,30 @@ class LiveView:
         champ = ui.champs.get((plan or {}).get("cid"))
         items = live.itemization(other, ui.items or {})
         self._damage(live.damage_split(items))
+        self._threats(live.threats(snap["players"], kother))
         frases = [f for f in live.reading(items, mine=core.lean(champ) if champ else 0.0) if not f.startswith("Daño del equipo rival")]   # va en barra
         if self.counter.last:   # la sugerencia ya dice qué acumulan: no se repite
             frases = [f for f in frases if not f.startswith("Acumulan")]
         self._text(self.reading, "reading_on", " ".join(frases) + "  (orientativo)" if frases else "", 6)
         if self.board_built:
             self._update_board(snap)
+
+    def _threats(self, hot):
+        """«Cuidado con»: los rivales que van muy por delante, con su icono y marcador. Solo se repinta si cambia algo."""
+        ui = self.ui
+        key = tuple((p["cid"], p["k"], p["d"], p["a"]) for p in hot)
+        if key == self.threat_key:
+            return
+        self.threat_key = key
+        for w in self.threat_row.winfo_children():
+            w.destroy()
+        if not hot:
+            self.threat_row.configure(height=1)
+            return
+        ui.lbl(self.threat_row, "Cuidado con", 10, "dim", True).pack(side="left", padx=(0, 10), pady=(6, 0))
+        for p in hot:
+            ui.champ(self.threat_row, p["cid"], 24, False, ui.hexm(PAL["bad"])).pack(side="left", pady=(6, 0))
+            ui.lbl(self.threat_row, f" {p['k']}/{p['d']}/{p['a']}  ", 11, "bad", True).pack(side="left", pady=(6, 0), padx=(2, 12))
 
     def _damage(self, split):
         """El reparto físico/mágico del equipo rival como barra; solo aparece cuando llevan oro suficiente para que signifique algo."""
@@ -521,7 +544,7 @@ class LiveView:
             return
         self.damage_on = bool(split)
         if split:
-            self.damage.cv.pack(anchor="w", pady=(6, 0), **({"before": self.reading} if self.reading_on else {}))
+            self.damage.cv.pack(anchor="w", pady=(6, 0), before=self.threat_row)
         else:
             self.damage.cv.pack_forget()
             self.damage.cv.master.configure(height=1)

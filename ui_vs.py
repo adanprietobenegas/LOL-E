@@ -303,7 +303,7 @@ class Board:
             det = ui.frame(box)
             for col_, side, ring in ((0, left.get(k), self.c_ally), (2, right.get(k), self.c_enemy)):
                 if side:
-                    self.card(g, side[0], side[1], ring, cw, box, det).grid(row=0, column=col_, sticky="nsew", padx=2)
+                    self.card(g, side[0], side[1], ring, cw, box, det).grid(row=0, column=col_, sticky="nsew", padx=2, pady=2)   # con aire: el borde de tu tarjeta no se recorta
             mid = ui.frame(g)
             mid.grid(row=0, column=1)
             rname = ROLES_ES.get(k, "")

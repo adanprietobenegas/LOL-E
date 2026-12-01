@@ -3584,6 +3584,14 @@ class PartidaEnVivo(unittest.TestCase):
         items[3137]["x"] = ["penmag"]
         self.assertIsNone(shopping.counter_item(enemigo, [3137], items, [3135]))
 
+    def test_los_rivales_que_van_fed(self):
+        mk = lambda t, k, d, a, v=0: {"team": t, "k": k, "d": d, "a": a, "value": v}
+        gente = [mk("CHAOS", 9, 1, 3, 5000), mk("CHAOS", 5, 2, 0), mk("CHAOS", 4, 0, 1, 7000), mk("CHAOS", 3, 0, 0), mk("ORDER", 12, 0, 4)]
+        top = self.live.threats(gente, "CHAOS")
+        self.assertEqual([(p["k"], p["d"]) for p in top], [(9, 1), (4, 0)])      # 5/2 no llega a +3; 3/0 a 4 bajas; los tuyos no cuentan
+        self.assertEqual(self.live.threats(gente, "CHAOS", limit=1)[0]["k"], 9)
+        self.assertEqual(self.live.threats([mk("CHAOS", 2, 0, 5)], "CHAOS"), [])
+
     def test_cifras_de_las_barras_en_vivo(self):
         self.assertEqual(self.live.damage_split({"ad": 6900, "ap": 3100}), (69, 31))
         self.assertIsNone(self.live.damage_split({"ad": 900, "ap": 500}))                      # con poco oro no hay barra

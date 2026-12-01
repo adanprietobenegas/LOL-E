@@ -175,6 +175,13 @@ def duel(snap, opp_cid):
     return (yo, rival) if rival else None
 
 
+def threats(players, team, limit=2):
+    """Los rivales que van claramente por delante (se les nota en las bajas): [jugador], del más peligroso al menos. Hace falta que lleven al menos 4 bajas
+    y 3 más que muertes; con menos, es el ruido de cualquier partida. Solo marcador real de la API en vivo."""
+    hot = [p for p in players if p["team"] == team and p["k"] >= 4 and p["k"] - p["d"] >= 3]
+    return sorted(hot, key=lambda p: (p["k"] - p["d"], p["value"]), reverse=True)[:limit]
+
+
 BARON_SPAWN, BARON_RESPAWN = 1200, 360   # el Barón sale a los 20:00 y 6 min después de caer (parche 26.x; las fuentes coinciden). El dragón y las larvas NO se
 # incluyen: las fuentes discrepan y no se ha podido confirmar el tiempo actual
 DRAKE_SPAWN, DRAKE_RESPAWN = 300, 300     # dragón elemental: a los 5:00 y 5 min tras caer (wiki oficial, página «Dragon pit»). Con el alma o el Ancestral ya no se avisa: no está confirmado
