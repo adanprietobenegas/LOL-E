@@ -122,9 +122,10 @@ class BarRow:
         self.t_title = self.cv.create_text(S(width / 2), S(8), text=title, anchor="center", fill=dim, font=ui.tkf(10, False, False))
         self.last = None
 
-    def update(self, a, b, fmt, ca, cb, missing=False):
+    def update(self, a, b, fmt, ca, cb, missing=False, note="rivales sin ver", fmt_b=None):
         """`missing`: faltan datos del rival; se enseña tu cifra, la suya como «?» y la barra sin repartir."""
-        key = (a, b, fmt(a), fmt(b), ca, cb, missing)
+        fmt_b = fmt_b or fmt
+        key = (a, b, fmt(a), fmt_b(b), ca, cb, missing, note)
         if key == self.last:
             return
         self.last = key
@@ -141,8 +142,8 @@ class BarRow:
         self.cv.itemconfigure(self.right_bar, fill=cb)
         fg, dim = self.ui.hexm(PAL["fg"]), self.ui.hexm(PAL["dim"])
         self.cv.itemconfigure(self.t_left, text=fmt(a), fill=fg if mine_on else dim)
-        self.cv.itemconfigure(self.t_right, text=fmt(b), fill=fg if other_on else dim)
-        self.cv.itemconfigure(self.t_title, text=self.title + (" · rivales sin ver" if missing else ""))
+        self.cv.itemconfigure(self.t_right, text=fmt_b(b), fill=fg if other_on else dim)
+        self.cv.itemconfigure(self.t_title, text=self.title + (f" · {note}" if missing else ""))
         if missing:
             self.cv.coords(self.left_bar, 0, S(20), S(self.W), S(27))
             self.cv.coords(self.right_bar, S(self.W), S(20), S(self.W), S(27))
@@ -256,6 +257,60 @@ class NextSteps:
         self.changed()
 
 
+class Duel:
+    """Tú frente a tu rival de línea: su icono, nombre y marcador, y dos barras (nivel y oro en objetos) como las de los equipos."""
+
+    def __init__(self, ui, parent, width, side_by_side):
+        self.ui = ui
+        self.box = ui.frame(parent)
+        head = ui.frame(self.box)
+        head.pack(fill="x", pady=(0, 2))
+        self.icon_host = ui.frame(head)
+        self.icon_host.pack(side="left", padx=(0, 8))
+        self.name = ui.lbl(head, "", 11, "fg", True, anchor="w")
+        self.name.pack(side="left")
+        self.note = ui.lbl(head, "", 11, "dim", True, anchor="w")
+        self.note.pack(side="left", padx=(12, 0))
+        bars = ui.frame(self.box)
+        bars.pack(fill="x")
+        w = max(200, width // 2 - 12) if side_by_side else width
+        self.level = BarRow(ui, bars, "Nivel", w)
+        self.gold = BarRow(ui, bars, "Oro en objetos", w)
+        if side_by_side:
+            self.level.cv.pack(side="left", padx=(0, 16))
+            self.gold.cv.pack(side="left")
+        else:
+            self.level.cv.pack(anchor="w")
+            self.gold.cv.pack(anchor="w", pady=(2, 0))
+        self.cid, self.shown = None, False
+
+    def set(self, pair, cid=0):
+        """pair: (tú, rival) de `live.duel`, o None."""
+        if not pair:
+            if self.shown:
+                self.box.pack_forget()
+                self.box.master.configure(height=1)
+                self.shown = False
+            return
+        ui = self.ui
+        yo, rival = pair
+        if cid != self.cid:
+            for w in self.icon_host.winfo_children():
+                w.destroy()
+            ui.champ(self.icon_host, cid, 26, False, ui.hexm(PAL["bad"])).pack()
+            self.cid = cid
+        name = ui.champs.get(cid, {}).get("name", "")
+        self.name.configure(text=f"Tú contra {name or 'tu rival directo'}  ·  {rival['k']}/{rival['d']}/{rival['a']}")
+        note = live.duel_note(yo, rival)
+        self.note.configure(text=note, fg=ui.hexm(PAL["good" if note.startswith("Vas") else "bad"]))
+        good, bad = ui.hexm(PAL["good"]), ui.hexm(PAL["bad"])
+        self.level.update(yo["level"], rival["level"], str, good, bad)
+        self.gold.update(yo["value"], rival["value"], live.money, good, bad, not rival["value"], "sin ver")
+        if not self.shown:
+            self.box.pack(fill="x", pady=(8, 0))
+            self.shown = True
+
+
 class PlayerCell:
     """Un jugador: icono, KDA, farmeo, oro en objetos (con una barra) y sus objetos. `side`: «L» el icono a la izquierda, «R» a la derecha."""
 
@@ -366,10 +421,12 @@ class LiveView:
         ui.reg("vivo.objeto", self.buy.row)
         self.steps = NextSteps(ui, slots[0], self._rebuy)
         self.counter = Hint(ui, slots[1], wrap)
-        self.duel = ui.lbl(slots[2], "", 11, "fg", anchor="w", justify="left", wraplength=max(240, width - 110))
+        self.duel = Duel(ui, slots[2], W, compact and W >= 480)
+        self.damage = BarRow(ui, slots[3], "Daño rival según sus objetos", W)
+        self.damage_on = False
         self.reading = ui.lbl(slots[3], "", 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 110))
         self.timer = ui.lbl(slots[4], "", 11, "info", True, anchor="w", justify="left", wraplength=max(240, width - 110))
-        self.duel_on = self.reading_on = self.timer_on = False
+        self.reading_on = self.timer_on = False
         self.summary = ""
         self.fold = ui_vs.collapsible(ui, detail, "Los 10 jugadores en directo", "nivel, objetos y oro de cada uno", "live_board", self._fill_board, open_=False)
 
@@ -437,15 +494,30 @@ class LiveView:
         self.counter.set(counter_hint(ui, snap, plan, other))
         pareja = live.duel(snap, opp_cid)
         self._text(self.timer, "timer_on", live.timers(snap) or "", 6)
-        self._text(self.duel, "duel_on", live.duel_line(*pareja, ui.champs.get(opp_cid, {}).get("name", "")) if pareja else "", 6)
+        self.duel.set(pareja, opp_cid)
         champ = ui.champs.get((plan or {}).get("cid"))
-        frases = live.reading(live.itemization(other, ui.items or {}), mine=core.lean(champ) if champ else 0.0)
-        if self.counter.last:   # la sugerencia ya dice qué acumulan o qué daño hacen: no se repite
-            repeated = ("Acumulan", "Daño del equipo rival") if self.counter.last[0].startswith("El daño rival") else ("Acumulan",)
-            frases = [f for f in frases if not f.startswith(repeated)]
+        items = live.itemization(other, ui.items or {})
+        self._damage(live.damage_split(items))
+        frases = [f for f in live.reading(items, mine=core.lean(champ) if champ else 0.0) if not f.startswith("Daño del equipo rival")]   # va en barra
+        if self.counter.last:   # la sugerencia ya dice qué acumulan: no se repite
+            frases = [f for f in frases if not f.startswith("Acumulan")]
         self._text(self.reading, "reading_on", " ".join(frases) + "  (orientativo)" if frases else "", 6)
         if self.board_built:
             self._update_board(snap)
+
+    def _damage(self, split):
+        """El reparto físico/mágico del equipo rival como barra; solo aparece cuando llevan oro suficiente para que signifique algo."""
+        if split:
+            self.damage.update(split[0], split[1], lambda v: f"{v} % físico", self.ui.hexm(PAL["warn"]), self.ui.hexm(PAL["info"]),
+                               fmt_b=lambda v: f"{v} % mágico")
+        if bool(split) == self.damage_on:
+            return
+        self.damage_on = bool(split)
+        if split:
+            self.damage.cv.pack(anchor="w", pady=(6, 0), **({"before": self.reading} if self.reading_on else {}))
+        else:
+            self.damage.cv.pack_forget()
+            self.damage.cv.master.configure(height=1)
 
     def _rebuy(self):
         """La siguiente compra y lo que viene después; también al pulsar, sin esperar a la próxima lectura."""

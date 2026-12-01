@@ -151,10 +151,9 @@ def reading(m, minimum=2500, mine=0.0):
     (con un par de objetos sueltos, cualquier porcentaje engaña). `mine`: tu tipo de daño (>0,2 físico, <-0,2 mágico, ver core.lean): solo se aconseja
     penetración de la defensa que de verdad te frena."""
     out = []
-    attack = m["ad"] + m["ap"]
-    if attack >= minimum:
-        ad = round(100 * m["ad"] / attack)
-        out.append(f"Daño del equipo rival, según sus objetos: {ad} % físico · {100 - ad} % mágico.")
+    split = damage_split(m, minimum)
+    if split:
+        out.append(f"Daño del equipo rival, según sus objetos: {split[0]} % físico · {split[1]} % mágico.")
     if m["armor"] + m["mr"] >= minimum:
         if m["armor"] >= 1.8 * m["mr"]:
             out.append("Acumulan armadura: la penetración de armadura rinde más que el daño bruto." if mine > 0.2 else
@@ -244,9 +243,24 @@ def duel_line(yo, rival, name=""):
     suyos = money(rival["value"]) if rival["value"] else "sin ver"
     txt = (f"Tu rival directo{', ' + name if name else ''}: nivel {rival['level']} (tú {yo['level']}) · objetos {suyos} "
            f"(tú {money(yo['value'])}) · {rival['k']}/{rival['d']}/{rival['a']}.")
+    note = duel_note(yo, rival)
+    return f"{txt} {note}" if note else txt
+
+
+def duel_note(yo, rival):
+    """Quién va claramente por delante en objetos frente a tu rival directo, o "" si no se sabe o la diferencia es ruido."""
     if not rival["value"]:
-        return txt
+        return ""
     dif = rival["value"] - yo["value"]
     if abs(dif) >= 500 and abs(dif) >= 0.15 * max(1, yo["value"], rival["value"]):
-        txt += " Va por delante en objetos." if dif > 0 else " Vas por delante en objetos."
-    return txt
+        return "Va por delante en objetos." if dif > 0 else "Vas por delante en objetos."
+    return ""
+
+
+def damage_split(m, minimum=2500):
+    """(% físico, % mágico) del daño de un equipo según sus objetos (`itemization`), o None con tan poco oro que no significa nada."""
+    attack = m["ad"] + m["ap"]
+    if attack < minimum:
+        return None
+    ad = round(100 * m["ad"] / attack)
+    return ad, 100 - ad

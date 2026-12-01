@@ -10,6 +10,11 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.0", "fecha": "1 de diciembre de 2026", "titulo": "La partida de un vistazo", "items": [
+        ("nuevo", 'En partida, «Tú contra» tu rival de línea: su icono y marcador, y dos barras de nivel y oro en objetos.'),
+        ("mejora", 'El daño del equipo rival, según sus objetos, es ahora una barra de físico y mágico.'),
+        ("nuevo", 'El resumen de fin de partida incluye tus barras frente a tu media, sin abrir el análisis completo.'),
+    ]},
     {"v": "1.35.1", "fecha": "30 de noviembre de 2026", "titulo": "Botones a mano y tu partida en barras", "items": [
         ("mejora", 'En la selección, los botones de «Enviar al cliente» van antes de tu historial contra el rival.'),
         ("mejora", 'Al analizar una partida, la comparación con tu media se ve en barras, con una marca donde está tu media.'),

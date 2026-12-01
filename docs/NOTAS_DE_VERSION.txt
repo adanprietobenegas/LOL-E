@@ -7,6 +7,12 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.0   (1 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · ui_live.Duel (reutiliza BarRow) sustituye a la frase del rival directo; barra de daño rival (live.damage_split; BarRow con fmt_b y note).
+    ui_analysis.summary_average en el resumen estrecho y ancho. Visto en capturas a 560, 960 y 1340; sin ver en una partida real.
+
 VERSIÓN 1.35.1   (30 de noviembre de 2026)
 ---------------------------------------------------------------------
 

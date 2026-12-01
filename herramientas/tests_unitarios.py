@@ -3547,6 +3547,13 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertNotIn("por delante", parejo)                                   # 300 de diferencia: ruido
         self.assertIn("Vas por delante", self.live.duel_line({**yo, "value": 8000}, {**rival, "value": 5000}))
 
+    def test_cifras_de_las_barras_en_vivo(self):
+        self.assertEqual(self.live.damage_split({"ad": 6900, "ap": 3100}), (69, 31))
+        self.assertIsNone(self.live.damage_split({"ad": 900, "ap": 500}))                      # con poco oro no hay barra
+        self.assertEqual(self.live.duel_note({"value": 5000}, {"value": 5300}), "")             # ruido
+        self.assertEqual(self.live.duel_note({"value": 5000}, {"value": 0}), "")                # rival sin ver
+        self.assertEqual(self.live.duel_note({"value": 8000}, {"value": 5000}), "Vas por delante en objetos.")
+
     def test_datos_incompletos_no_rompen(self):
         self.assertIsNone(self.live.summarize({}, self.champs))
         self.assertIsNone(self.live.summarize({"allPlayers": []}, self.champs))

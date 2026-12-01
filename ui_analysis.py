@@ -263,6 +263,7 @@ class AnalysisView:
             head = ui.lbl(inner, title, 9, ui.acc if color == "acc" else color, True, width=136 if not narrow else 0, anchor="w")
             head.pack(side="top" if narrow else "left", anchor="w")
             ui.lbl(inner, text, 12, "fg", anchor="w", justify="left", wraplength=max(220, gv.width - (140 if narrow else 290))).pack(side="top" if narrow else "left", anchor="w")
+        self.summary_average(host)
         from ui_views import small_btn
         small_btn(ui, host, "Ver el análisis completo", self.show_full, 220).pack(anchor="w", pady=(10, 4))
 
@@ -326,6 +327,7 @@ class AnalysisView:
             line(box, big, 18, color, True)
             if detail:
                 line(box, detail, 12, "fg", pady=8)
+        self.summary_average(host)
         ctk.CTkButton(host, text="Ver el análisis completo", width=240, height=34, corner_radius=9, font=ui.font(12, True), fg_color=ui.acc,
                       text_color=PAL["bg"], hover_color=ui.acc, command=self.show_full).pack(pady=(14, 4))
 
@@ -419,13 +421,31 @@ class AnalysisView:
             ui.lbl(box, t_now, 11, "fg" if tone == "dim" else tone, True, anchor="w").grid(row=i, column=2, sticky="w", padx=(12, 6))
             ui.lbl(box, f"media {t_avg}", 10, "dim", anchor="w").grid(row=i, column=3, sticky="w")
 
+    def average(self):
+        """(esta partida en el historial | None, comparación con tu media, nombre de tu campeón)."""
+        todas = history.load_all(history.hpath(core.CACHE), history.gpath(core.CACHE))
+        este = next((g for g in todas if str(g["id"]) == str(self.gv.gid)), None)
+        nombre = self.ui.champs.get((este or {}).get("c"), {}).get("name", "")
+        return este, analysis.vs_average(este, todas), nombre
+
+    def summary_average(self, host):
+        """En el resumen de fin de partida, las barras frente a tu media en su propia tarjeta; sin muestra suficiente no aparece."""
+        try:
+            _, cmp, nombre = self.average()
+            if not analysis.average_rows(cmp):
+                return
+            card = ctk.CTkFrame(host, fg_color=PAL["card2"], corner_radius=12)
+            card.pack(fill="x", pady=(8, 0))
+            inner = self.ui.frame(card)
+            inner.pack(anchor="w", padx=14, pady=(10, 2))
+            self.average_bars(inner, cmp, nombre)
+        except Exception:
+            core.log_exc("Tu media en el resumen")
+
     def media(self, host, a):
         """Tu partida frente a tu media (con ese campeón si hay partidas suficientes): una barra por dato bajo el titular."""
         try:
-            todas = history.load_all(history.hpath(core.CACHE), history.gpath(core.CACHE))
-            este = next((g for g in todas if str(g["id"]) == str(self.gv.gid)), None)
-            nombre = self.ui.champs.get((este or {}).get("c"), {}).get("name", "")
-            cmp = analysis.vs_average(este, todas)
+            este, cmp, nombre = self.average()
             lineas = analysis.average_lines(cmp, nombre)
             self.average_bars(host, cmp, nombre)
             if este:
