@@ -351,7 +351,7 @@ class GameView:
                     ui.reg("partida.rival", pk)
         # tras tu build y tus runas (lo que se consulta durante la partida): los diez jugadores en directo, el tablero y las claves
         if getattr(self, "live_detail", None) is not None:
-            self.mark("Los 10")
+            self.mark("Los 10" if (plan or {}).get("kind") != "other" else "En directo")
         self.place_live_detail()
         if not late:
             if ctx.get("roster"):

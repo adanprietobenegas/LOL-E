@@ -463,6 +463,45 @@ class PatchRisers(Section):
             core.log_exc("Abrir las estadísticas del parche")
 
 
+class SelectRisers(PatchRisers):
+    """La misma lista en la selección de campeón, en una sola línea y para la línea que te ha tocado (no la de tu historial): quién sube en victorias."""
+    LANE_OF = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "UTILITY": "support", "SUPPORT": "support"}
+    _lane = None
+
+    def lane(self):
+        return self._lane
+
+    def key(self, ctx):
+        r = ctx.get("r") or {}
+        self._lane = self.LANE_OF.get(r.get("role") or "") if (r.get("mode") or {}).get("kind") == "sr" else None
+        return super().key(ctx) if self._lane else ("no",)
+
+    def build(self, ctx):
+        ui = self.ui
+        if not self._lane:
+            return
+        out = self.data(ctx)
+        if not out or not out[0]:
+            return
+        import parche_stats
+        rows, warn = out
+        c = ui.card(self.box)
+        line = ui.frame(c)
+        line.pack(fill="x")
+        ui.lbl(line, f"SUBEN ESTE PARCHE · {parche_stats.LANE_ES[self._lane].upper()}", 10, "dim", True).pack(side="left", padx=(0, 14))
+        for r in rows:
+            cell = ui.frame(line)
+            cell.pack(side="left", padx=(0, 12))
+            ui.champ(cell, r["cid"], 30, False, ui.hexm(PAL["good"])).pack(side="left", padx=(0, 5))
+            ui.lbl(cell, (name(r["cid"], ui.champs) if r["cid"] in ui.champs else "?")[:9], 10, "fg").pack(side="left", padx=(0, 5))
+            ui.lbl(cell, f"+{r['dwr']:.1f} %".replace(".", ","), 11, "good", True).pack(side="left")
+            ui.tip(cell, f"{name(r['cid'], ui.champs) if r['cid'] in ui.champs else ''}: {r['wr']:.1f} % de victorias frente a {r['wr0']:.1f} % en el parche anterior "
+                         f"({r['games']:,} partidas)".replace(",", "."))
+        link = ui.lbl(line, "Ver todo ›", 10, "info", True)
+        link.pack(side="right")
+        ui.clickable(link, self.open_all)
+
+
 class SummaryCard(Section):
     """Resumen interactivo de la pantalla principal: rango y logros y modos en una sola tarjeta con pestañas (el repertorio tiene ya su pestaña).
 
@@ -1418,6 +1457,7 @@ class Recs(Section):
         self.hero_lab, self.info_host, self.pages, self.cur_page, self.cells = None, None, {}, None, []
         self.menu_order = self.menu_class = None
         self.toggles = {}
+        self.filter_built = False   # los controles de los filtros solo existen una vez construidos (un clic antes de eso no debe fallar)
         self.list_tab, self.info = "Afinidad", {}
         self.unfolded = None   # campeón con el que pediste ver las recomendaciones después de bloquearlo
         self.extra = 0         # filas de más que has pedido con «Ver más en la lista» (solo en esta selección)
@@ -1537,6 +1577,8 @@ class Recs(Section):
             pass
 
     def toggle_filters(self):
+        if getattr(self, "filter_box", None) is None:   # aún no se ha pintado la barra (o la tarjeta se está rehaciendo): nada que plegar
+            return
         ui = self.ui
         folds = ui.conf.setdefault("folds", {})
         folds["rec_filters"] = not folds.get("rec_filters")

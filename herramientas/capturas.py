@@ -129,6 +129,23 @@ def push(s, mode=None, mine=0):
     ui.show(s, r)
 
 
+# Arena (cola 1740): equipos de tres; el cliente mete a los 18 jugadores en «tu equipo»
+arena_ses = {"queueId": 1740, "localPlayerCellId": 3, "myTeam": [{"cellId": i, "championId": 0 if i != 3 else 86} for i in range(18)], "theirTeam": [],
+             "bans": {"myTeamBans": [], "theirTeamBans": []}, "timer": {"phase": "BAN_PICK", "adjustedTimeLeftInPhase": 40000, "totalTimeInPhase": 60000}, "actions": []}
+
+
+def en_arena():
+    """La partida de Arena: el plan hereda el modo (no la Grieta), los 18 jugadores van en lista y no hay torres ni líneas."""
+    md = {"id": 1740, "group": "Arena", "kind": "other"}
+    ui.ctx["plan"] = {"cid": 86, "role": "", "opp": 0, "opp_auto": 0, "enemies": [], "allies": [], "locked": True, "state": "game", "kind": md["kind"],
+                      "group": md["group"], "mayhem": False, "qid": md["id"]}
+    ui.game_view.tab, ui.game_view.sig = "Plan", None
+    cids = [c for c in list(champs)[:18]]
+    ros = [{"team": "ally", "cid": c, "puuid": "yo" if n == 0 else f"fake{n}", "role": "", "spells": [4, 14], "me": n == 0, "icon": 1 + n} for n, c in enumerate(cids)]
+    ui.phase("InProgress"); ui.roster(ros)
+    ui.set_page("Partida")
+
+
 def en_partida():
     ui.ctx["plan"] = {"cid": 86, "role": "TOP", "opp": 157, "opp_auto": 157, "enemies": [157, 23, 134, 51, 412], "allies": [64, 103, 222, 89],
                       "locked": True, "state": "game", "kind": "sr", "group": "", "mayhem": False, "qid": 420}
@@ -325,6 +342,8 @@ PASOS = [
     ("24_perfil_completo", lambda: (ui.kit.__dict__.update(open_prof={"fake0"}), conf["folds"].update(lobby=True, sel_team=True, team=True),
                                     ui.set_page("Asesor"), push(ses), ui.players(team)), 7000),
     ("25_arena", lambda: push(ses, {"id": 1700, "group": "Arena", "kind": "other"}), 5000),
+    ("25b_arena_seleccion", lambda: push(l.sanitize_session(arena_ses), {"id": 1740, "group": "Arena", "kind": "other"}), 4000),
+    ("25c_arena_partida", lambda: (en_arena(), ui.root.after(900, lambda: ui.live(__import__("live").summarize(__import__("cliente_falso").live_sample(), champs)))), 6000),
     ("26_mayhem", lambda: push(aram, {"id": 2400, "group": "ARAM: Mayhem", "kind": "aram"}, mine=103), 6000),
     ("27_filtros_abiertos", lambda: (ui.set_page("Asesor"), push(ses), ui.players(team),
                                      ui.root.after(2500, lambda: (ui.recs.toggle_filters(), ui.recs.set_filter("clase", "Tanque")))), 6000),

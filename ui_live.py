@@ -436,7 +436,7 @@ class LiveView:
         self.timer = ui.lbl(slots[4], "", 11, "info", True, anchor="w", justify="left", wraplength=max(240, width - 110))
         self.reading_on = self.timer_on = False
         self.summary = ""
-        self.fold = ui_vs.collapsible(ui, detail, "Los 10 jugadores en directo", "nivel, objetos y oro de cada uno", "live_board", self._fill_board, open_=False)
+        self.fold = ui_vs.collapsible(ui, detail, "Los 10 jugadores en directo" if kind != "other" else "Todos los jugadores en directo", "nivel, objetos y oro de cada uno", "live_board", self._fill_board, open_=False)
 
     # ---- tablero de los diez ----
     def _fill_board(self, c):

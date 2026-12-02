@@ -10,6 +10,10 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.5", "fecha": "2 de diciembre de 2026", "titulo": "Arena más clara", "items": [
+        ("arreglo", 'En Arena, el pliegue de jugadores dice «Todos los jugadores en directo» (no «Los 10») y la barra «Ir a» lo llama «En directo».'),
+        ("nuevo", 'Las capturas de prueba incluyen ahora la selección y la partida de Arena, para no volver a perder los arreglos de ese modo.'),
+    ]},
     {"v": "1.36.4", "fecha": "2 de diciembre de 2026", "titulo": "Aleatorizador, Arena y mejores contra tu rival", "items": [
         ("nuevo", 'Inicio: «Aleatorizador», que sortea campeón, runas, hechizos, objetos y orden de habilidades (con opciones de línea y tipo de objetos). Solo propone; las runas y los objetos se envían con su botón.'),
         ("nuevo", 'En la selección, y también en modo compacto, «Mejores contra tu rival de línea»: los cinco campeones que mejor le van contra el rival (o los posibles rivales) con su % de victorias; con borde verde los que tienes.'),

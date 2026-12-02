@@ -2302,9 +2302,9 @@ class PickSinConfirmar(unittest.TestCase):
     def test_ordenes_de_la_seleccion_completos(self):
         import gui
         base = set(gui.GUI.ORDERS["pick"])
-        self.assertEqual(len(base), 11)
-        for k, v in gui.GUI.ORDERS.items():                                                   # cada fase coloca los mismos once bloques, sin repetir ni perder ninguno
-            self.assertEqual((k, set(v), len(v)), (k, base, 11))
+        self.assertEqual(len(base), 12)
+        for k, v in gui.GUI.ORDERS.items():                                                   # cada fase coloca los mismos doce bloques, sin repetir ni perder ninguno
+            self.assertEqual((k, set(v), len(v)), (k, base, 12))
         self.assertEqual(gui.GUI.ORDERS["ban"][2], "ideas")                                   # en los bans, primero las ideas de baneo
         self.assertEqual(gui.GUI.ORDERS["locked"][2], "mypick")                                # con el campeón bloqueado, su build
 

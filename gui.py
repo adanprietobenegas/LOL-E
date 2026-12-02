@@ -26,7 +26,7 @@ from ui_patch import PatchView
 from ui_draft import DraftCard
 from ui_mayhem import AramBuild
 from ui_random import RandomCard
-from ui_sections import (PatchRisers, JumpBar, jump_buttons, CounterPicks, TourOffer,SummaryCard, AchievementsCard, BanIdeas, BansRow, Enemies, Lobby, ModesCard, PoolCard, ProfileCard, ProfileStrip, Recs, TurnCard, DuoCard, MyPick,
+from ui_sections import (SelectRisers, PatchRisers, JumpBar, jump_buttons, CounterPicks, TourOffer,SummaryCard, AchievementsCard, BanIdeas, BansRow, Enemies, Lobby, ModesCard, PoolCard, ProfileCard, ProfileStrip, Recs, TurnCard, DuoCard, MyPick,
                          WaitCard)
 
 DOCK_W = 360
@@ -1214,9 +1214,10 @@ class GUI:
         self.counter_picks = CounterPicks(k, self.select_view)   # los mejores campeones contra cada rival, aparte de la afinidad
         self.jump.targets = [("Tu build", self.aram_build), ("Tu dúo", duo_card), ("Tu campeón", mypick), ("Recomendaciones", self.recs), ("Contra rivales", self.counter_picks), ("Tu equipo", self.lobby), ("Rivales", self.enemies)]
         bans = BansRow(k, self.select_view)
+        risers = SelectRisers(k, self.select_view, self)   # quién sube en victorias este parche en tu línea
         self.sec = {"turn": self.turn, "draft": self.draft, "duo": duo_card, "mypick": mypick, "ideas": ideas, "aram": self.aram_build, "recs": self.recs,
-                    "counter": self.counter_picks, "lobby": self.lobby, "enemies": self.enemies, "bans": bans}
-        self.select_secs = [self.turn, self.draft, duo_card, mypick, ideas, self.aram_build, self.recs, self.counter_picks, self.lobby, self.enemies, bans, self.jump]   # la barra «Ir a» se repinta la última
+                    "counter": self.counter_picks, "risers": risers, "lobby": self.lobby, "enemies": self.enemies, "bans": bans}
+        self.select_secs = [self.turn, self.draft, duo_card, mypick, ideas, self.aram_build, self.recs, self.counter_picks, risers, self.lobby, self.enemies, bans, self.jump]   # la barra «Ir a» se repinta la última
         self.matchup_view = MatchupView(k, self.body, self)
         self.history_view = HistoryView(k, self.body, self)
         self.pool_view = PoolView(k, self.body, self)
@@ -1319,10 +1320,10 @@ class GUI:
         self.update_footer()
 
     ORDERS = {   # orden de los bloques de la selección según lo que hay que hacer ahora
-        "ban": ["turn", "draft", "ideas", "duo", "aram", "recs", "counter", "mypick", "lobby", "enemies", "bans"],
-        "pick": ["turn", "draft", "duo", "aram", "counter", "recs", "mypick", "ideas", "lobby", "enemies", "bans"],
-        "myturn": ["turn", "draft", "aram", "counter", "recs", "duo", "mypick", "ideas", "lobby", "enemies", "bans"],
-        "locked": ["turn", "draft", "mypick", "duo", "aram", "recs", "counter", "lobby", "enemies", "bans", "ideas"],
+        "ban": ["turn", "draft", "ideas", "duo", "aram", "recs", "counter", "risers", "mypick", "lobby", "enemies", "bans"],
+        "pick": ["turn", "draft", "duo", "aram", "counter", "risers", "recs", "mypick", "ideas", "lobby", "enemies", "bans"],
+        "myturn": ["turn", "draft", "aram", "counter", "risers", "recs", "duo", "mypick", "ideas", "lobby", "enemies", "bans"],
+        "locked": ["turn", "draft", "mypick", "duo", "aram", "recs", "counter", "risers", "lobby", "enemies", "bans", "ideas"],
     }
 
     def order_select(self, ctx):
@@ -1752,14 +1753,44 @@ class GUI:
                               fg_color=PAL["card2"], hover_color=PAL["border"], text_color=PAL["fg"], anchor="w",
                               command=lambda: (self.close_dock(), self.set_page("Datos")))
         datos.pack(fill="x", padx=24, pady=(10, 0))
-        sc = ctk.CTkScrollableFrame(d, fg_color="transparent")
-        self.dock_scroll = sc   # lo usan las capturas de prueba para paginar el panel
-        calm(getattr(sc, "_scrollbar", None))
-        sc.pack(fill="both", expand=True, padx=8, pady=(4, 12))
+        scroll = ctk.CTkScrollableFrame(d, fg_color="transparent", scrollbar_button_color=PAL["border"], scrollbar_button_hover_color=PAL["dim"])
+        self.dock_scroll = scroll   # lo usan las capturas de prueba para paginar el panel
+        try:
+            scroll._scrollbar.configure(width=14)   # una barra que se vea y se pueda agarrar: la lista es larga
+        except Exception:
+            pass
+        calm(getattr(scroll, "_scrollbar", None))
+        scroll.pack(fill="both", expand=True, padx=8, pady=(4, 12))
+        sc = scroll   # dónde van los controles: la sección abierta en cada momento (cada `section` cambia este destino)
+        opened = dict(conf.get("ajustes_abiertos") or {"Apariencia": True, "Ventana y partida": True, "Acerca de": True})   # secciones desplegadas (se recuerdan); el resto, plegadas
 
         def section(text):
-            ctk.CTkFrame(sc, height=1, corner_radius=0, fg_color=PAL["border"]).pack(fill="x", padx=12, pady=(16, 0))
-            k.clbl(sc, text.upper(), 10, k.acc, True).pack(anchor="w", padx=12, pady=(8, 4))
+            """Una sección plegable: la lista de ajustes es larga, y así se ve el índice entero y se abre solo lo que se busca."""
+            nonlocal sc
+            ctk.CTkFrame(scroll, height=1, corner_radius=0, fg_color=PAL["border"]).pack(fill="x", padx=12, pady=(10, 0))
+            grp = k.frame(scroll)
+            head = k.clbl(scroll, "", 11, k.acc, True, anchor="w")
+            head.pack(anchor="w", padx=12, pady=(6, 4), fill="x")
+
+            def paint():
+                head.configure(text=("▾  " if opened.get(text) else "▸  ") + text.upper())
+                if opened.get(text):
+                    grp.pack(fill="x", after=head)
+                else:
+                    grp.pack_forget()
+
+            def toggle(_e=None):
+                opened[text] = not opened.get(text)
+                paint()
+                try:
+                    conf["ajustes_abiertos"] = dict(opened)
+                    save_conf(conf)
+                except Exception:
+                    core.log_exc("Guardar las secciones abiertas de Ajustes")
+            head.configure(cursor="hand2")
+            head.bind("<Button-1>", toggle)
+            paint()
+            sc = grp
 
         def note(text):
             k.clbl(sc, text, 10, "dim", wraplength=self.note_w(), justify="left", anchor="w").pack(anchor="w", padx=16, pady=(0, 4))
@@ -1807,6 +1838,7 @@ class GUI:
         cur = f"{round(conf['scale'] * 100)}%"
         seg(["90%", "100%", "115%", "130%"], cur if cur in ("90%", "100%", "115%", "130%") else "100%",
             lambda v: (ctk.set_widget_scaling(int(v[:-1]) / 100), self.set("scale", int(v[:-1]) / 100)))
+        section("Ventana y partida")
         label("Barra lateral")
         rails = {"Automática": "auto", "Con nombres": "nombres", "Solo iconos": "iconos"}
         seg(list(rails), {v: k_ for k_, v in rails.items()}.get(conf.get("rail_mode", "auto"), "Automática"),
