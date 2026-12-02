@@ -57,6 +57,9 @@ for _i, _d in enumerate([18, -17, 19, 20, -16, -19, 17, 21, -18, 16, 19, -15, 20
 _pts.insert(5, {"t": _pts[4]["t"] + 86400000, "v": _pts[4]["v"] + 5, "d": None, "cid": None, "w": None, "tier": "Oro II", "lp": 70, "src": "day"})
 lpseries.series = lambda lp, hist, snaps, queue="solo": _pts if queue == "solo" else []
 lpseries.load_all = lambda cache_dir, snaps_file=None: ({"a": 1, "b": 2, "c": 3}, {})
+import ui_sections   # «Suben este parche» de ejemplo (el cache del proyecto no tiene estadísticas del parche)
+ui_sections.PatchRisers.data = lambda self, ctx: ([{"cid": c, "dwr": d, "wr": w, "wr0": w - d, "lane": "bottom", "games": 5400 - 300 * i}
+                                                   for i, (c, d, w) in enumerate(((222, 2.4, 52.8), (51, 1.9, 51.2), (81, 1.6, 50.9), (18, 1.4, 52.1), (67, 1.2, 50.4)))], "")
 import learn   # «Qué aprender» de ejemplo (el cache del proyecto no tiene partidas con línea)
 learn.advice = lambda *a, **k: [{"role": "TOP", "n": 14, "main": 86, "main_g": 12, "main_wr": .58, "cands": [(122, 53.4), (875, 52.9), (54, 52.1)]}]
 
@@ -300,15 +303,15 @@ PASOS = [
     ("14b_historial_anio", lambda: (ui.conf.setdefault("folds", {}).__setitem__("hist_wrapped", True), ui.set_page("Historial"), ui.refresh_current(True)), 5000),   # el resumen «Tu año en LoL» desplegado
     ("15_datos", lambda: ui.set_page("Datos"), 4000),
     ("17_inicio_modos", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
-                                 ui.root.after(900, lambda: ui.idle_secs[3].switch("Modos"))), 3500),
+                                 ui.root.after(900, lambda: ui.idle_secs[4].switch("Modos"))), 3500),
     ("17b_inicio_pl", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
-                               ui.root.after(900, lambda: (ui.idle_secs[3].switch("Rango y logros"), ui.root.after(400, lambda: ui.idle_secs[3].toggle("lp"))))), 3500),   # la ficha «Tus PL guardados» abierta (gráfico)
+                               ui.root.after(900, lambda: (ui.idle_secs[4].switch("Rango y logros"), ui.root.after(400, lambda: ui.idle_secs[4].toggle("lp"))))), 3500),   # la ficha «Tus PL guardados» abierta (gráfico)
     ("17c_pl_hover", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
-                              ui.root.after(900, lambda: (ui.idle_secs[3].switch("Rango y logros"), ui.root.after(500, lambda: (lambda ch: ch.hover(type("E", (), {"x": int(ch.px(ch.pts[-7]["t"]))})()))(ui.idle_secs[3].lp_chart))))), 3500),   # el cuadro con el campeón, el resultado y los PL de una partida
+                              ui.root.after(900, lambda: (ui.idle_secs[4].switch("Rango y logros"), ui.root.after(500, lambda: (lambda ch: ch.hover(type("E", (), {"x": int(ch.px(ch.pts[-7]["t"]))})()))(ui.idle_secs[4].lp_chart))))), 3500),   # el cuadro con el campeón, el resultado y los PL de una partida
     ("17d_pl_7_dias", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
-                        ui.root.after(900, lambda: (ui.idle_secs[3].switch("Rango y logros"), ui.root.after(500, lambda: ui.idle_secs[3].lp_chart.set_range("7 días"))))), 3500),   # el tramo cambia el eje
+                        ui.root.after(900, lambda: (ui.idle_secs[4].switch("Rango y logros"), ui.root.after(500, lambda: ui.idle_secs[4].lp_chart.set_range("7 días"))))), 3500),   # el tramo cambia el eje
     ("17e_pl_90_dias", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
-                        ui.root.after(900, lambda: (ui.idle_secs[3].switch("Rango y logros"), ui.root.after(500, lambda: ui.idle_secs[3].lp_chart.set_range("90 días"))))), 3500),   # el tramo cambia el eje
+                        ui.root.after(900, lambda: (ui.idle_secs[4].switch("Rango y logros"), ui.root.after(500, lambda: ui.idle_secs[4].lp_chart.set_range("90 días"))))), 3500),   # el tramo cambia el eje
     ("18_repertorio", lambda: ui.set_page("Repertorio"), 4500),
     ("18b_repertorio_detalle", lambda: (ui.pool_view.panel.__setattr__("dtab", "Partidas"), ui.pool_view.panel.render()), 3000),
     ("19_seleccion_contra_rival", lambda: (push(ses), ui.players(team), ui.root.after(2500, lambda: ui.recs.set_tab("Contra rival"))), 6000),
@@ -326,7 +329,7 @@ PASOS = [
                                      ui.root.after(2500, lambda: (ui.recs.toggle_filters(), ui.recs.set_filter("clase", "Tanque")))), 6000),
     ("17f_pl_recien_instalado", lambda: (setattr(lpseries, "series", lambda *a, **k: []), setattr(ui.kit, "epoch", ui.kit.epoch + 1), ui.set_page("Asesor"),
                                          ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
-                                         ui.root.after(900, lambda: (ui.idle_secs[3].switch("Rango y logros"), ui.root.after(400, lambda: ui.idle_secs[3].toggle("lp"))))), 4000),
+                                         ui.root.after(900, lambda: (ui.idle_secs[4].switch("Rango y logros"), ui.root.after(400, lambda: ui.idle_secs[4].toggle("lp"))))), 4000),
     ("16_ajustes", lambda: (ui.set_page("Asesor"), ui.open_dock()), 4500),
 ]
 SOLO = [x for x in os.environ.get("LOLE_SOLO", "").split(",") if x]

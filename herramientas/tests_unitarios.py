@@ -3584,6 +3584,48 @@ class PartidaEnVivo(unittest.TestCase):
         items[3137]["x"] = ["penmag"]
         self.assertIsNone(shopping.counter_item(enemigo, [3137], items, [3135]))
 
+    def test_opgg_lee_los_dos_formatos_de_su_pagina(self):
+        import opgg_builds
+        img = lambda *ids: "".join(f'<img src="https://x/item/{i}.png"/>' for i in ids)
+        nuevo = (f"<p>Starter items</p><p>{img(1055)}</p><p>74.47%</p><p>66,103 games</p><p>43.72%</p><p>Boots Table</p><p>{img(3020)}</p><p>87.42%</p><p>73,903 games</p>"
+                 f"<p>44.52%</p><p>Builds Table</p><p>Core builds</p><p>{img(3146, 3100, 4645)}</p><p>17.67%</p><p>9,831 games</p><p>48.56%</p>"
+                 f"<p>{img(3146, 4646, 3100)}</p><p>15.92%</p><p>8,855 games</p><p>51.33%</p>")
+        d = opgg_builds.parse(nuevo)
+        self.assertEqual([(r["items"], r["games"], r["wr"]) for r in d["core"]], [([3146, 3100, 4645], 9831, 48.56), ([3146, 4646, 3100], 8855, 51.33)])
+        self.assertEqual(d["boots"][0]["id"], 3020)
+        antiguo = nuevo.replace(" games</p>", "</p><p> </p><p>Games</p>")
+        self.assertEqual(opgg_builds.parse(antiguo)["core"][0]["games"], 9831)
+
+    def test_builds_que_suben_en_opgg(self):
+        import opgg_builds as o, time
+        viejo = {"ts": time.time() - 2 * 86400, "data": {"core": [{"items": [1, 2, 3], "pr": 20.0}, {"items": [4, 5, 6], "pr": 2.0}]}}
+        nuevo = o.with_trend({"core": [{"items": [1, 2, 3], "pr": 18.0}, {"items": [6, 5, 4], "pr": 6.0}, {"items": [7, 8, 9], "pr": 3.0}]}, viejo)
+        self.assertEqual(o.rising(nuevo, [4, 5, 6]), 4.0)      # mismo conjunto en otro orden
+        self.assertIsNone(o.rising(nuevo, [1, 2, 3]))            # baja
+        self.assertEqual(o.rising(nuevo, [7, 8, 9]), 3.0)       # nueva: cuenta desde cero
+        self.assertIsNone(o.rising({"core": []}, [1]))
+        reciente = {"ts": time.time() - 3600, "data": {"core": []}}
+        self.assertNotIn("prev", o.with_trend({"core": []}, reciente))    # una foto de hace una hora no sirve para comparar
+
+    def test_peores_y_mejores_enfrentamientos(self):
+        import matchups
+        champs = {i: {"name": n} for i, n in ((1, "Fiora"), (2, "Ornn"), (3, "Teemo"), (4, "Garen"), (5, "Poco"))}
+        rows = [{"name": "Fiora", "wr": 44.0, "games": 900}, {"name": "Ornn", "wr": 47.5, "games": 500}, {"name": "Teemo", "wr": 55.0, "games": 700},
+                {"name": "Garen", "wr": 51.0, "games": 40}, {"name": "Poco", "wr": 49.0, "games": 300}, {"name": "Nadie", "wr": 30.0, "games": 900}]
+        worst, best = matchups.extremes(champs, rows, 5, 100)
+        self.assertEqual([x["cid"] for x in worst], [1, 2, 5])   # Garen con 40 partidas y el desconocido no cuentan
+        self.assertEqual([x["cid"] for x in best], [3])
+        self.assertEqual(len(matchups.extremes(champs, rows, 1, 100)[0]), 1)
+
+    def test_tipo_de_build(self):
+        import shopping
+        it = {1: {"t": ["SpellDamage"]}, 2: {"t": ["Health", "SpellDamage"]}, 3: {"t": ["Damage"]}, 4: {"t": ["Armor"]}, 5: {"t": ["Boots"]}, 6: {"t": ["SpellBlock", "Health"]}}
+        self.assertEqual(shopping.build_kind(it, [1, 2, 5]), "AP")
+        self.assertEqual(shopping.build_kind(it, [3, 3]), "AD")
+        self.assertEqual(shopping.build_kind(it, [4, 6]), "Tanque")
+        self.assertEqual(shopping.build_kind(it, [1, 3]), "Mixta")
+        self.assertIsNone(shopping.build_kind(it, [5, 99]))
+
     def test_los_rivales_que_van_fed(self):
         mk = lambda t, k, d, a, v=0: {"team": t, "k": k, "d": d, "a": a, "value": v}
         gente = [mk("CHAOS", 9, 1, 3, 5000), mk("CHAOS", 5, 2, 0), mk("CHAOS", 4, 0, 1, 7000), mk("CHAOS", 3, 0, 0), mk("ORDER", 12, 0, 4)]
@@ -3591,6 +3633,18 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertEqual([(p["k"], p["d"]) for p in top], [(9, 1), (4, 0)])      # 5/2 no llega a +3; 3/0 a 4 bajas; los tuyos no cuentan
         self.assertEqual(self.live.threats(gente, "CHAOS", limit=1)[0]["k"], 9)
         self.assertEqual(self.live.threats([mk("CHAOS", 2, 0, 5)], "CHAOS"), [])
+
+    def test_suben_este_parche_en_inicio(self):
+        import tempfile, parche_stats as ps
+        def snap(wr, games=40000):
+            lane = {c: {"wr": wr[c], "pr": 8.0, "br": 2.0, "games": games, "share": 90.0, "home": ln} for c, ln in ((1, "top"), (2, "top"))}
+            return {"schema": ps.VERSION, "ts": 0, "final": True, "lanes": {"top": lane, "jungle": {}, "middle": {}, "bottom": {}, "support": {}}}
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(ps.risers(d, "26.23", "emerald_plus"))                       # sin nada guardado: no inventa
+            for v, wr in (("26.22", {1: 49.0, 2: 50.0}), ("26.23", {1: 52.5, 2: 50.1})):
+                ps._write(ps._path(d, f"stats_{ps.internal(v)}_emerald_plus.json"), {**snap(wr), "lanes": {k: {str(c): x for c, x in lane.items()} for k, lane in snap(wr)["lanes"].items()}})
+            rows, warn = ps.risers(d, "26.23", "emerald_plus", "top", 5)
+            self.assertEqual([r["cid"] for r in rows], [1])                                # 2 sube 0,1: dentro del margen de error
 
     def test_cifras_de_las_barras_en_vivo(self):
         self.assertEqual(self.live.damage_split({"ad": 6900, "ap": 3100}), (69, 31))

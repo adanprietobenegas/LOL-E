@@ -89,6 +89,18 @@ def load(cache_dir, champ, lane, force=False):
     return rows
 
 
+def extremes(champs, rows, n=5, min_games=100):
+    """De la página de `champ` (filas de `load`): los n rivales contra los que peor le va (los que lo ganan) y los n contra los que mejor.
+    Devuelve ([{cid, wr, games}] peores primero, [{cid, wr, games}] mejores primero); `wr` es la tasa de victorias de `champ` contra ese rival."""
+    ids = {norm(c["name"]): cid for cid, c in champs.items()}
+    out = [{"cid": ids[norm(r["name"])], "wr": r["wr"], "games": r["games"]} for r in rows
+           if norm(r["name"]) in ids and r.get("games", 0) >= min_games]
+    out.sort(key=lambda x: x["wr"])
+    worst = [x for x in out if x["wr"] < 50][:n]
+    best = [x for x in reversed(out) if x["wr"] > 50][:n]
+    return worst, best
+
+
 def best_against(champs, enemy_cid, lane, cache_dir, force=False, min_games=100):
     """Campeones ordenados por su tasa de victorias contra `enemy_cid`. Devuelve [{cid, wr, delta, games}]."""
     rows = load(cache_dir, champs[enemy_cid], lane, force)

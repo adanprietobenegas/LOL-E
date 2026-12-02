@@ -510,7 +510,7 @@ class LiveView:
         champ = ui.champs.get((plan or {}).get("cid"))
         items = live.itemization(other, ui.items or {})
         self._damage(live.damage_split(items))
-        self._threats(live.threats(snap["players"], kother))
+        self._threats([p for p in live.threats(snap["players"], kother, 3) if not opp_cid or p["cid"] != opp_cid][:2])   # tu rival de línea ya está en su barra
         frases = [f for f in live.reading(items, mine=core.lean(champ) if champ else 0.0) if not f.startswith("Daño del equipo rival")]   # va en barra
         if self.counter.last:   # la sugerencia ya dice qué acumulan: no se repite
             frases = [f for f in frases if not f.startswith("Acumulan")]

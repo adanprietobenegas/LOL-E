@@ -10,6 +10,13 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.3", "fecha": "2 de diciembre de 2026", "titulo": "Peores enfrentamientos y builds poco comunes", "items": [
+        ("nuevo", 'En el panel de build, los 5 rivales contra los que peor y mejor le va a tu campeón en su línea, con nombre y % de victorias.'),
+        ("nuevo", 'Las builds de op.gg llevan etiqueta (AP, AD, Tanque o Mixta), avisan si son distintas de la habitual y marcan las que suben en uso.'),
+        ("nuevo", 'Inicio: tarjeta «Suben este parche» con los campeones que más suben en victorias en tu línea.'),
+        ("arreglo", 'Las builds de op.gg volvían a salir: la web cambió su formato y fallaban con «no tiene todavía esta build».'),
+        ("arreglo", '«Cuidado con» ya no repite a tu rival de línea, y los objetos «contra X» no se sustituyen por los genéricos.'),
+    ]},
     {"v": "1.36.2", "fecha": "1 de diciembre de 2026", "titulo": "Tu rival y los más peligrosos", "items": [
         ("nuevo", 'En partida, una barra de súbditos entre tú y tu rival de línea, junto a las de nivel y oro en objetos (las tres en una fila).'),
         ("nuevo", '«Cuidado con»: los rivales que van muy por delante (al menos 4 bajas y 3 más que muertes), con su icono y marcador.'),

@@ -56,6 +56,25 @@ EXCLUSIVE = (
 )
 
 
+def build_kind(items, ids):
+    """Qué tipo de build es: «AP», «AD», «Tanque» o «Mixta», según las etiquetas de sus objetos (sin botas ni consumibles). None si no se sabe."""
+    ap = ad = tank = 0
+    for i in ids:
+        t = (items.get(i) or {}).get("t") or []
+        if "Boots" in t or "Consumable" in t:
+            continue
+        ap += "SpellDamage" in t
+        ad += "Damage" in t or "CriticalStrike" in t or "AttackSpeed" in t
+        tank += ("Armor" in t or "SpellBlock" in t) and "SpellDamage" not in t and "Damage" not in t
+    total = ap + ad + tank
+    if not total:
+        return None
+    for name, v in (("AP", ap), ("AD", ad), ("Tanque", tank)):
+        if v / total >= 0.6:
+            return name
+    return "Mixta"
+
+
 def blocked_by(iid, items, inventory):
     """El objeto que llevas y que impide comprar `iid` (mismo grupo exclusivo y no es una pieza de su receta), o 0."""
     tree = recipe_tree(iid, items)

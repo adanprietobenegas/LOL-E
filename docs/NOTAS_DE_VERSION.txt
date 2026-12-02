@@ -7,6 +7,13 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.3   (2 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · matchups.extremes + ui_opp.strip (peores/mejores enfrentamientos en el panel de build); shopping.build_kind y etiquetas en op.gg;
+    opgg_builds.ROW lee el formato nuevo de op.gg (con_tendencia/rising); PatchRisers en Inicio; _VS por rival; Cuidado con sin tu rival de línea.
+    comprobar_todo en verde; sin ver en una partida real.
+
 VERSIÓN 1.36.2   (1 de diciembre de 2026)
 ---------------------------------------------------------------------
 

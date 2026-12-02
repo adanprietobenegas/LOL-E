@@ -8,6 +8,7 @@ import opgg_builds
 import lol_advisor as core
 import runes as runemod
 import shopping
+import ui_opp
 from ui_kit import PAL, ctl, ON_FILL
 
 CACHE_DIR = core.CACHE   # (en render() «core» es una lista de objetos)
@@ -96,6 +97,8 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
                 export_row(ui, content, d, champs, cid, enemy, lane, build_blocks(ui, d, cid, lane, ens))
             if intro:
                 intro(content)
+            if lane:   # los peores y mejores enfrentamientos de este campeón en su línea
+                ui_opp.strip(ui, content, cid, lane, width).pack(fill="x", pady=(0, 6))
             if rich and cols > 1:
                 # cabe en el ancho: se ven todas las vistas a la vez, en columnas
                 grid = ui.frame(content)
@@ -233,12 +236,16 @@ def other_source(ui, parent, d, champs, cid, width, lane, again):
     o = st[1]
     txt = lambda r: f"{r['pr']:.1f} % de uso".replace(".", ",") + f" · {r['wr']:.1f} % victorias".replace(".", ",") + f" · {r['games']:,}".replace(",", ".") + " partidas"
     mine = set((d.get("items") or {}).get("core") or [])
-    for n, r in enumerate(o["core"][:3], 1):
+    usual = shopping.build_kind(ui.items or {}, list(mine))
+    for n, r in enumerate(o["core"][:4], 1):
+        kind = shopping.build_kind(ui.items or {}, r["items"])
         row = _row(ui, parent, f"Principal {n}")
         line = ui.frame(row)
         line.pack(anchor="w")
         _chain(ui, line, r["items"])
-        ui.lbl(row, txt(r), 9, "dim", anchor="w").pack(anchor="w")
+        ui.lbl(row, (f"Build {kind}" + (" (distinta de la habitual)" if usual and kind != usual else "")
+                                                            + (f" · sube {opgg_builds.rising(o, r['items']):.1f} puntos de uso".replace(".", ",") if opgg_builds.rising(o, r["items"]) else "") + " · " if kind else "") + txt(r),
+               9, "info" if kind and usual and kind != usual else "dim", anchor="w").pack(anchor="w")
     top = set(o["core"][0]["items"])
     same = len(top & mine)
     nboots = sum(1 for i in mine if is_boots(ui, i))
@@ -420,7 +427,7 @@ def build_blocks(ui, d, cid, lane, ens):
 
 
 _SENT = {}  # uid -> lo último enviado con él: no se repite en cada repintado, pero sí si el cliente tiene ahora otra cosa
-_VS = set()   # conjuntos que en esta selección ya salieron «contra X»
+_VS = {}   # uid -> rival del «contra X» enviado; conjuntos que en esta selección ya salieron «contra X»
 
 
 def item_content(d, champs, cid, enemy, lane, blocks):
@@ -440,10 +447,12 @@ def auto_items(ui, widget, champs, d, cid, enemy, lane, blocks):
     if not blocks or not ui.conf.get("auto_itemset"):
         return
     uid, title, content = item_content(d, champs, cid, enemy, lane, blocks)
-    if _SENT.get(uid) == content or (not enemy and uid in _VS):   # ya enviaste el de «contra X» y ahora el rival está en duda: no se pisa
+    if _SENT.get(uid) == content or (" vs " not in title and uid in _VS and enemy in (None, 0, "", _VS[uid])):   # ya enviaste el de «contra X» y ahora el rival está en duda o sin datos: no se pisa
         return
     if " vs " in title:
-        _VS.add(uid)
+        _VS[uid] = enemy
+    else:
+        _VS.pop(uid, None)
     _SENT[uid], res = content, {}
     itemset.send_async(ui.conf, uid, title, cid, blocks, res, champs[cid].get("icon"))
 

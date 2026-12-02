@@ -108,6 +108,50 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
     return box
 
 
+def strip(ui, parent, cid, lane, width=520, on_pick=None):
+    """Los rivales contra los que peor y mejor le va a `cid` en `lane` (Lolalytics, mismas filas que el selector de rival), con su % de victorias.
+    Se pinta cuando llegan los datos. `on_pick(cid_rival)`: si se da, pulsar un rival lo elige como rival de línea."""
+    box = ui.frame(parent)
+    if not lane:
+        return box
+    state = {"n": 0}
+
+    def paint():
+        if not box.winfo_exists():
+            return
+        rows = _rows(ui, cid, lane)
+        if rows == "cargando":
+            if state["n"] < 60:
+                state["n"] += 1
+                box.after(500, paint)
+            return
+        if not isinstance(rows, list):
+            return
+        ui.clear(box)
+        worst, best = matchups.extremes(ui.champs, rows, 5, 100)
+        for title, group, tone in (("PEORES ENFRENTAMIENTOS", worst, "bad"), ("MEJORES ENFRENTAMIENTOS", best, "good")):
+            if not group:
+                continue
+            ui.lbl(box, title, 9, "dim", True, anchor="w").pack(anchor="w", pady=(6, 2))
+            line = ui.frame(box)
+            line.pack(anchor="w")
+            for x in group:
+                cell = ui.frame(line)
+                cell.pack(side="left", padx=(0, 10))
+                ui.champ(cell, x["cid"], 32, False, ui.hexm(tone)).pack()
+                ui.lbl(cell, core.name(x["cid"], ui.champs)[:9], 9, "dim").pack()
+                ui.lbl(cell, f"{x['wr']:.1f} %".replace(".", ","), 10, tone, True).pack()
+                ui.tip(cell, f"{core.name(cid, ui.champs)} gana el {x['wr']:.1f} % contra {core.name(x['cid'], ui.champs)} en tu línea "
+                             f"({x['games']:,} partidas, Lolalytics)".replace(",", "."))
+                if on_pick:
+                    ui.clickable(cell, (lambda e=x["cid"]: on_pick(e)))
+        if worst or best:
+            ui.lbl(box, "Tasa de victorias de este campeón contra cada rival en su línea; solo rivales con muestra suficiente.", 9, "dim",
+                   anchor="w", justify="left", wraplength=max(240, width - 40)).pack(anchor="w", pady=(4, 0))
+    paint()
+    return box
+
+
 def core_color(name, ui=None):
     from ui_kit import PAL
     if name == "acc":

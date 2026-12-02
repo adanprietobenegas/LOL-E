@@ -24,7 +24,7 @@ def _text(html):
     return re.sub(r"\|+", "|", re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "|", seg)))
 
 
-ROW = re.compile(r"((?:\[I\d+\]\|?)+)(\d{1,3}(?:\.\d+)?)%\|([\d,]+)\| \|Games\|(\d{1,3}(?:\.\d+)?)%")
+ROW = re.compile(r"((?:\[I\d+\]\|?)+)(\d{1,3}(?:\.\d+)?)%\|([\d,]+)(?:\| \|Games\||\s+games\|)(\d{1,3}(?:\.\d+)?)%")   # formato antiguo («| |Games|») y el de ahora («9,831 games|»)
 
 
 def _rows(txt):
@@ -72,9 +72,38 @@ def _fetch(champ, lane):
             pass
 
 
+KEEP = 3 * 24 * 3600   # la foto de comparación se renueva cuando tiene más de tres días
+
+
+def with_trend(data, saved):
+    """Añade `prev` ({ts, core: [{items, pr}]}): lo que usaba la gente cuando se guardó por primera vez hace al menos medio día, para ver qué build sube.
+    Mientras esa foto tenga menos de tres días se conserva; después se parte de la última."""
+    if not saved:
+        return data
+    prev = saved["data"].get("prev")
+    if prev and time.time() - prev["ts"] < KEEP:
+        return {**data, "prev": prev}
+    if time.time() - saved["ts"] >= 12 * 3600:
+        return {**data, "prev": {"ts": saved["ts"], "core": [{"items": r["items"], "pr": r["pr"]} for r in saved["data"].get("core", [])]}}
+    return {**data, **({"prev": prev} if prev else {})}
+
+
+def rising(data, items, min_gain=1.5):
+    """Puntos de uso que ha ganado la build `items` desde la foto de comparación (>= `min_gain`), o None. Una build que no estaba antes cuenta desde 0."""
+    prev = (data or {}).get("prev")
+    if not prev:
+        return None
+    was = {frozenset(r["items"]): r["pr"] for r in prev["core"]}
+    now = next((r["pr"] for r in data["core"] if frozenset(r["items"]) == frozenset(items)), None)
+    if now is None:
+        return None
+    gain = now - was.get(frozenset(items), 0.0)
+    return round(gain, 1) if gain >= min_gain else None
+
+
 def load(cache_dir, champ, lane, force=False):
     path = os.path.join(cache_dir, "builds", f"opgg_{matchups.slug(champ)}_{lane}.json")
-    old = None
+    old = saved = None
     try:
         saved = json.load(open(path, encoding="utf-8"))
         old = saved["data"]
@@ -92,6 +121,10 @@ def load(cache_dir, champ, lane, force=False):
         if old:
             return {**old, "stale": True}
         raise RuntimeError("op.gg no tiene todavía esta build.")
+    try:
+        data = with_trend(data, saved)
+    except Exception:   # sin foto previa válida: se sigue sin tendencia
+        pass
     os.makedirs(os.path.dirname(path), exist_ok=True)
     json.dump({"ts": time.time(), "data": data}, open(path, "w", encoding="utf-8"))
     return data

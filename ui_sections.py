@@ -379,6 +379,90 @@ def history_fecha(ms):
     return history_fecha_full(ms, False)[:5]
 
 
+class PatchRisers(Section):
+    """Inicio: los campeones que más suben en victorias este parche (en tu línea de siempre), con un enlace a todas las estadísticas del parche.
+    Solo lee lo guardado en disco; si falta, lo pide en segundo plano (como al abrir Parche › Estadísticas) y aparece en el siguiente repintado."""
+    ASKED = {}
+
+    def __init__(self, ui, parent, gui):
+        super().__init__(ui, parent)
+        self.gui = gui
+
+    def lane(self):
+        """Tu línea de las últimas partidas guardadas (la que más repites), o None."""
+        try:
+            games = [g for g in history.load_all(history.hpath(core.CACHE), history.gpath(core.CACHE)) if not g.get("rm") and g.get("r")][:30]
+            top = Counter(g["r"] for g in games).most_common(1)
+            return {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support"}.get(top[0][0]) if top else None
+        except Exception:
+            return None
+
+    def where(self, ctx):
+        """(versión pública del parche, elo de referencia) o (None, None) si aún no se sabe."""
+        import meta, parche_stats
+        v = parche_stats.public(".".join((core.DD_VERSION or "").split(".")[:2])) if core.DD_VERSION else None
+        solo = (((ctx.get("info") or {}).get("profile") or {}).get("solo") or {}).get("key")
+        return v, meta.tier_for(solo)
+
+    def data(self, ctx):
+        import parche_stats
+        v, tier = self.where(ctx)
+        if not v:
+            return None
+        out = parche_stats.risers(core.CACHE, v, tier, self.lane(), 5)
+        key = (v, tier)
+        if out is None and time.time() - self.ASKED.get(key, 0) > 1800:   # sin datos guardados: se piden en segundo plano, como mucho cada media hora
+            self.ASKED[key] = time.time()
+            def ask():
+                try:
+                    parche_stats.snapshot(core.CACHE, v, tier, current=True)
+                    pv = parche_stats.prev_version(v)
+                    if pv:
+                        parche_stats.snapshot(core.CACHE, pv, tier)
+                except Exception:
+                    pass
+            threading.Thread(target=ask, daemon=True).start()
+        return out
+
+    def key(self, ctx):
+        out = self.data(ctx)
+        return (self.lane(), tuple((r["cid"], r["dwr"]) for r in out[0]) if out else None)
+
+    def build(self, ctx):
+        ui = self.ui
+        out = self.data(ctx)
+        if not out or not out[0]:
+            return
+        rows, warn = out
+        lane = self.lane()
+        import parche_stats
+        c = ui.card(self.box, f"Suben este parche{' · ' + parche_stats.LANE_ES[lane] if lane else ''}")
+        row = ui.frame(c)
+        row.pack(fill="x")
+        for r in rows:
+            cell = ui.frame(row)
+            cell.pack(side="left", padx=(0, 16))
+            ui.champ(cell, r["cid"], 40, False, ui.hexm(PAL["good"])).pack()
+            ui.lbl(cell, name(r["cid"], ui.champs) if r["cid"] in ui.champs else "?", 10, "fg", True).pack()
+            ui.lbl(cell, f"+{r['dwr']:.1f} %".replace(".", ","), 11, "good", True).pack()
+            ui.lbl(cell, f"{r['wr']:.1f} % victorias".replace(".", ","), 9, "dim").pack()
+            ui.tip(cell, f"{name(r['cid'], ui.champs) if r['cid'] in ui.champs else ''}: {r['wr']:.1f} % de victorias frente a {r['wr0']:.1f} % en el parche anterior "
+                         f"({parche_stats.LANE_ES[r['lane']]}, {r['games']:,} partidas)".replace(",", "."))
+        foot = ui.frame(c)
+        foot.pack(fill="x", pady=(8, 0))
+        ui.lbl(foot, "Solo cambios que superan el margen de error" + (f" · {warn}" if warn else ""), 9, "dim").pack(side="left")
+        link = ui.lbl(foot, "Ver todo ›", 10, "info", True)
+        link.pack(side="right")
+        ui.clickable(link, self.open_all)
+
+    def open_all(self):
+        try:
+            self.gui.set_page("Parche")
+            self.gui.patch_view.set_tab("Estadísticas")
+        except Exception:
+            core.log_exc("Abrir las estadísticas del parche")
+
+
 class SummaryCard(Section):
     """Resumen interactivo de la pantalla principal: rango y logros y modos en una sola tarjeta con pestañas (el repertorio tiene ya su pestaña).
 

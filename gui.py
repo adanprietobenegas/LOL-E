@@ -25,7 +25,7 @@ from ui_game import GameView
 from ui_patch import PatchView
 from ui_draft import DraftCard
 from ui_mayhem import AramBuild
-from ui_sections import (JumpBar, jump_buttons, CounterPicks, TourOffer,SummaryCard, AchievementsCard, BanIdeas, BansRow, Enemies, Lobby, ModesCard, PoolCard, ProfileCard, ProfileStrip, Recs, TurnCard, DuoCard, MyPick,
+from ui_sections import (PatchRisers, JumpBar, jump_buttons, CounterPicks, TourOffer,SummaryCard, AchievementsCard, BanIdeas, BansRow, Enemies, Lobby, ModesCard, PoolCard, ProfileCard, ProfileStrip, Recs, TurnCard, DuoCard, MyPick,
                          WaitCard)
 
 DOCK_W = 360
@@ -1195,7 +1195,7 @@ class GUI:
     def build_views(self):
         k = self.kit
         self.idle_view, self.select_view = k.frame(self.body), k.frame(self.body)
-        self.idle_secs = [TourOffer(k, self.idle_view), ProfileCard(k, self.idle_view), WaitCard(k, self.idle_view), SummaryCard(k, self.idle_view)]
+        self.idle_secs = [TourOffer(k, self.idle_view), ProfileCard(k, self.idle_view), WaitCard(k, self.idle_view), PatchRisers(k, self.idle_view, self), SummaryCard(k, self.idle_view)]
         # (la fila de rango y racha ya no se muestra en la selección: ahí no ayuda a decidir)
         self.turn = TurnCard(k, self.select_view)
         self.draft = DraftCard(k, self.select_view)   # el orden de creación es el orden en pantalla

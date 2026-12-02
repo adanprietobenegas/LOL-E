@@ -210,6 +210,25 @@ def rankings(rows, lane=None, only=None, n=8, min_games=MIN_GAMES, scale=1.0):
     return {"wr_up": wr_up, "wr_dn": wr_dn, "pr_up": pr_up, "pr_dn": pr_dn, "bans": bans, "ban_up": ban_up}
 
 
+def cached(cache_dir, public_v, tier):
+    """La foto de estadísticas del parche ya guardada en disco (de cualquier edad), o None. No descarga nada: sirve para pintar sin esperar."""
+    saved = _read(_path(cache_dir, f"stats_{internal(public_v)}_{tier}.json"))
+    return _ints(saved) if saved and saved.get("schema") == VERSION else None
+
+
+def risers(cache_dir, public_v, tier, lane=None, n=5):
+    """Los campeones que más suben en victorias este parche, solo los que superan el margen de error (ver `rankings`), de lo ya guardado en disco.
+    Devuelve (filas, texto de aviso de datos provisionales) o None si aún no hay estadísticas guardadas del parche (o no hay con qué comparar)."""
+    cur = cached(cache_dir, public_v, tier)
+    prev_v = prev_version(public_v)
+    prev = cached(cache_dir, prev_v, tier) if prev_v else None
+    if not cur or not prev:
+        return None
+    rel, warn = reliability(cur, prev)
+    rows = compare(cur, prev)
+    return rankings(rows, lane=lane, n=n, scale=rel)["wr_up"], warn
+
+
 def lane_shifts(rows, n=8, min_share=6.0, jump=7.0, lane=None, only=None):
     """Campeones que cambian de sitio: su línea principal ya no es la del parche anterior, o ganan o pierden `jump` puntos del reparto de sus partidas en una línea
     en la que juegan al menos `min_share` %. [{cid, lane, share, share0, dshare, home, kind}] con kind «main» (cambia de línea principal) o «grow»/«fall»."""
