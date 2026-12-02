@@ -10,6 +10,7 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
 VERSIÓN 1.36.5   (2 de diciembre de 2026)
 ---------------------------------------------------------------------
 
+  · Ajustes en acordeón (gui.build_dock, conf["ajustes_abiertos"]); SelectRisers en la selección (bloque «risers», doce en GUI.ORDERS); Recs.filter_built inicializado.
   · Arena: títulos del pliegue de jugadores (ui_live, ui_game); capturas.py con las escenas 25b y 25c (selección y partida de Arena con el cliente falso).
     Arena vista en capturas, no en una partida real.
 

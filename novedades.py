@@ -10,7 +10,10 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
-    {"v": "1.36.5", "fecha": "2 de diciembre de 2026", "titulo": "Arena más clara", "items": [
+    {"v": "1.36.5", "fecha": "2 de diciembre de 2026", "titulo": "Ajustes más fáciles, quién sube y Arena más clara", "items": [
+        ("nuevo", 'Ajustes en secciones plegables, con una barra lateral más ancha y una sección nueva «Ventana y partida»: se ve el índice entero y se abre solo lo que buscas (se recuerda lo abierto).'),
+        ("nuevo", 'En la selección de campeón, una franja «Suben este parche» con los campeones que más suben en victorias en tu línea (la de Inicio sigue donde estaba).'),
+        ("arreglo", 'El clic en «Filtros» ya no falla si la barra aún no estaba construida.'),
         ("arreglo", 'En Arena, el pliegue de jugadores dice «Todos los jugadores en directo» (no «Los 10») y la barra «Ir a» lo llama «En directo».'),
         ("nuevo", 'Las capturas de prueba incluyen ahora la selección y la partida de Arena, para no volver a perder los arreglos de ese modo.'),
     ]},
