@@ -2602,6 +2602,8 @@ class CounterPicks(Section):
         """Lo mismo en el modo compacto: por cada rival que puede ser el tuyo de línea, una fila con los cinco campeones que mejor le van contra él
         (icono, % de victorias y una marca si lo tienes). Lo más a la vista posible para elegir de un vistazo."""
         ui, r = self.ui, ctx["r"]
+        if not any(t[2] for t in tg):   # ningún rival que pueda ser el tuyo de línea: una tarjeta vacía no sirve
+            return
         gone = set(r["bans"]) | set(r["allies"]) | set(r["enemies"])
         c = ui.card(self.box)
         head = ui.frame(c)

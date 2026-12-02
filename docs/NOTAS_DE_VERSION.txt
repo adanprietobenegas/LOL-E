@@ -7,6 +7,11 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.6   (3 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · CounterPicks.build_compact no pinta la tarjeta si no hay candidatos a rival de línea (visto vacía en una selección real de apoyo).
+
 VERSIÓN 1.36.5   (2 de diciembre de 2026)
 ---------------------------------------------------------------------
 
