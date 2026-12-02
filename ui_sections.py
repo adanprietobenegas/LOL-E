@@ -2434,7 +2434,7 @@ class CounterPicks(Section):
             else:   # sin meta: solo si el campeón tiene una única posición (el orden de `pos` es alfabético, no de uso)
                 ln = self.LANE_OF.get(pos[0]) if len(pos) == 1 else None
             if ln and not any(t[0] == cid for t in out):
-                out.append((cid, ln, False))
+                out.append((cid, ln, "cand" if (lane and ln == lane and not r.get("lane_opp")) else False))
         return out
 
     def key(self, ctx):
@@ -2487,12 +2487,14 @@ class CounterPicks(Section):
 
     def build(self, ctx):
         ui, r = self.ui, ctx["r"]
-        if r["mode"]["kind"] != "sr" or ui.conf["compact"]:
+        if r["mode"]["kind"] != "sr":
             return
         tg = self.targets(ctx)
         if not tg:
             return
         owned = set((ctx.get("info") or {}).get("owned") or [])
+        if ui.conf["compact"]:
+            return self.build_compact(ctx, tg, owned)
         c = ui.card(self.box)
         head = ui.frame(c)
         head.pack(fill="x", pady=(0, 6))
@@ -2507,8 +2509,8 @@ class CounterPicks(Section):
             row = ui.frame(c)
             row.pack(fill="x", pady=(8, 2))
             ui.champ(row, cid, 28, False, "#ff5a5f").pack(side="left", padx=(0, 8))
-            ui.lbl(row, ("Tu rival de línea: " if mine else "") + name(cid, ui.champs), 12, "fg", True).pack(side="left")
-            how = ("" if not r.get("lane_opp_guess") or ui.opp_now() else " · probable") if mine else " · según su línea habitual"
+            ui.lbl(row, ("Posible rival de línea: " if mine == "cand" else "Tu rival de línea: " if mine else "") + name(cid, ui.champs), 12, "fg", True).pack(side="left")
+            how = ("" if not r.get("lane_opp_guess") or ui.opp_now() else " · probable") if mine is True else "" if mine == "cand" else " · según su línea habitual"
             ui.lbl(row, f"   {ln.lower()}" + how, 10, "dim").pack(side="left")
             st = self.fetch(cid, lane)
             if st == "cargando":
@@ -2552,6 +2554,54 @@ class CounterPicks(Section):
                 ui.lbl(c, f"El mejor que tienes: {name(mine_best['cid'], ui.champs)} ({wr_txt} % en {g_txt} partidas)", 10, "info", anchor="w").pack(anchor="w", pady=(2, 0))
             if low:
                 ui.lbl(c, f"Pocas partidas con cada cruce (mínimo {self.FALLBACK}): tómalo como orientativo.", 9, "warn", anchor="w").pack(anchor="w")
+
+
+    def build_compact(self, ctx, tg, owned):
+        """Lo mismo en el modo compacto: por cada rival que puede ser el tuyo de línea, una fila con los cinco campeones que mejor le van contra él
+        (icono, % de victorias y una marca si lo tienes). Lo más a la vista posible para elegir de un vistazo."""
+        ui, r = self.ui, ctx["r"]
+        gone = set(r["bans"]) | set(r["allies"]) | set(r["enemies"])
+        c = ui.card(self.box)
+        head = ui.frame(c)
+        head.pack(fill="x", pady=(0, 4))
+        ctk.CTkFrame(head, width=3, height=14, corner_radius=2, fg_color=ui.acc).pack(side="left", padx=(0, 8))
+        ui.lbl(head, "MEJORES CONTRA TU RIVAL DE LÍNEA", 10, "fg", True).pack(side="left")
+        ui.reg("sel.contra_rivales", head)
+        for cid, lane, mine in tg:
+            if not mine:   # en compacto solo quien puede ser tu rival de línea: la lista larga de los demás está en el modo normal
+                continue
+            row = ui.frame(c)
+            row.pack(fill="x", pady=(6, 2))
+            ui.champ(row, cid, 26, False, "#ff5a5f").pack(side="left", padx=(0, 8))
+            tag = "posible rival" if mine == "cand" else ("probable" if r.get("lane_opp_guess") and not ui.opp_now() else "rival de línea")
+            ui.lbl(row, name(cid, ui.champs), 12, "fg", True).pack(side="left")
+            ui.lbl(row, f"   {tag}", 10, "dim").pack(side="left")
+            st = self.fetch(cid, lane)
+            if st == "cargando" or isinstance(st, tuple):
+                ui.lbl(row, "   " + ("cargando…" if st == "cargando" else "sin datos ahora"), 10, "dim").pack(side="left")
+                continue
+            st = [x for x in st if x["cid"] not in gone]
+            good = [x for x in st if x["games"] >= self.MIN]
+            low = len(good) < 3
+            rows = (good if not low else [x for x in st if x["games"] >= self.FALLBACK])[:5]
+            if not rows:
+                ui.lbl(row, "   sin partidas suficientes", 10, "dim").pack(side="left")
+                continue
+            line = ui.frame(c)
+            line.pack(anchor="w")
+            for x in rows:
+                cell = ui.frame(line)
+                cell.pack(side="left", padx=(0, 12))
+                ui.champ(cell, x["cid"], 34, False, ui.hexm(PAL["good"] if x["cid"] in owned else PAL["edge"])).pack()
+                ui.lbl(cell, name(x["cid"], ui.champs)[:9], 9, "dim").pack()
+                ui.lbl(cell, f"{x['wr']:.1f} %".replace(".", ","), 11, "good" if x["wr"] >= 50 else "bad", True).pack()
+                ui.tip(cell, f"{name(x['cid'], ui.champs)} gana el {x['wr']:.1f} % contra {name(cid, ui.champs)} ({x['games']:,} partidas)".replace(",", ".")
+                       + ("\nLo tienes" if x["cid"] in owned else ""))
+            note = "borde verde: lo tienes" if owned else ""
+            if low:
+                note = (note + " · " if note else "") + f"pocas partidas por cruce (mín. {self.FALLBACK}): orientativo"
+            if note:
+                ui.lbl(c, note, 9, "warn" if low else "dim", anchor="w").pack(anchor="w", pady=(2, 0))
 
 
 class BansRow(Section):

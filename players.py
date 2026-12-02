@@ -258,6 +258,8 @@ def complete_roster(roster, snap):
     mine = (snap or {}).get("me_team")
     if not roster or not mine:
         return None
+    if len(roster) > 10 or len((snap or {}).get("players") or []) > 10:   # Arena (equipos de tres, todos «ORDER» en la API en vivo): no es 5 contra 5, no se completa nada
+        return None
     added = []
     for team in ("ally", "enemy"):
         have = [x for x in roster if x["team"] == team]

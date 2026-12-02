@@ -18,7 +18,7 @@ import synergy
 import trends
 from sounds import SOUNDS, PHASES, NONE, FILE, phase_cfg, play_file, synth_wav, play_alert, play_phase, beep  # noqa: F401  (los usa la ventana)
 
-APP_NAME, APP_VERSION = "LOL-E", "1.36.3"
+APP_NAME, APP_VERSION = "LOL-E", "1.36.4"
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 # instalado: los datos de cada usuario van a su perfil; en desarrollo, junto al script
@@ -1055,6 +1055,9 @@ def detect_mode(lcu):
     return {"id": qid, "group": grp, "kind": "sr" if (not qid or qid in SR_QUEUES) else "aram" if grp == "ARAM" else "other"}
 
 
+ARENA_QUEUES = {1700, 1710, 1740, 1750}
+
+
 def sanitize_session(s):
     """Rellena lo que falte en la sesión del cliente (cada modo trae campos distintos) para que nada falle más adelante."""
     s = dict(s or {})
@@ -1066,6 +1069,10 @@ def sanitize_session(s):
                 out.append({**p, "cellId": p.get("cellId", i), "championId": p.get("championId") or 0})
         return out
     s["myTeam"], s["theirTeam"] = team(s.get("myTeam")), team(s.get("theirTeam"))
+    if s.get("queueId") in ARENA_QUEUES and len(s["myTeam"]) > 5 and isinstance(s.get("localPlayerCellId"), int):
+        # Arena: el cliente mete a los 18 jugadores en «tu equipo» (equipos de 3). Tu grupo son las tres casillas que comparten `cellId // 3` con la tuya:
+        # visto el 02/12 (cola 1740), solo las casillas 3, 4 y 5 tenían ya los hechizos de Arena asignados siendo yo la 3
+        s["myTeam"] = [p for p in s["myTeam"] if p["cellId"] // 3 == s["localPlayerCellId"] // 3]
     b = s.get("bans") if isinstance(s.get("bans"), dict) else {}
     s["bans"] = {"myTeamBans": list(b.get("myTeamBans") or []), "theirTeamBans": list(b.get("theirTeamBans") or [])}
     t = s.get("timer") if isinstance(s.get("timer"), dict) else {}
@@ -1994,7 +2001,7 @@ def seed_cache():
 
 
 # módulos de la app que el ejecutable empaquetado debe poder importar (la prueba `ComprobacionDelEmpaquetado` los compara con los archivos de la carpeta)
-AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "auto_view", "ayuda", "backfill", "builds", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "parche", "parche_stats", "patrones", "players", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "line_art", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_sections", "ui_views", "ui_vs", "updater", "wrapped")
+AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "auto_view", "ayuda", "backfill", "builds", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "parche", "parche_stats", "patrones", "players", "randomizer", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "line_art", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_random", "ui_sections", "ui_views", "ui_vs", "updater", "wrapped")
 
 
 def autotest():

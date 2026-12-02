@@ -374,7 +374,7 @@ class LiveView:
     """Lo que ve el jugador durante la partida. `strip` es la tira compacta (va arriba); los diez jugadores van en un pliegue (`detail`).
     Se llama a `update(snap, opp_cid, plan)` con cada lectura nueva; solo cambia lo que ha cambiado."""
 
-    def __init__(self, ui, strip, detail, width, compact=False):
+    def __init__(self, ui, strip, detail, width, compact=False, kind="sr"):
         self.ui, self.width, self.compact = ui, width, compact
         self.snap, self.opp, self.plan = None, 0, None
         self.cells = {}
@@ -405,7 +405,8 @@ class LiveView:
             self.bar_gold.cv.pack(anchor="w", pady=(2, 0))
         objs = ui.frame(box)
         ui.reg("vivo.objetivos", objs)
-        objs.pack(fill="x", pady=(4 if compact else 8, 0))
+        if kind != "other":   # Arena y demás modos «otros»: sin torres, dragones ni barón que contar
+            objs.pack(fill="x", pady=(4 if compact else 8, 0))
         self.obj, self.obj_title = {}, {}
         compact_obj = self.compact_obj = compact and width >= 540   # en una línea solo si cabe; si no, título arriba (no se recorta «Barón»)
         for key, title in OBJECTIVES:

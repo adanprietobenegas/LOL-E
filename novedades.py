@@ -10,6 +10,11 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.4", "fecha": "2 de diciembre de 2026", "titulo": "Aleatorizador, Arena y mejores contra tu rival", "items": [
+        ("nuevo", 'Inicio: «Aleatorizador», que sortea campeón, runas, hechizos, objetos y orden de habilidades (con opciones de línea y tipo de objetos). Solo propone; las runas y los objetos se envían con su botón.'),
+        ("nuevo", 'En la selección, y también en modo compacto, «Mejores contra tu rival de línea»: los cinco campeones que mejor le van contra el rival (o los posibles rivales) con su % de victorias; con borde verde los que tienes.'),
+        ("arreglo", 'Arena (equipos de tres): ya no sale «Tu equipo» con 17 aliados, ni el tablero de la Grieta con líneas, ni se inventan jugadores (contaba 27 y 30); sin torres, dragones ni barón.'),
+    ]},
     {"v": "1.36.3", "fecha": "2 de diciembre de 2026", "titulo": "Peores enfrentamientos y builds poco comunes", "items": [
         ("nuevo", 'En el panel de build, los 5 rivales contra los que peor y mejor le va a tu campeón en su línea, con nombre y % de victorias.'),
         ("nuevo", 'Las builds de op.gg llevan etiqueta (AP, AD, Tanque o Mixta), avisan si son distintas de la habitual y marcan las que suben en uso.'),

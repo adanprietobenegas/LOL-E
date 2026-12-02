@@ -232,7 +232,8 @@ class GameView:
             strip = self.ui.frame(self.host)
             strip.pack(fill="x", pady=(0, 8))
             self.live_detail = self.ui.frame(self.host)
-            self.live_view = ui_live.LiveView(self.ui, strip, self.live_detail, self.width, compact=(ctx.get("plan") or {}).get("state") == "game")
+            self.live_view = ui_live.LiveView(self.ui, strip, self.live_detail, self.width, compact=(ctx.get("plan") or {}).get("state") == "game",
+                                              kind=(ctx.get("plan") or {}).get("kind") or "sr")
             self.live_view.update(ctx["live"], (ctx.get("plan") or {}).get("opp") or 0, ctx.get("plan"))
         except Exception:
             core.log_exc("Bloque en vivo")

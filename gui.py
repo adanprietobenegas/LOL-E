@@ -25,6 +25,7 @@ from ui_game import GameView
 from ui_patch import PatchView
 from ui_draft import DraftCard
 from ui_mayhem import AramBuild
+from ui_random import RandomCard
 from ui_sections import (PatchRisers, JumpBar, jump_buttons, CounterPicks, TourOffer,SummaryCard, AchievementsCard, BanIdeas, BansRow, Enemies, Lobby, ModesCard, PoolCard, ProfileCard, ProfileStrip, Recs, TurnCard, DuoCard, MyPick,
                          WaitCard)
 
@@ -582,8 +583,9 @@ class GUI:
         mine = next((x for x in ros if x["me"]), None)
         if mine and mine["cid"] and self.ctx.get("phase") in ("InProgress", "GameStart", "Reconnect") and (not plan or plan.get("cid") != mine["cid"]):
             # LOL-E se abrió (o el cliente volvió) con otra partida en marcha: el plan guardado es de una anterior, se rehace con lo que juegas ahora
+            md = ((self.ctx.get("r") or {}).get("mode")) or {}   # el modo de la selección de esta partida (Arena y ARAM no son la Grieta: sin líneas ni rival directo)
             plan = self.ctx["plan"] = {"cid": mine["cid"], "role": mine["role"], "opp": 0, "opp_auto": 0, "enemies": [], "allies": [], "locked": True,
-                                       "state": "game", "kind": "sr", "group": "", "mayhem": False, "qid": 0}
+                                       "state": "game", "kind": md.get("kind") or "sr", "group": md.get("group", ""), "mayhem": md.get("id") in (2400,), "qid": md.get("id") or 0}
         if plan and plan.get("kind") in (None, "sr"):
             enemies = [x["cid"] for x in ros if x["team"] == "enemy" and x["cid"]]
             me = next((x for x in ros if x["me"]), None)
@@ -1195,7 +1197,7 @@ class GUI:
     def build_views(self):
         k = self.kit
         self.idle_view, self.select_view = k.frame(self.body), k.frame(self.body)
-        self.idle_secs = [TourOffer(k, self.idle_view), ProfileCard(k, self.idle_view), WaitCard(k, self.idle_view), PatchRisers(k, self.idle_view, self), SummaryCard(k, self.idle_view)]
+        self.idle_secs = [TourOffer(k, self.idle_view), ProfileCard(k, self.idle_view), WaitCard(k, self.idle_view), PatchRisers(k, self.idle_view, self), RandomCard(k, self.idle_view, self), SummaryCard(k, self.idle_view)]
         # (la fila de rango y racha ya no se muestra en la selección: ahí no ayuda a decidir)
         self.turn = TurnCard(k, self.select_view)
         self.draft = DraftCard(k, self.select_view)   # el orden de creación es el orden en pantalla
@@ -1318,8 +1320,8 @@ class GUI:
 
     ORDERS = {   # orden de los bloques de la selección según lo que hay que hacer ahora
         "ban": ["turn", "draft", "ideas", "duo", "aram", "recs", "counter", "mypick", "lobby", "enemies", "bans"],
-        "pick": ["turn", "draft", "duo", "aram", "recs", "counter", "mypick", "ideas", "lobby", "enemies", "bans"],
-        "myturn": ["turn", "draft", "aram", "recs", "duo", "counter", "mypick", "ideas", "lobby", "enemies", "bans"],
+        "pick": ["turn", "draft", "duo", "aram", "counter", "recs", "mypick", "ideas", "lobby", "enemies", "bans"],
+        "myturn": ["turn", "draft", "aram", "counter", "recs", "duo", "mypick", "ideas", "lobby", "enemies", "bans"],
         "locked": ["turn", "draft", "mypick", "duo", "aram", "recs", "counter", "lobby", "enemies", "bans", "ideas"],
     }
 

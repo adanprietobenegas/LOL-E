@@ -23,19 +23,20 @@ def load(cache_dir, version):
     path = os.path.join(cache_dir, "runes.json")
     try:
         saved = json.load(open(path, encoding="utf-8"))
-        if saved.get("version") == version:
+        if saved.get("version") == version and saved.get("slots"):
             return {"runes": {int(k): v for k, v in saved["runes"].items()}, "trees": {int(k): v for k, v in saved["trees"].items()},
-                    "spells": {int(k): v for k, v in saved["spells"].items()}}
+                    "spells": {int(k): v for k, v in saved["spells"].items()}, "slots": {int(k): v for k, v in saved["slots"].items()}}
     except Exception:
         pass
     base = f"https://ddragon.leagueoflegends.com/cdn/{version}/data/es_ES"
-    runes, trees = {}, {}
+    runes, trees, slots = {}, {}, {}
     for tree in _get(base + "/runesReforged.json"):
         trees[tree["id"]] = tree["name"]
+        slots[tree["id"]] = [[r["id"] for r in slot["runes"]] for slot in tree["slots"]]   # fila 0: piedras angulares; 1 a 3: el resto
         for slot in tree["slots"]:
             for r in slot["runes"]:
                 runes[r["id"]] = {"n": r["name"], "i": r["icon"], "d": clean(r.get("shortDesc")), "t": tree["id"]}
     spells = {int(v["key"]): {"n": v["name"], "i": v["image"]["full"]} for v in _get(base + "/summoner.json")["data"].values()}
     os.makedirs(cache_dir, exist_ok=True)
-    json.dump({"version": version, "runes": runes, "trees": trees, "spells": spells}, open(path, "w", encoding="utf-8"))
-    return {"runes": runes, "trees": trees, "spells": spells}
+    json.dump({"version": version, "runes": runes, "trees": trees, "spells": spells, "slots": slots}, open(path, "w", encoding="utf-8"))
+    return {"runes": runes, "trees": trees, "spells": spells, "slots": slots}

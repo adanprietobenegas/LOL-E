@@ -1344,6 +1344,7 @@ class MejoresContraRivales(unittest.TestCase):
         self.assertEqual(cp.targets({"r": r}), [(4, "top", True), (1, "top", False), (2, "support", False)])
         r["lane_opp"] = 0   # sin rival de línea conocido: solo los demás
         self.assertEqual([t[0] for t in cp.targets({"r": r})], [1, 2, 4])
+        self.assertEqual([t[2] for t in cp.targets({"r": r})], ["cand", False, False])   # el que suele jugar tu línea es un posible rival de línea
 
 
 class ContrarrestosNombres(unittest.TestCase):
@@ -3596,6 +3597,46 @@ class PartidaEnVivo(unittest.TestCase):
         antiguo = nuevo.replace(" games</p>", "</p><p> </p><p>Games</p>")
         self.assertEqual(opgg_builds.parse(antiguo)["core"][0]["games"], 9831)
 
+    def test_el_aleatorizador_respeta_las_reglas_del_juego(self):
+        import random, randomizer as R, shopping
+        slots = {1: [[10, 11, 12], [13, 14, 15], [16, 17, 18], [19, 20, 21]], 2: [[30, 31, 32], [33, 34, 35], [36, 37, 38], [39, 40, 41]],
+                 3: [[50, 51], [52, 53, 54], [55, 56, 57], [58, 59, 60]]}
+        for seed in range(60):
+            p = R.roll_runes(slots, random.Random(seed))
+            main, second = p["trees"]
+            self.assertNotEqual(main, second)
+            self.assertIn(p["keystone"], slots[main][0])
+            self.assertEqual([r in slots[main][i + 1] for i, r in enumerate(p["primary"])], [True] * 3)
+            filas = [next(i for i in (1, 2, 3) if r in slots[second][i]) for r in p["secondary"]]
+            self.assertEqual(len(set(filas)), 2)                              # dos filas distintas del árbol secundario
+            self.assertEqual([s in row for s, row in zip(p["shards"], R.SHARD_ROWS)], [True] * 3)
+            sp = R.roll_spells(random.Random(seed), "JUNGLE")
+            self.assertIn(R.SMITE, sp)
+            sp = R.roll_spells(random.Random(seed), "TOP", keep_flash=False)
+            self.assertEqual(len(set(sp)), 2)
+            self.assertNotIn(R.SMITE, sp)
+        self.assertEqual(R.roll_runes(slots, random.Random(7)), R.roll_runes(slots, random.Random(7)))      # misma semilla, mismo resultado
+        it = {i: {"t": ["SpellDamage"], "g": 3000, "into": [], "from": []} for i in range(3001, 3012)}
+        it.update({3100: {"t": ["Boots"], "g": 1100, "into": [], "from": []}, 3200: {"t": ["Consumable"], "g": 3000, "into": [], "from": []},
+                   3300: {"t": ["SpellDamage"], "g": 3000, "into": [1], "from": []}, 7100: {"t": ["SpellDamage"], "g": 3000, "into": [], "from": []},
+                   3400: {"t": ["Damage"], "g": 3000, "into": [], "from": []}})
+        legal = R.legal_items(it, "AP")
+        self.assertEqual(legal, list(range(3001, 3012)))                      # ni consumibles, ni intermedios, ni mejoras de Ornn, ni otro tipo
+        b = R.roll_items(it, random.Random(3), "AP")
+        self.assertEqual(len(b["items"]), 5)
+        self.assertEqual(len(set(b["items"])), 5)
+        self.assertEqual(b["boots"], 3100)
+        grupo = shopping.EXCLUSIVE[0]
+        raro = {i: {"t": ["Damage"], "g": 3000, "into": [], "from": []} for i in grupo}
+        raro.update({9: {"t": ["Damage"], "g": 3000, "into": [], "from": []}})
+        for seed in range(30):
+            self.assertLessEqual(len(set(R.roll_items(raro, random.Random(seed), "AD")["items"]) & set(grupo)), 1)   # nunca dos del mismo grupo excluyente
+        champs = {1: {"name": "A", "tags": ["Mage"], "info": {"magic": 9, "attack": 2}}, 2: {"name": "B", "tags": ["Tank"], "info": {"magic": 3, "attack": 4}}}
+        self.assertEqual((R.champion_kind(champs[1]), R.champion_kind(champs[2])), ("AP", "Tanque"))
+        self.assertEqual(R.roll_champion(champs, random.Random(1), owned={2}), 2)
+        self.assertEqual(R.roll_champion(champs, random.Random(1), tag="Mage"), 1)
+        self.assertIsNone(R.roll_champion(champs, random.Random(1), owned={2}, tag="Mage"))
+
     def test_builds_que_suben_en_opgg(self):
         import opgg_builds as o, time
         viejo = {"ts": time.time() - 2 * 86400, "data": {"core": [{"items": [1, 2, 3], "pr": 20.0}, {"items": [4, 5, 6], "pr": 2.0}]}}
@@ -3606,6 +3647,19 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertIsNone(o.rising({"core": []}, [1]))
         reciente = {"ts": time.time() - 3600, "data": {"core": []}}
         self.assertNotIn("prev", o.with_trend({"core": []}, reciente))    # una foto de hace una hora no sirve para comparar
+
+    def test_en_arena_no_se_inventan_jugadores(self):
+        import players
+        roster = [{"team": "ally" if i < 11 else "enemy", "cid": i + 1, "role": "", "me": i == 0} for i in range(22)]
+        snap = {"me_team": "ORDER", "players": [{"team": "ORDER", "cid": i + 100, "pos": "NONE"} for i in range(18)]}
+        self.assertIsNone(players.complete_roster(roster, snap))      # visto el 02/12: de 22 a 27 «jugadores» en una Arena
+
+    def test_en_arena_tu_equipo_no_son_los_dieciseis(self):
+        import lol_advisor as l
+        s = {"queueId": 1740, "localPlayerCellId": 3, "myTeam": [{"cellId": i, "championId": 0} for i in range(18)], "theirTeam": []}
+        self.assertEqual([p["cellId"] for p in l.sanitize_session(s)["myTeam"]], [3, 4, 5])     # equipos de tres
+        s5 = {"queueId": 420, "localPlayerCellId": 3, "myTeam": [{"cellId": i} for i in range(5)]}
+        self.assertEqual(len(l.sanitize_session(s5)["myTeam"]), 5)       # una cola normal no se toca
 
     def test_peores_y_mejores_enfrentamientos(self):
         import matchups
