@@ -10,6 +10,14 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.7", "fecha": "3 de diciembre de 2026", "titulo": "Tu forma reciente y avisos en partida", "items": [
+        ("nuevo", 'Inicio: «Tu forma reciente». Compara tus últimas 10 partidas de la Grieta con las 20 anteriores (visión, muertes, súbditos y daño por minuto), con una frase de lo que más ha cambiado y un objetivo para la siguiente partida.'),
+        ("nuevo", 'En partida, avisos a tiempo: visión baja (minutos 8 a 30) y súbditos por detrás de tu rival antes del minuto 10. El tablero de los diez muestra ahora la visión de cada jugador.'),
+        ("nuevo", 'El resumen de fin de partida añade a «A mejorar» cuándo tu visión fue menos de la mitad de tu media.'),
+        ("mejora", 'La franja de enfrentamientos dice con claridad qué mide («contra quién ganas más o menos con tu campeón», con tu porcentaje contra tu rival actual) y queda plegada durante la partida.'),
+        ("arreglo", 'Al empezar la partida la ventana vuelve arriba en vez de quedarse a media altura donde estabas en la selección.'),
+        ("arreglo", 'Las runas se reintentan una vez si el cliente da un error momentáneo (5xx) al enviarlas.'),
+    ]},
     {"v": "1.36.6", "fecha": "3 de diciembre de 2026", "titulo": "Sin tarjetas vacías", "items": [
         ("arreglo", 'En la selección, «Mejores contra tu rival de línea» ya no aparece vacía cuando ninguno de los rivales visibles puede ser el de tu línea.'),
     ]},

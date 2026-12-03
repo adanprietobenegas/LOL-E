@@ -7,6 +7,13 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.7   (3 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · form.py + ui_sections.FormCard («Tu forma reciente», con `history_cached`); live.cs_goal_note y live.vision_note (línea del temporizador de LiveView); `ward` en live.summarize y en PlayerCell;
+    ui_analysis.low_vision_note; ui_opp.strip plegada en partida; gui.scroll_top_soon; runesend con reintento ante 5xx; diagnóstico en ui_build.auto_items.
+    comprobar_todo en verde; visto solo en capturas, no en una partida real.
+
 VERSIÓN 1.36.6   (3 de diciembre de 2026)
 ---------------------------------------------------------------------
 

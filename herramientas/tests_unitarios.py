@@ -2108,6 +2108,15 @@ class ResumenDeFinDePartida(unittest.TestCase):
         self.assertEqual([c[0] for c in summary_columns(self.ADV, None, None)], ["A MEJORAR", "LO MEJOR"])   # sin objetivo entra lo mejor
         self.assertEqual(summary_columns([], None, None), [])
 
+    def test_la_vision_muy_baja_se_dice_en_a_mejorar(self):
+        from ui_analysis import low_vision_note, summary_columns
+        self.assertEqual(low_vision_note({"vpm": (0.4, 1.4)}), "Además, tu visión fue de 0,4 por minuto, menos de la mitad de tu media (1,4).")
+        self.assertEqual(low_vision_note({"vpm": (0.9, 1.4)}), "")            # baja, pero no la mitad
+        self.assertEqual(low_vision_note({"vpm": None}), "")
+        self.assertEqual(low_vision_note(None), "")
+        cols = summary_columns(self.ADV, None, None, extra="Además, tu visión fue de 0,4.")
+        self.assertTrue(cols[0][2].endswith("Además, tu visión fue de 0,4."))
+
     def test_solo_en_la_partida_mas_reciente(self):
         from ui_analysis import AnalysisView
         gv = type("G", (), {"games": [{"id": "5"}, {"id": "4"}], "gid": "5"})()
@@ -3679,6 +3688,48 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertEqual(shopping.build_kind(it, [4, 6]), "Tanque")
         self.assertEqual(shopping.build_kind(it, [1, 3]), "Mixta")
         self.assertIsNone(shopping.build_kind(it, [5, 99]))
+
+    def test_tu_forma_reciente(self):
+        import form
+        mk = lambda v, de, cs, dm, w=False, d=1800, q=420: {"q": q, "d": d, "k": 3, "de": de, "v": v, "cs": cs, "dm": dm, "w": w}
+        ultimas = [mk(15, 7, 150, 30000) for _ in range(10)]      # 0,5 de visión por minuto, 7 muertes, 1.000 de daño por minuto
+        antes = [mk(40, 4, 170, 24000, True) for _ in range(12)]  # 1,3, 4 muertes, 800
+        t = form.trends(ultimas + antes)
+        filas = {r["key"]: r for r in t["rows"]}
+        self.assertEqual((filas["v"]["tone"], filas["de"]["tone"], filas["dm"]["tone"]), ("bad", "bad", "good"))   # menos visión y más muertes, peor; más daño, mejor
+        self.assertEqual(filas["cs"]["tone"], "dim")                                                              # un 12 %: ruido
+        self.assertEqual((filas["v"]["now_txt"], filas["v"]["prev_txt"], filas["dm"]["now_txt"]), ("0,5", "1,3", "1.000"))
+        self.assertEqual(t["wins"], (0, 10))
+        self.assertEqual(form.headline(t), "Lo que más ha empeorado: muertes por partida, de 4,0 a 7,0 (+75 %).")   # entre lo malo, lo que más cambió
+        self.assertEqual(form.next_goal(t), "Para la siguiente partida: no pases de 4,0 muertes (tu media anterior).")
+        self.assertEqual(form.next_goal(form.trends(igual_ := [mk(40, 4, 170, 24000) for _ in range(10)] + antes)), "")
+        self.assertEqual(form.next_goal(None), "")
+        self.assertIsNone(form.trends(ultimas))                                  # sin partidas anteriores con las que comparar
+        self.assertIsNone(form.trends(ultimas[:4] + antes))                      # muy pocas recientes
+        corta = [mk(15, 7, 150, 30000, d=600)] * 10                              # menos de 15 minutos: no cuentan
+        self.assertIsNone(form.trends(corta + antes))
+        aram = [mk(15, 7, 150, 30000, q=450)] * 10                               # ARAM: no es la Grieta
+        self.assertIsNone(form.trends(aram + antes))
+        igual = [mk(40, 4, 170, 24000) for _ in range(10)]
+        self.assertEqual(form.headline(form.trends(igual + antes)), "Sin cambios claros respecto a tus partidas anteriores.")
+        self.assertEqual(form.headline(None), "")
+
+    def test_aviso_de_vision_baja(self):
+        self.assertIn("Visión baja (0,2 por minuto)", self.live.vision_note({"ward": 2.0}, 10.0, "TOP"))
+        self.assertEqual(self.live.vision_note({"ward": 6.0}, 10.0, "TOP"), "")            # 0,6 por minuto: bien
+        self.assertIn("0,5 por minuto", self.live.vision_note({"ward": 5.0}, 10.0, "UTILITY"))   # de apoyo se exige más
+        self.assertEqual(self.live.vision_note({"ward": 0.0}, 5.0, "TOP"), "")               # demasiado pronto
+        self.assertEqual(self.live.vision_note({"ward": 0.0}, 31.0, "TOP"), "")              # ya tarde
+        self.assertEqual(self.live.vision_note(None, 10.0, "TOP"), "")
+
+    def test_aviso_del_objetivo_de_subditos(self):
+        yo, rival = {"cs": 40}, {"cs": 60}
+        self.assertIn("20 súbditos por detrás", self.live.cs_goal_note(yo, rival, 7.5, "TOP"))
+        self.assertEqual(self.live.cs_goal_note(yo, rival, 3.0, "TOP"), "")             # demasiado pronto
+        self.assertEqual(self.live.cs_goal_note(yo, rival, 11.0, "TOP"), "")            # ya pasó el minuto 10
+        self.assertEqual(self.live.cs_goal_note(yo, rival, 7.5, "SUPPORT"), "")         # de apoyo no se farmea
+        self.assertEqual(self.live.cs_goal_note({"cs": 55}, rival, 7.5, "TOP"), "")     # 5 de diferencia: ruido
+        self.assertEqual(self.live.cs_goal_note(None, rival, 7.5, "TOP"), "")
 
     def test_los_rivales_que_van_fed(self):
         mk = lambda t, k, d, a, v=0: {"team": t, "k": k, "d": d, "a": a, "value": v}

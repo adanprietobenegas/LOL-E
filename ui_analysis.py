@@ -77,7 +77,17 @@ def summary_rows(a, adv, goal_result, goal_text):
     return rows
 
 
-def summary_columns(adv, goal_result, goal_text):
+def low_vision_note(cmp):
+    """Una frase si la visión por minuto de esta partida es la mitad (o menos) de tu media: no es lo que más pesó, pero se repite y es fácil de arreglar.
+    '' si no hay datos o no es tan baja. `cmp`: el resultado de `analysis.vs_average`."""
+    vp = (cmp or {}).get("vpm")
+    if not vp or not vp[0] or not vp[1] or vp[0] > 0.5 * vp[1]:
+        return ""
+    f = lambda x: f"{x:.1f}".replace(".", ",")
+    return f"Además, tu visión fue de {f(vp[0])} por minuto, menos de la mitad de tu media ({f(vp[1])})."
+
+
+def summary_columns(adv, goal_result, goal_text, extra=""):
     """Las columnas que acompañan al resultado en la ventana ancha: [(rótulo, titular, detalle, color)]. El objetivo (cumplido o no, o el de la
     siguiente) y UNA cosa a mejorar; si falta alguna de las dos, entra «Lo mejor»."""
     def sentence(t):
@@ -90,7 +100,7 @@ def summary_columns(adv, goal_result, goal_text):
         cols.append(("PARA LA SIGUIENTE", "Tu objetivo", sentence(goal_text), "acc"))
     bad = next((x for x in adv or [] if x.get("tone") == "bad"), None)
     if bad:
-        cols.append(("A MEJORAR", bad["title"], bad.get("detail", ""), "warn"))
+        cols.append(("A MEJORAR", bad["title"], (bad.get("detail", "") + (" " + extra if extra else "")).strip(), "warn"))
     good = [x for x in adv or [] if x.get("tone") == "good"]
     if good and len(cols) < 2:
         cols.append(("LO MEJOR", good[0]["title"], good[0].get("detail", ""), "good"))
@@ -286,7 +296,11 @@ class AnalysisView:
     def summary_wide(self, host, a, opp, adv):
         ui, gv = self.ui, self.gv
         m = analysis.me(a)
-        cols = summary_columns(adv, *self.goal_now(a))
+        try:
+            extra = low_vision_note(self.average()[1])
+        except Exception:
+            extra = ""
+        cols = summary_columns(adv, *self.goal_now(a), extra=extra)
         grid = ui.frame(host)
         grid.pack(fill="x")
         ui.reg("analisis.resumen", grid)

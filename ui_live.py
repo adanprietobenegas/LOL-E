@@ -341,7 +341,7 @@ class PlayerCell:
 
     def update(self, p, color, me, rival):
         ui = self.ui
-        sig = (p["cid"], p["level"], p["k"], p["d"], p["a"], p["cs"], p["dead"], int(p["respawn"]), tuple(p["items"]), p["value"], color, me, rival)
+        sig = (p["cid"], p["level"], p["k"], p["d"], p["a"], p["cs"], int(p.get("ward") or 0), p["dead"], int(p["respawn"]), tuple(p["items"]), p["value"], color, me, rival)
         if sig == self.sig:
             return
         self.sig = sig
@@ -357,7 +357,7 @@ class PlayerCell:
         tag = "  (tú)" if me else "  · tu rival" if rival else ""
         self.name.configure(text=name + tag, fg=ui.hexm(PAL["dim"] if p["dead"] else PAL["fg"]))
         resp = f"   ↻ {int(p['respawn'])} s" if p["dead"] else ""
-        self.stats.configure(text=f"Nv {p['level']} · {p['k']}/{p['d']}/{p['a']} · {p['cs']} cs{resp}",
+        self.stats.configure(text=f"Nv {p['level']} · {p['k']}/{p['d']}/{p['a']} · {p['cs']} cs · {int(p.get('ward') or 0)} visión{resp}",
                              fg=ui.hexm(PAL["warn"] if p["dead"] else PAL["dim"]))
         if tuple(p["items"]) != self.items:
             for w in self.items_host.winfo_children():
@@ -506,7 +506,10 @@ class LiveView:
             counter = (re.sub(r" \(\d+ %\)", "", counter[0]), counter[1])
         self.counter.set(counter)
         pareja = live.duel(snap, opp_cid)
-        self._text(self.timer, "timer_on", live.timers(snap) or "", 6)
+        goal = live.cs_goal_note(*(live.duel(snap, opp_cid) or (None, None)), snap["t"] / 60, (plan or {}).get("role") or "")
+        me_ = next((p for p in snap.get("players", []) if p.get("me")), None)
+        sight = live.vision_note(me_, snap["t"] / 60, (plan or {}).get("role") or "")
+        self._text(self.timer, "timer_on", " ".join(x for x in (goal, sight, live.timers(snap)) if x), 6)
         self.duel.set(pareja, opp_cid)
         champ = ui.champs.get((plan or {}).get("cid"))
         items = live.itemization(other, ui.items or {})

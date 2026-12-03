@@ -11,6 +11,7 @@ from collections import Counter
 import customtkinter as ctk
 from PIL import Image
 
+import form
 import history
 import lpseries
 import players
@@ -379,6 +380,22 @@ def history_fecha(ms):
     return history_fecha_full(ms, False)[:5]
 
 
+_HIST = {"sig": None, "games": []}
+
+
+def history_cached():
+    """El historial completo (`history.load_all`), releído solo si cambió el archivo: las tarjetas de Inicio lo piden en cada repintado."""
+    hp, gp = history.hpath(core.CACHE), history.gpath(core.CACHE)
+    try:
+        sig = tuple((os.path.getmtime(p), os.path.getsize(p)) if os.path.exists(p) else None for p in (hp, gp))
+    except OSError:
+        sig = None
+    if sig is None or sig != _HIST["sig"]:
+        _HIST["games"] = history.load_all(hp, gp)
+        _HIST["sig"] = sig
+    return _HIST["games"]
+
+
 class PatchRisers(Section):
     """Inicio: los campeones que más suben en victorias este parche (en tu línea de siempre), con un enlace a todas las estadísticas del parche.
     Solo lee lo guardado en disco; si falta, lo pide en segundo plano (como al abrir Parche › Estadísticas) y aparece en el siguiente repintado."""
@@ -391,7 +408,7 @@ class PatchRisers(Section):
     def lane(self):
         """Tu línea de las últimas partidas guardadas (la que más repites), o None."""
         try:
-            games = [g for g in history.load_all(history.hpath(core.CACHE), history.gpath(core.CACHE)) if not g.get("rm") and g.get("r")][:30]
+            games = [g for g in history_cached() if not g.get("rm") and g.get("r")][:30]
             top = Counter(g["r"] for g in games).most_common(1)
             return {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support"}.get(top[0][0]) if top else None
         except Exception:
@@ -461,6 +478,46 @@ class PatchRisers(Section):
             self.gui.patch_view.set_tab("Estadísticas")
         except Exception:
             core.log_exc("Abrir las estadísticas del parche")
+
+
+class FormCard(Section):
+    """Inicio: «Tu forma reciente». Qué ha cambiado en tus últimas partidas de la Grieta frente a las anteriores (visión, muertes, súbditos, daño),
+    con una frase arriba que dice lo más importante. Todo sale de tu historial guardado (ver `form.py`); sin muestra suficiente no aparece."""
+
+    def trends(self):
+        try:
+            return form.trends(history_cached())
+        except Exception:
+            core.log_exc("Tu forma reciente")
+            return None
+
+    def key(self, ctx):
+        t = self.trends()
+        return tuple((r["key"], round(r["now"], 2), r["tone"]) for r in t["rows"]) + (t["wins"],) if t else None
+
+    def build(self, ctx):
+        ui = self.ui
+        t = self.trends()
+        if not t:
+            return
+        c = ui.card(self.box, f"Tu forma reciente · últimas {t['n']} partidas de la Grieta")
+        tone = "bad" if any(r["tone"] == "bad" for r in t["rows"]) else "good" if any(r["tone"] == "good" for r in t["rows"]) else "dim"
+        ui.lbl(c, form.headline(t), 12, tone, True, anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(0, 8))
+        grid = ui.frame(c)
+        grid.pack(anchor="w")
+        for i, r in enumerate(t["rows"]):
+            ui.lbl(grid, r["label"], 11, "fg", anchor="w").grid(row=i, column=0, sticky="w", padx=(0, 16), pady=2)
+            ui.lbl(grid, r["now_txt"], 12, r["tone"] if r["tone"] != "dim" else "fg", True, anchor="e").grid(row=i, column=1, sticky="e", padx=(0, 10), pady=2)
+            arrow = "" if r["tone"] == "dim" else ("▲" if r["change"] > 0 else "▼")
+            ui.lbl(grid, f"{arrow} {abs(r['change']) * 100:.0f} %".strip() if arrow else "≈", 11, r["tone"], True, anchor="w").grid(row=i, column=2, sticky="w", padx=(0, 10), pady=2)
+            ui.lbl(grid, f"antes {r['prev_txt']}", 10, "dim", anchor="w").grid(row=i, column=3, sticky="w", pady=2)
+        goal = form.next_goal(t)
+        if goal:
+            ui.lbl(c, goal, 11, ui.acc, True, anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(8, 0))
+        w, n = t["wins"]
+        pw, pn = t["prev_wins"]
+        ui.lbl(c, f"Victorias: {w} de {n} (antes {pw} de {pn}). Se compara tu media de las últimas {n} partidas con la de las {pn} anteriores, solo de la Grieta y de más de 15 minutos.",
+               9, "dim", anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(8, 0))
 
 
 class SelectRisers(PatchRisers):

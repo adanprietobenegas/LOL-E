@@ -81,7 +81,7 @@ def summarize(d, champs, items_db=None):
         players.append({"cid": champ_id(p, champs), "name": p.get("championName") or "", "team": p.get("team") or "",
                         "me": idx in me_idx, "names": _names(p), "full": {x for x in (p.get("riotId"), p.get("summonerName")) if x}, "level": int(p.get("level") or 0),
                         "k": int(sc.get("kills") or 0), "d": int(sc.get("deaths") or 0), "a": int(sc.get("assists") or 0),
-                        "cs": int(sc.get("creepScore") or 0), "dead": bool(p.get("isDead")), "respawn": float(p.get("respawnTimer") or 0),
+                        "cs": int(sc.get("creepScore") or 0), "ward": float(sc.get("wardScore") or 0), "dead": bool(p.get("isDead")), "respawn": float(p.get("respawnTimer") or 0),
                         "items": [i["itemID"] for i in sorted(items, key=lambda i: i.get("slot", 0))],
                         "value": item_value(items, items_db), "pos": p.get("position") or ""})
     teams = {"ORDER": dict(EMPTY_TEAM), "CHAOS": dict(EMPTY_TEAM)}
@@ -252,6 +252,29 @@ def duel_line(yo, rival, name=""):
            f"(tú {money(yo['value'])}) · {rival['k']}/{rival['d']}/{rival['a']}.")
     note = duel_note(yo, rival)
     return f"{txt} {note}" if note else txt
+
+
+def cs_goal_note(yo, rival, minutes, role):
+    """Aviso del objetivo de línea («llega al minuto 10 a menos de 10 súbditos de tu rival») mientras aún se puede arreglar: entre el minuto 4,5 y el 10,
+    con 12 súbditos o más de desventaja. Solo en las líneas y la jungla; de apoyo no se farmea. '' si no toca."""
+    if role not in ("TOP", "MIDDLE", "BOTTOM", "JUNGLE") or not yo or not rival or not (4.5 <= minutes < 10.2):
+        return ""
+    gap = (rival.get("cs") or 0) - (yo.get("cs") or 0)
+    if gap < 12:
+        return ""
+    return f"Vas {gap} súbditos por detrás de tu rival: tu objetivo es llegar al minuto 10 a menos de 10."
+
+
+def vision_note(yo, minutes, role):
+    """Un recordatorio si tu visión por minuto (la puntuación de visión de la API en vivo) va muy baja: de apoyo, por debajo de 0,8; en el resto de líneas,
+    por debajo de 0,3. Entre el minuto 8 y el 30; antes no hay muestra y después ya da igual. '' si no toca o no hay dato."""
+    if not yo or yo.get("ward") is None or not (8 <= minutes < 30):
+        return ""
+    vpm = yo["ward"] / minutes
+    limit = 0.8 if role in ("SUPPORT", "UTILITY") else 0.3
+    if vpm >= limit:
+        return ""
+    return f"Visión baja ({vpm:.1f} por minuto): coloca un centinela donde vayas a pelear o a por un objetivo.".replace(".", ",", 1)
 
 
 def duel_note(yo, rival):

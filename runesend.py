@@ -6,6 +6,7 @@ El cliente expone `/lol-perks/v1/pages` (comprobado en el propio cliente: leer, 
 - Nunca borra páginas, ni suyas ni del jugador.
 """
 import threading
+import time
 import urllib.error
 
 import itemset
@@ -76,7 +77,13 @@ def send(conf, champ_name, rn, rd):
         if not found:
             return False, "El cliente de League no está abierto."
         with _lock:
-            return apply(core.LCU(*found), body)
+            try:
+                return apply(core.LCU(*found), body)
+            except urllib.error.HTTPError as e:   # el cliente contesta a veces 500 un instante (visto el 03/12 al bloquear campeón): un reintento antes de dar el fallo
+                if e.code < 500:
+                    raise
+                time.sleep(1.2)
+                return apply(core.LCU(*found), body)
     except urllib.error.HTTPError as e:
         return False, f"El cliente rechazó las runas (error {e.code}): ponlas a mano."
     except Exception as e:

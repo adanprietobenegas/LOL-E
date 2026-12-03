@@ -26,7 +26,7 @@ from ui_patch import PatchView
 from ui_draft import DraftCard
 from ui_mayhem import AramBuild
 from ui_random import RandomCard
-from ui_sections import (SelectRisers, PatchRisers, JumpBar, jump_buttons, CounterPicks, TourOffer,SummaryCard, AchievementsCard, BanIdeas, BansRow, Enemies, Lobby, ModesCard, PoolCard, ProfileCard, ProfileStrip, Recs, TurnCard, DuoCard, MyPick,
+from ui_sections import (FormCard, SelectRisers, PatchRisers, JumpBar, jump_buttons, CounterPicks, TourOffer,SummaryCard, AchievementsCard, BanIdeas, BansRow, Enemies, Lobby, ModesCard, PoolCard, ProfileCard, ProfileStrip, Recs, TurnCard, DuoCard, MyPick,
                          WaitCard)
 
 DOCK_W = 360
@@ -558,10 +558,21 @@ class GUI:
                     self.apply_page()
                 elif self.view == "game":
                     self.game_view.refresh(self.make_ctx(), True)
+                self.scroll_top_soon()   # el desplazamiento de la selección (bajaste a los enfrentamientos) no se arrastra a la partida
         elif flow in ("PreEndOfGame", "EndOfGame", "WaitingForStats", "Lobby", "None", None) and plan["state"] == "game":
             plan["state"] = "done"
             if self.view == "game":
                 self.game_view.refresh(self.make_ctx(), True)
+
+    def scroll_top_soon(self):
+        """Sube el cuerpo de la ventana al principio, dos veces (al repintar y cuando ya está todo colocado): al empezar la partida se ve su arriba."""
+        def go():
+            try:
+                self.body._parent_canvas.yview_moveto(0)
+            except Exception:
+                pass
+        for ms in (250, 1500):
+            self.root.after(ms, go)
 
     def add_missing_players(self, full):
         """El juego en vivo completa a quien el cliente no entregó: se actualizan el plan y el tablero sin perder los perfiles leídos ni cambiar de pantalla."""
@@ -1197,7 +1208,7 @@ class GUI:
     def build_views(self):
         k = self.kit
         self.idle_view, self.select_view = k.frame(self.body), k.frame(self.body)
-        self.idle_secs = [TourOffer(k, self.idle_view), ProfileCard(k, self.idle_view), WaitCard(k, self.idle_view), PatchRisers(k, self.idle_view, self), RandomCard(k, self.idle_view, self), SummaryCard(k, self.idle_view)]
+        self.idle_secs = [TourOffer(k, self.idle_view), ProfileCard(k, self.idle_view), WaitCard(k, self.idle_view), FormCard(k, self.idle_view), PatchRisers(k, self.idle_view, self), RandomCard(k, self.idle_view, self), SummaryCard(k, self.idle_view)]
         # (la fila de rango y racha ya no se muestra en la selección: ahí no ayuda a decidir)
         self.turn = TurnCard(k, self.select_view)
         self.draft = DraftCard(k, self.select_view)   # el orden de creación es el orden en pantalla

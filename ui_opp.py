@@ -108,13 +108,19 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
     return box
 
 
-def strip(ui, parent, cid, lane, width=520, on_pick=None):
+def strip(ui, parent, cid, lane, width=520, on_pick=None, enemy=0, folded=False):
     """Los rivales contra los que peor y mejor le va a `cid` en `lane` (Lolalytics, mismas filas que el selector de rival), con su % de victorias.
-    Se pinta cuando llegan los datos. `on_pick(cid_rival)`: si se da, pulsar un rival lo elige como rival de línea."""
+    Se pinta cuando llegan los datos. `on_pick(cid_rival)`: si se da, pulsar un rival lo elige como rival de línea.
+    `enemy`: tu rival de línea, si se sabe: su línea con tu porcentaje contra él va arriba. `folded`: las dos listas empiezan plegadas (en partida
+    lo que importa es tu rival de ahora, no con quién te iría mejor); un enlace las despliega."""
     box = ui.frame(parent)
     if not lane:
         return box
-    state = {"n": 0}
+    state = {"n": 0, "open": not folded}
+
+    def toggle():
+        state["open"] = not state["open"]
+        paint()
 
     def paint():
         if not box.winfo_exists():
@@ -129,8 +135,17 @@ def strip(ui, parent, cid, lane, width=520, on_pick=None):
             return
         ui.clear(box)
         worst, best = matchups.extremes(ui.champs, rows, 5, 100)
-        for title, group, tone in (("PEORES ENFRENTAMIENTOS", worst, "bad"), ("MEJORES ENFRENTAMIENTOS", best, "good")):
-            if not group:
+        mine = core.name(cid, ui.champs)
+        w = wr_vs(ui, rows, enemy) if enemy else None
+        if w:   # tu rival de línea ahora mismo, con tu porcentaje contra él
+            ui.lbl(box, f"Con {mine} contra {core.name(enemy, ui.champs)}: {w[0]:.1f} % de victorias".replace(".", ",") + f" ({w[1]:,} partidas)".replace(",", "."),
+                   11, "good" if w[0] >= 50 else "bad", True, anchor="w").pack(anchor="w", pady=(6, 0))
+        if folded and (worst or best):
+            link = ui.lbl(box, ("▾ " if state["open"] else "▸ ") + f"Con quién ganas más y menos con {mine}", 10, "info", True, anchor="w")
+            link.pack(anchor="w", pady=(6, 0))
+            ui.clickable(link, toggle)
+        for title, group, tone in ((f"CONTRA QUIÉN GANAS MENOS CON {mine.upper()}", worst, "bad"), (f"CONTRA QUIÉN GANAS MÁS CON {mine.upper()}", best, "good")):
+            if not group or not state["open"]:
                 continue
             ui.lbl(box, title, 9, "dim", True, anchor="w").pack(anchor="w", pady=(6, 2))
             line = ui.frame(box)
@@ -145,8 +160,9 @@ def strip(ui, parent, cid, lane, width=520, on_pick=None):
                              f"({x['games']:,} partidas, Lolalytics)".replace(",", "."))
                 if on_pick:
                     ui.clickable(cell, (lambda e=x["cid"]: on_pick(e)))
-        if worst or best:
-            ui.lbl(box, "Tasa de victorias de este campeón contra cada rival en su línea; solo rivales con muestra suficiente.", 9, "dim",
+        if (worst or best) and state["open"]:
+            ui.lbl(box, f"Tu tasa de victorias con {mine} contra cada rival en su línea, de todos los jugadores (Lolalytics). Rojo: te va peor; verde: te va mejor. "
+                        "Solo cuentan rivales con muestra suficiente.", 9, "dim",
                    anchor="w", justify="left", wraplength=max(240, width - 40)).pack(anchor="w", pady=(4, 0))
     paint()
     return box

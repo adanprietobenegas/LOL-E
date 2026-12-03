@@ -98,7 +98,7 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
             if intro:
                 intro(content)
             if lane:   # los peores y mejores enfrentamientos de este campeón en su línea
-                ui_opp.strip(ui, content, cid, lane, width).pack(fill="x", pady=(0, 6))
+                ui_opp.strip(ui, content, cid, lane, width, enemy=enemy or 0, folded=in_game).pack(fill="x", pady=(0, 6))
             if rich and cols > 1:
                 # cabe en el ancho: se ven todas las vistas a la vez, en columnas
                 grid = ui.frame(content)
@@ -454,6 +454,7 @@ def auto_items(ui, widget, champs, d, cid, enemy, lane, blocks):
     else:
         _VS.pop(uid, None)
     _SENT[uid], res = content, {}
+    core.diag(f"Objetos {uid}: rival {enemy or 0} ({'con' if ' vs ' in title else 'sin'} datos contra él)")   # para ver por qué cambia entre «contra X» y el genérico
     itemset.send_async(ui.conf, uid, title, cid, blocks, res, champs[cid].get("icon"))
 
     def check():
