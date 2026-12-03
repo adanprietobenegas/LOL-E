@@ -234,6 +234,35 @@ def timers(snap):
     return " ".join(out) or None
 
 
+OBJECTIVE_WARN = 30   # segundos de antelación del aviso sonoro de un objetivo
+
+
+def objective_due(snap, warn=OBJECTIVE_WARN):
+    """Los objetivos que aparecen o reaparecen en `warn` segundos o menos, con la misma cuenta que `timers`: [(clave, texto)]. La clave incluye la hora a la que sale
+    (el Barón que reaparece a las 26:00 no es el de las 20:00), así que cada aviso suena una sola vez. Vacío fuera de la Grieta."""
+    if not snap or snap.get("mode") != "CLASSIC":
+        return []
+    t = snap.get("t", 0)
+    out = []
+    kills = snap.get("baron_kills") or []
+    due = (kills[-1] + BARON_RESPAWN) if kills else BARON_SPAWN
+    if 0 < due - t <= warn:
+        out.append((("baron", int(due)), "El Barón sale en medio minuto."))
+    dk = snap.get("drake_kills") or []
+    soul = any((tm or {}).get("dragons", 0) >= 4 for tm in (snap.get("teams") or {}).values())
+    if not soul and not any(str(k[1]).lower().startswith("elder") for k in dk):
+        due = (dk[-1][0] + DRAKE_RESPAWN) if dk else DRAKE_SPAWN
+        if 0 < due - t <= warn:
+            out.append((("drake", int(due)), "El dragón sale en medio minuto."))
+    grubs = sum((tm or {}).get("grubs", 0) for tm in (snap.get("teams") or {}).values())
+    if not grubs and 0 < GRUBS_SPAWN - t <= warn:
+        out.append((("grubs", GRUBS_SPAWN), "Las larvas del Vacío salen en medio minuto."))
+    heralds = sum((tm or {}).get("heralds", 0) for tm in (snap.get("teams") or {}).values())
+    if not heralds and 0 < HERALD_SPAWN - t <= warn:
+        out.append((("herald", HERALD_SPAWN), "El Heraldo de la Grieta sale en medio minuto."))
+    return out
+
+
 def lane_rival(snap):
     """El campeón rival que ocupa tu misma línea según la partida en vivo, o 0 si no se sabe sin adivinar."""
     players = (snap or {}).get("players") or []

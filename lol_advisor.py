@@ -18,7 +18,7 @@ import synergy
 import trends
 from sounds import SOUNDS, PHASES, NONE, FILE, phase_cfg, play_file, synth_wav, play_alert, play_phase, beep  # noqa: F401  (los usa la ventana)
 
-APP_NAME, APP_VERSION = "LOL-E", "1.36.7"
+APP_NAME, APP_VERSION = "LOL-E", "1.36.8"
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 # instalado: los datos de cada usuario van a su perfil; en desarrollo, junto al script
@@ -75,6 +75,7 @@ DEFAULT_CONF = {
     "tab": "asesor",
     "start_tab": "ultima",   # ultima | asesor | enfrentamiento | repertorio | historial | datos
     "animations": True,
+    "objective_alert": True,   # suena un aviso a 30 s de que salga el Barón, el dragón, el Heraldo o las larvas (con los avisos sonoros activados)
     "buy_alert": True,       # suena un aviso suave al poder pagar el siguiente objeto de tu build (con los avisos sonoros activados)
     "live_enabled": True,    # durante la partida: marcador, objetos y estado de los 10 jugadores (API local del juego)
     "filters": {"orden": "Afinidad", "clase": "Todas", "mi_rol": True, "mios": False, "meta": False},

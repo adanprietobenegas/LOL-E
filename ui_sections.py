@@ -2509,6 +2509,76 @@ class Enemies(Section):
                           bool(pl), None, "#ff5a5f", r["mode"]["id"])
 
 
+class PlanCard(Section):
+    """«Tu plan para esta partida»: con el campeón bloqueado, tres líneas para leer antes de cargar: el objetivo de la línea, tu objetivo personal de «Tu forma
+    reciente» y cómo te va contra tu rival. Todo sale de tus datos; lo que no se sabe no se dice."""
+    LANES = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support"}
+
+    def __init__(self, ui, parent):
+        super().__init__(ui, parent)
+        self.polls = 0
+
+    def lines(self, r):
+        """[(rótulo, texto, color)] de lo que se sabe ahora, y si el % contra el rival aún se está cargando."""
+        ui, out, loading = self.ui, [], False
+        cid, role = r.get("mine"), r.get("role") or ""
+        lane = self.LANES.get(role)
+        try:
+            import patrones
+            goal = patrones.goal(patrones.current_for(core.CACHE, role, cid), role, name(cid, ui.champs))
+            if goal:
+                out.append(("OBJETIVO DE LÍNEA", goal.split(": ", 1)[-1][:1].upper() + goal.split(": ", 1)[-1][1:], "warn"))
+        except Exception:
+            core.log_exc("Plan de la partida: objetivo")
+        try:
+            t = form.trends(history_cached())
+            personal = form.next_goal(t)
+            if personal:
+                out.append(("PARA TI", personal.split(": ", 1)[-1][:1].upper() + personal.split(": ", 1)[-1][1:], ui.acc))
+        except Exception:
+            core.log_exc("Plan de la partida: forma")
+        opp = r.get("lane_opp")
+        if opp and opp in ui.champs and lane:
+            try:
+                import ui_opp
+                rows = ui_opp._rows(ui, cid, lane)
+                loading = rows == "cargando"
+                w = ui_opp.wr_vs(ui, rows, opp)
+                if w:
+                    rival = name(opp, ui.champs)
+                    hint = ("cruce favorable: aprovéchalo" if w[0] >= 53 else "cruce difícil: juega seguro hasta tener tus objetos" if w[0] <= 47 else "cruce igualado")
+                    pct, n = f"{w[0]:.1f}".replace(".", ","), f"{w[1]:,}".replace(",", ".")
+                    out.append(("CONTRA " + rival.upper(), f"{pct} % de victorias con tu campeón ({n} partidas): {hint}.",
+                                "good" if w[0] >= 53 else "bad" if w[0] <= 47 else "fg"))
+            except Exception:
+                core.log_exc("Plan de la partida: rival")
+        return out, loading
+
+    def key(self, ctx):
+        r = ctx["r"]
+        if r["mode"]["kind"] != "sr" or not r.get("mine_locked"):
+            return ("no",)
+        lines, loading = self.lines(r)
+        return (r.get("mine"), r.get("lane_opp"), tuple(l[1] for l in lines), loading)
+
+    def build(self, ctx):
+        ui, r = self.ui, ctx["r"]
+        if r["mode"]["kind"] != "sr" or not r.get("mine_locked") or r.get("mine") not in ui.champs:
+            return
+        lines, loading = self.lines(r)
+        if loading and self.polls < 25:   # el % contra el rival llega de la red: se vuelve a mirar en un momento
+            self.polls += 1
+            self.box.after(800, lambda: self.box.winfo_exists() and self.refresh(ctx))
+        if not lines:
+            return
+        c = ui.card(self.box, "Tu plan para esta partida")
+        for label, text, color in lines:
+            row = ui.frame(c)
+            row.pack(fill="x", pady=(4, 0))
+            ui.lbl(row, label, 9, "dim", True, width=130, anchor="w").pack(side="left", anchor="n", pady=(2, 0))
+            ui.lbl(row, text, 11, color, True, anchor="w", justify="left", wraplength=max(240, ctx["width"] - 230)).pack(side="left", fill="x", expand=True)
+
+
 class CounterPicks(Section):
     """«Mejores contra tus rivales»: para tu rival de línea (y, abajo, para el resto de rivales ya elegidos) los campeones que más le ganan según Lolalytics,
     con las partidas de cada cruce. Va aparte de la afinidad (que mezcla tu historial, tu equipo y el parche): aquí solo cuenta el enfrentamiento.

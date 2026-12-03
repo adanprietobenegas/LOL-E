@@ -10,6 +10,11 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.8", "fecha": "3 de diciembre de 2026", "titulo": "Tu plan, avisos de objetivos y buscador de ajustes", "items": [
+        ("nuevo", 'Selección: «Tu plan para esta partida» con el campeón bloqueado: tu objetivo de línea, tu objetivo personal (de «Tu forma reciente») y cómo te va contra tu rival, con una frase clara.'),
+        ("nuevo", 'En partida, un aviso sonoro (una sola vez) cuando el Barón, el dragón, el Heraldo o las larvas están a 30 segundos de salir. Se activa en Ajustes › «Ventana y partida».'),
+        ("nuevo", 'Ajustes: un buscador arriba. Escribe una palabra y quedan solo las secciones que la mencionan, ya desplegadas.'),
+    ]},
     {"v": "1.36.7", "fecha": "3 de diciembre de 2026", "titulo": "Tu forma reciente y avisos en partida", "items": [
         ("nuevo", 'Inicio: «Tu forma reciente». Compara tus últimas 10 partidas de la Grieta con las 20 anteriores (visión, muertes, súbditos y daño por minuto), con una frase de lo que más ha cambiado y un objetivo para la siguiente partida.'),
         ("nuevo", 'En partida, avisos a tiempo: visión baja (minutos 8 a 30) y súbditos por detrás de tu rival antes del minuto 10. El tablero de los diez muestra ahora la visión de cada jugador.'),

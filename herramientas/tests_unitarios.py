@@ -2311,11 +2311,11 @@ class PickSinConfirmar(unittest.TestCase):
     def test_ordenes_de_la_seleccion_completos(self):
         import gui
         base = set(gui.GUI.ORDERS["pick"])
-        self.assertEqual(len(base), 12)
-        for k, v in gui.GUI.ORDERS.items():                                                   # cada fase coloca los mismos doce bloques, sin repetir ni perder ninguno
-            self.assertEqual((k, set(v), len(v)), (k, base, 12))
+        self.assertEqual(len(base), 13)
+        for k, v in gui.GUI.ORDERS.items():                                                   # cada fase coloca los mismos trece bloques, sin repetir ni perder ninguno
+            self.assertEqual((k, set(v), len(v)), (k, base, 13))
         self.assertEqual(gui.GUI.ORDERS["ban"][2], "ideas")                                   # en los bans, primero las ideas de baneo
-        self.assertEqual(gui.GUI.ORDERS["locked"][2], "mypick")                                # con el campeón bloqueado, su build
+        self.assertEqual(gui.GUI.ORDERS["locked"][2:4], ["plan", "mypick"])                                # con el campeón bloqueado, su build
 
     def test_estados(self):
         import lol_advisor as l
@@ -3713,6 +3713,20 @@ class PartidaEnVivo(unittest.TestCase):
         igual = [mk(40, 4, 170, 24000) for _ in range(10)]
         self.assertEqual(form.headline(form.trends(igual + antes)), "Sin cambios claros respecto a tus partidas anteriores.")
         self.assertEqual(form.headline(None), "")
+
+    def test_aviso_de_objetivos_a_treinta_segundos(self):
+        snap = lambda t, **kw: {"mode": "CLASSIC", "t": t, "teams": {"ORDER": {}, "CHAOS": {}}, **kw}
+        claves = lambda s: [k for k, _ in self.live.objective_due(s)]
+        self.assertEqual(claves(snap(280)), [("drake", 300)])                       # el dragón sale a los 5:00
+        self.assertEqual(claves(snap(260)), [])                                     # aún faltan 40 s
+        self.assertEqual(claves(snap(305)), [])                                     # ya salió
+        self.assertEqual(claves(snap(1180)), [("baron", 1200)])                        # el Barón a los 20:00 (el Heraldo ya se fue)
+        self.assertEqual(claves(snap(1180, baron_kills=[1200])), [])                # tras caer, no reaparece hasta 6 minutos después
+        self.assertEqual(claves(snap(1200 + 360 - 20, baron_kills=[1200])), [("baron", 1560)])
+        self.assertEqual(claves(snap(455)), [("grubs", 480)])
+        self.assertEqual(claves(snap(875)), [("herald", 900)])
+        self.assertEqual(claves({"mode": "ARAM", "t": 280}), [])                    # solo en la Grieta
+        self.assertEqual(claves(None), [])
 
     def test_aviso_de_vision_baja(self):
         self.assertIn("Visión baja (0,2 por minuto)", self.live.vision_note({"ward": 2.0}, 10.0, "TOP"))

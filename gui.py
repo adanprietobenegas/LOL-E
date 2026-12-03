@@ -26,7 +26,7 @@ from ui_patch import PatchView
 from ui_draft import DraftCard
 from ui_mayhem import AramBuild
 from ui_random import RandomCard
-from ui_sections import (FormCard, SelectRisers, PatchRisers, JumpBar, jump_buttons, CounterPicks, TourOffer,SummaryCard, AchievementsCard, BanIdeas, BansRow, Enemies, Lobby, ModesCard, PoolCard, ProfileCard, ProfileStrip, Recs, TurnCard, DuoCard, MyPick,
+from ui_sections import (PlanCard, FormCard, SelectRisers, PatchRisers, JumpBar, jump_buttons, CounterPicks, TourOffer,SummaryCard, AchievementsCard, BanIdeas, BansRow, Enemies, Lobby, ModesCard, PoolCard, ProfileCard, ProfileStrip, Recs, TurnCard, DuoCard, MyPick,
                          WaitCard)
 
 DOCK_W = 360
@@ -699,6 +699,7 @@ class GUI:
                     self.ctx["live_at"] = time.time()
                     self.fix_opp_live(ev[1])
                     self.buy_alert(ev[1])
+                    self.objective_alert(ev[1])
                     full = players.complete_roster(self.ctx.get("roster"), ev[1])
                     if full:
                         self.add_missing_players(full)
@@ -1225,10 +1226,11 @@ class GUI:
         self.counter_picks = CounterPicks(k, self.select_view)   # los mejores campeones contra cada rival, aparte de la afinidad
         self.jump.targets = [("Tu build", self.aram_build), ("Tu dúo", duo_card), ("Tu campeón", mypick), ("Recomendaciones", self.recs), ("Contra rivales", self.counter_picks), ("Tu equipo", self.lobby), ("Rivales", self.enemies)]
         bans = BansRow(k, self.select_view)
+        plan_card = PlanCard(k, self.select_view)   # tu plan, ya con el campeón bloqueado
         risers = SelectRisers(k, self.select_view, self)   # quién sube en victorias este parche en tu línea
         self.sec = {"turn": self.turn, "draft": self.draft, "duo": duo_card, "mypick": mypick, "ideas": ideas, "aram": self.aram_build, "recs": self.recs,
-                    "counter": self.counter_picks, "risers": risers, "lobby": self.lobby, "enemies": self.enemies, "bans": bans}
-        self.select_secs = [self.turn, self.draft, duo_card, mypick, ideas, self.aram_build, self.recs, self.counter_picks, risers, self.lobby, self.enemies, bans, self.jump]   # la barra «Ir a» se repinta la última
+                    "counter": self.counter_picks, "risers": risers, "plan": plan_card, "lobby": self.lobby, "enemies": self.enemies, "bans": bans}
+        self.select_secs = [self.turn, self.draft, duo_card, mypick, ideas, self.aram_build, self.recs, self.counter_picks, risers, plan_card, self.lobby, self.enemies, bans, self.jump]   # la barra «Ir a» se repinta la última
         self.matchup_view = MatchupView(k, self.body, self)
         self.history_view = HistoryView(k, self.body, self)
         self.pool_view = PoolView(k, self.body, self)
@@ -1331,10 +1333,10 @@ class GUI:
         self.update_footer()
 
     ORDERS = {   # orden de los bloques de la selección según lo que hay que hacer ahora
-        "ban": ["turn", "draft", "ideas", "duo", "aram", "recs", "counter", "risers", "mypick", "lobby", "enemies", "bans"],
-        "pick": ["turn", "draft", "duo", "aram", "counter", "risers", "recs", "mypick", "ideas", "lobby", "enemies", "bans"],
-        "myturn": ["turn", "draft", "aram", "counter", "risers", "recs", "duo", "mypick", "ideas", "lobby", "enemies", "bans"],
-        "locked": ["turn", "draft", "mypick", "duo", "aram", "recs", "counter", "risers", "lobby", "enemies", "bans", "ideas"],
+        "ban": ["turn", "draft", "ideas", "duo", "aram", "recs", "counter", "risers", "plan", "mypick", "lobby", "enemies", "bans"],
+        "pick": ["turn", "draft", "duo", "aram", "counter", "risers", "recs", "plan", "mypick", "ideas", "lobby", "enemies", "bans"],
+        "myturn": ["turn", "draft", "aram", "counter", "risers", "recs", "duo", "plan", "mypick", "ideas", "lobby", "enemies", "bans"],
+        "locked": ["turn", "draft", "plan", "mypick", "duo", "aram", "recs", "counter", "risers", "lobby", "enemies", "bans", "ideas"],
     }
 
     def order_select(self, ctx):
@@ -1764,6 +1766,8 @@ class GUI:
                               fg_color=PAL["card2"], hover_color=PAL["border"], text_color=PAL["fg"], anchor="w",
                               command=lambda: (self.close_dock(), self.set_page("Datos")))
         datos.pack(fill="x", padx=24, pady=(10, 0))
+        finder = ctk.CTkEntry(d, placeholder_text="Buscar un ajuste…", height=32, font=k.font(12), fg_color=PAL["well"], border_color=PAL["edge"], text_color=PAL["fg"])
+        finder.pack(fill="x", padx=24, pady=(8, 0))
         scroll = ctk.CTkScrollableFrame(d, fg_color="transparent", scrollbar_button_color=PAL["border"], scrollbar_button_hover_color=PAL["dim"])
         self.dock_scroll = scroll   # lo usan las capturas de prueba para paginar el panel
         try:
@@ -1775,38 +1779,71 @@ class GUI:
         sc = scroll   # dónde van los controles: la sección abierta en cada momento (cada `section` cambia este destino)
         opened = dict(conf.get("ajustes_abiertos") or {"Apariencia": True, "Ventana y partida": True, "Acerca de": True})   # secciones desplegadas (se recuerdan); el resto, plegadas
 
+        reg, flt = [], {"q": ""}   # las secciones, con los textos de lo que llevan (para el buscador), y lo que se está buscando
+        none_lbl = k.clbl(scroll, "Ningún ajuste coincide con la búsqueda.", 11, "dim", anchor="w")
+
+        def show(e):
+            """Coloca (o esconde) una sección según la búsqueda: con texto, solo las que lo llevan y desplegadas; sin él, todas y como las dejaste."""
+            q = flt["q"]
+            hit = (not q) or q in e["title"].lower() or any(q in t.lower() for t in e["texts"])
+            for w in (e["sep"], e["head"], e["grp"]):
+                w.pack_forget()
+            if not hit:
+                return False
+            e["sep"].pack(fill="x", padx=12, pady=(10, 0))
+            e["head"].pack(anchor="w", padx=12, pady=(6, 4), fill="x")
+            open_ = True if q else opened.get(e["title"])
+            e["head"].configure(text=("▾  " if open_ else "▸  ") + e["title"].upper())
+            if open_:
+                e["grp"].pack(fill="x")
+            return True
+
+        def refilter(_e=None):
+            flt["q"] = finder.get().strip().lower()
+            none_lbl.pack_forget()
+            shown = [show(e) for e in reg]
+            if flt["q"] and not any(shown):
+                none_lbl.pack(anchor="w", padx=16, pady=12)
+            try:
+                scroll._parent_canvas.yview_moveto(0)
+            except Exception:
+                pass
+        finder.bind("<KeyRelease>", lambda _e: finder.after(150, refilter))
+        self.dock_finder, self.dock_refilter = finder, refilter   # las capturas de prueba escriben en el buscador
+
         def section(text):
             """Una sección plegable: la lista de ajustes es larga, y así se ve el índice entero y se abre solo lo que se busca."""
             nonlocal sc
-            ctk.CTkFrame(scroll, height=1, corner_radius=0, fg_color=PAL["border"]).pack(fill="x", padx=12, pady=(10, 0))
-            grp = k.frame(scroll)
-            head = k.clbl(scroll, "", 11, k.acc, True, anchor="w")
-            head.pack(anchor="w", padx=12, pady=(6, 4), fill="x")
-
-            def paint():
-                head.configure(text=("▾  " if opened.get(text) else "▸  ") + text.upper())
-                if opened.get(text):
-                    grp.pack(fill="x", after=head)
-                else:
-                    grp.pack_forget()
+            e = {"title": text, "sep": ctk.CTkFrame(scroll, height=1, corner_radius=0, fg_color=PAL["border"]), "grp": k.frame(scroll),
+                 "head": k.clbl(scroll, "", 11, k.acc, True, anchor="w"), "texts": []}
+            reg.append(e)
 
             def toggle(_e=None):
+                if flt["q"]:   # buscando: todo va desplegado, no se cambia lo guardado
+                    return
                 opened[text] = not opened.get(text)
-                paint()
+                show(e)
                 try:
                     conf["ajustes_abiertos"] = dict(opened)
                     save_conf(conf)
                 except Exception:
                     core.log_exc("Guardar las secciones abiertas de Ajustes")
-            head.configure(cursor="hand2")
-            head.bind("<Button-1>", toggle)
-            paint()
-            sc = grp
+            e["head"].configure(cursor="hand2")
+            e["head"].bind("<Button-1>", toggle)
+            show(e)
+            sc = e["grp"]
+
+        def seen(text):
+            """Apunta el texto de lo que lleva la sección actual, para que el buscador lo encuentre."""
+            if reg:
+                reg[-1]["texts"].append(text)
 
         def note(text):
+            seen(text)
             k.clbl(sc, text, 10, "dim", wraplength=self.note_w(), justify="left", anchor="w").pack(anchor="w", padx=16, pady=(0, 4))
 
         def label(text):
+            seen(text)
             k.clbl(sc, text, 11, "dim").pack(anchor="w", padx=12, pady=(8, 0))
 
         def seg(values, current, command):
@@ -1815,11 +1852,13 @@ class GUI:
             return b
 
         def switch(text, key, command=None):
+            seen(text)
             var = ctk.BooleanVar(value=bool(conf[key]))
             ctk.CTkSwitch(sc, text=text, variable=var, font=k.font(12), progress_color=k.acc,
                           command=command or (lambda: self.set(key, var.get()))).pack(anchor="w", padx=12, pady=8)
 
         def button(text, cmd):
+            seen(text)
             b = ctk.CTkButton(sc, text=text, font=k.font(12), fg_color=PAL["card2"], text_color=PAL["fg"], hover_color=PAL["card2"],
                               command=cmd)
             b.pack(fill="x", padx=12, pady=4)
@@ -1866,6 +1905,8 @@ class GUI:
         switch("Datos en vivo durante la partida", "live_enabled")
         note("En «Partida», marcador, objetos y estado de los 10 jugadores. Lee la API local del propio juego (la de la tabla de puntuación); no toca la partida.")
         switch("Aviso al poder comprar el siguiente objeto", "buy_alert")
+        switch("Aviso sonoro de objetivos (Barón, dragón, Heraldo, larvas)", "objective_alert")
+        note("Un sonido, una vez por objetivo, cuando faltan 30 segundos para que salga o reaparezca. Con los avisos sonoros y los datos en vivo activados.")
         note("Un sonido suave, una vez por objeto, cuando tu oro ya llega para el siguiente de tu build. Necesita los avisos sonoros y los datos en vivo.")
 
         section("Al abrir")
@@ -2071,6 +2112,22 @@ class GUI:
                 sounds.play_alert("Cristal", self.conf.get("volume", 0.7))
         except Exception:
             core.log_exc("Aviso de compra")
+
+    def objective_alert(self, snap):
+        """Suena un aviso UNA vez cuando el Barón, el dragón, el Heraldo o las larvas están a 30 s de salir (con los avisos sonoros y este aviso activados)."""
+        if not self.conf.get("beep", True) or not self.conf.get("objective_alert", True):
+            return
+        try:
+            import live, sounds
+            done = getattr(self, "objective_notified", None)
+            if done is None:
+                done = self.objective_notified = set()
+            fresh = [k for k, _ in live.objective_due(snap) if k not in done]
+            if fresh:
+                done.update(fresh)
+                sounds.play_alert("Arpegio", self.conf.get("volume", 0.7))
+        except Exception:
+            core.log_exc("Aviso de objetivos")
 
     def live(self, summary):
         """Resumen de la partida en vivo (live.summarize), leído por el motor cada ~10 s durante la partida."""

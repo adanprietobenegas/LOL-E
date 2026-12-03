@@ -7,6 +7,12 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.8   (3 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · ui_sections.PlanCard (bloque «plan», trece en GUI.ORDERS); live.objective_due + gui.objective_alert (conf «objective_alert»); buscador de Ajustes en gui.build_dock
+    (`show`/`refilter`, textos por sección con `seen`). comprobar_todo en verde; visto solo en capturas.
+
 VERSIÓN 1.36.7   (3 de diciembre de 2026)
 ---------------------------------------------------------------------
 

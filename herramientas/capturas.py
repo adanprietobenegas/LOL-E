@@ -351,6 +351,7 @@ PASOS = [
                                          ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
                                          ui.root.after(900, lambda: (ui.idle_secs[6].switch("Rango y logros"), ui.root.after(400, lambda: ui.idle_secs[6].toggle("lp"))))), 4000),
     ("16_ajustes", lambda: (ui.set_page("Asesor"), ui.open_dock()), 4500),
+    ("16b_ajustes_buscar", lambda: (ui.dock_finder.insert(0, "sonido"), ui.dock_refilter()), 2500),
 ]
 SOLO = [x for x in os.environ.get("LOLE_SOLO", "").split(",") if x]
 MAXP = int(os.environ.get("LOLE_PAGINAS", "4"))
