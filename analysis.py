@@ -101,6 +101,7 @@ def compute(detail, tl, my_pid):
             "gold_s": [pf(f, pid, "totalGold") for f in frames], "xp_s": [pf(f, pid, "xp") for f in frames],
             "cs_s": [pf(f, pid, "minionsKilled") + pf(f, pid, "jungleMinionsKilled") for f in frames],
             "lvl_s": [pf(f, pid, "level") for f in frames],
+            "cg_s": [pf(f, pid, "currentGold") for f in frames],   # oro sin gastar cada minuto (partidas guardadas antes de esto no lo llevan: sin VERSION nueva para no perderlas)
             "pos": [[(f["participantFrames"].get(str(pid)) or {}).get("position", {}).get("x"),
                      (f["participantFrames"].get(str(pid)) or {}).get("position", {}).get("y")] for f in frames]}
     kills, objs, towers = [], [], []
@@ -357,6 +358,20 @@ def advice(a, opp, champs=None):
         if len(costly) >= 2:
             add("bad", "Muertes que costaron objetivos", "Morir justo antes de un objetivo lo regala. Si no tienes visión o tu equipo no está, espera.",
                 "El rival consiguió un objetivo menos de 45 s después de tus muertes en estos minutos: " + ", ".join(f"{t:.0f} ({w})" for t, w in costly[:5]) + ".", 85)
+    cg, mins_ = m.get("cg_s") or [], a.get("minutes") or []
+    if cg and len(cg) == len(mins_) and role != "SUPPORT":   # el apoyo gasta en objetos de misión baratos y a ratos: su oro suelto no es el mismo problema
+        idle = [mins_[i] for i in range(len(cg)) if mins_[i] >= 5 and cg[i] >= 1300]
+        rich = []
+        for k in deaths:
+            i = max((j for j in range(len(mins_)) if mins_[j] <= k["t"]), default=None)
+            if i is not None and mins_[i] >= 5 and cg[i] >= 1000:
+                rich.append(k["t"])
+        if len(idle) >= 4:
+            add("bad", f"{len(idle)} minutos con más de 1.300 de oro sin gastar", "El oro sin gastar no pelea: vuelve a base cuando llegues a una compra grande.",
+                "Minutos (aprox.): " + ", ".join(f"{x:.0f}" for x in idle[:6]) + ".", 62)
+        if len(rich) >= 2:
+            add("bad", f"Moriste {len(rich)} veces con más de 1.000 de oro encima", "Morir con el oro puesto es regalarlo: compra antes de volver a la pelea.",
+                "Minutos: " + ", ".join(f"{x:.0f}" for x in rich[:5]) + ".", 66)
     if not deaths:
         add("good", "Sin muertes", "No moriste en toda la partida.", "", 50)
     elif o and m["d"] <= o["d"] - 3:

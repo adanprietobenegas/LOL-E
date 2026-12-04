@@ -13,6 +13,9 @@ NOTES = [
     {"v": "1.36.11", "fecha": "5 de diciembre de 2026", "titulo": "Avisos de ventana y de compra", "items": [
         ("nuevo", 'En partida, «En vivo» avisa cuando hay dos o más rivales muertos con reaparición larga: es una ventana para presionar torre u objetivo.'),
         ("nuevo", 'Si un objetivo sale en uno o dos minutos y ya te llega el oro de tu siguiente compra, te sugiere volver a base antes.'),
+        ("nuevo", 'Pistas pequeñas la primera vez que ves cada elemento con tus datos (con «Entendido»); se pueden desactivar o volver a ver en Ajustes.'),
+        ("nuevo", 'Vista rápida para un segundo monitor (Ajustes): reloj, siguiente compra y el aviso que toca, en letra grande.'),
+        ("nuevo", 'El resumen de la partida avisa si pasaste muchos minutos con más de 1.300 de oro sin gastar o moriste con más de 1.000 encima (en partidas nuevas).'),
         ("nuevo", '«Tu plan» dice si con tu campeón ganas más en partidas cortas o largas, solo con muestra suficiente de tu historial.'),
     ]},
     {"v": "1.36.10", "fecha": "4 de diciembre de 2026", "titulo": "Consejos más justos y partida más clara", "items": [

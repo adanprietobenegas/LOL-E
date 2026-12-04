@@ -11,6 +11,7 @@ from PIL import Image
 
 import lol_advisor as core
 import parche
+import pistas as pistas_mod
 import players
 import stats
 import updater
@@ -22,6 +23,7 @@ from ui_help import HelpWindow
 from ui_views import DataView, MatchupView
 from ui_kit import REC_VIEWS, ACCENTS, DISPLAY, Kit, PAL, THEMES, calm, res
 from ui_game import GameView
+from ui_vistazo import Vistazo
 from ui_patch import PatchView
 from ui_draft import DraftCard
 from ui_mayhem import AramBuild
@@ -108,6 +110,8 @@ class GUI:
         self.root.after(5000, self.gc_tick)
         self.late_events = {}
         self.root.after(200, self.poll)
+        self.vistazo = Vistazo(self)
+        self.pistas = None if "--demo" in sys.argv else pistas_mod.Pistas(self, save_conf)
         self.root.after(500, self.tick)
         self.root.after(1500, self.ensure_normal)
         self.root.after(2500, self.prebuild_dock)  # el panel de ajustes se prepara con la ventana en reposo
@@ -777,6 +781,11 @@ class GUI:
     def tick(self):
         if not self.running:
             return
+        try:   # primera vez que ves cada cosa con tus datos: una pista pequeña (no en la demostración, que ya tiene su tour)
+            if self.pistas is not None:
+                self.pistas.tick(time.time())
+        except Exception:
+            core.log_exc("Pistas de la primera vez")
         try:   # la barra lateral y la banda se tiñen de ámbar mientras hay cola, selección o partida
             self.update_band()
         except Exception:
@@ -1953,6 +1962,9 @@ class GUI:
         switch("Datos en vivo durante la partida", "live_enabled")
         note("En «Partida», marcador, objetos y estado de los 10 jugadores. Lee la API local del propio juego (la de la tabla de puntuación); no toca la partida.")
         switch("Aviso al poder comprar el siguiente objeto", "buy_alert")
+        switch("Pistas la primera vez que veas cada cosa", "pistas")
+        button("Abrir la vista rápida (segundo monitor)", lambda: self.vistazo.abrir())
+        button("Volver a ver las pistas", lambda: (pistas_mod.reiniciar(self.conf), save_conf(self.conf), self.status("Las pistas volverán a salir.")))
         switch("Aviso sonoro de objetivos (Barón, dragón, Heraldo, larvas)", "objective_alert")
         note("Un sonido, una vez por objetivo, cuando faltan 30 segundos para que salga o reaparezca. Con los avisos sonoros y los datos en vivo activados.")
         note("Un sonido suave, una vez por objeto, cuando tu oro ya llega para el siguiente de tu build. Necesita los avisos sonoros y los datos en vivo.")

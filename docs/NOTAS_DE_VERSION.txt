@@ -10,7 +10,7 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
 VERSIÓN 1.36.11   (5 de diciembre de 2026)
 ---------------------------------------------------------------------
 
-  · live.window_note y live.recall_note (línea de avisos de LiveView), form.length_note (DURACIÓN en PlanCard). 354 pruebas; sin ver en una partida real.
+  · live.window_note y live.recall_note (línea de avisos de LiveView), form.length_note (DURACIÓN en PlanCard), pistas.py (pistas de la primera vez, interruptor y reinicio en Ajustes), ui_vistazo.py (vista rápida; LiveView.glance), analysis cg_s (oro sin gastar y muertes con oro; sin subir VERSION: partidas antiguas sin el dato). 354 pruebas; sin ver en una partida real.
 
 VERSIÓN 1.36.10   (4 de diciembre de 2026)
 ---------------------------------------------------------------------

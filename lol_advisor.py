@@ -75,6 +75,7 @@ DEFAULT_CONF = {
     "tab": "asesor",
     "start_tab": "ultima",   # ultima | asesor | enfrentamiento | repertorio | historial | datos
     "animations": True,
+    "pistas": True,          # pista pequeña la primera vez que aparece cada elemento con tus datos (pistas_vistas guarda cuáles)
     "objective_alert": True,   # suena un aviso a 30 s de que salga el Barón, el dragón, el Heraldo o las larvas (con los avisos sonoros activados)
     "buy_alert": True,       # suena un aviso suave al poder pagar el siguiente objeto de tu build (con los avisos sonoros activados)
     "live_enabled": True,    # durante la partida: marcador, objetos y estado de los 10 jugadores (API local del juego)
@@ -2002,7 +2003,7 @@ def seed_cache():
 
 
 # módulos de la app que el ejecutable empaquetado debe poder importar (la prueba `ComprobacionDelEmpaquetado` los compara con los archivos de la carpeta)
-AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "auto_view", "ayuda", "backfill", "builds", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "form", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "parche", "parche_stats", "patrones", "players", "randomizer", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "line_art", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_random", "ui_sections", "ui_views", "ui_vs", "updater", "wrapped")
+AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "auto_view", "ayuda", "backfill", "builds", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "form", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "pistas", "parche", "parche_stats", "patrones", "players", "randomizer", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "line_art", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_random", "ui_sections", "ui_views", "ui_vistazo", "ui_vs", "updater", "wrapped")
 
 
 def autotest():

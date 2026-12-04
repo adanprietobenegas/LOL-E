@@ -439,6 +439,7 @@ class LiveView:
         self.threat_key = None
         self.reading = ui.lbl(slots[3], "", 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 110))
         self.timer = ui.lbl(slots[4], "", 11, "fg", True, anchor="w", justify="left", wraplength=max(240, width - 110))
+        self.glance = None
         self.reading_on = self.timer_on = False
         self.summary = ""
         # en la Grieta y en partida no hay tablero de los diez (en el juego se ven mejor): solo la franja; en los demás modos, sí
@@ -519,7 +520,9 @@ class LiveView:
         sight = live.vision_note(me_, snap["t"] / 60, (plan or {}).get("role") or "")
         pair = live.duel(snap, opp_cid) or (None, None)
         spike = live.level_note(*pair, snap["t"] / 60, (plan or {}).get("role") or "")
-        self._text(self.timer, "timer_on", " ".join(x for x in (goal, spike, sight, live.recall_note(snap, bool(buy and buy[2])), live.window_note(snap), live.timers(snap)) if x), 6)
+        aviso = " ".join(x for x in (goal, spike, sight, live.recall_note(snap, bool(buy and buy[2])), live.window_note(snap), live.timers(snap)) if x)
+        self.glance = {"t": snap.get("t") or 0, "compra": buy[0] if buy else "", "lista": bool(buy and buy[2]), "aviso": aviso}   # lo lee la vista rápida (ui_vistazo)
+        self._text(self.timer, "timer_on", aviso, 6)
         self.duel.set(pareja, opp_cid)
         champ = ui.champs.get((plan or {}).get("cid"))
         items = live.itemization(other, ui.items or {})

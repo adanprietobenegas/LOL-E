@@ -4412,5 +4412,70 @@ class ApoyoPorSuObjetoDeMision(unittest.TestCase):
         self.assertEqual(analysis.fix_support({})["players" if False else "x"] if False else analysis.fix_support({}), {})
 
 
+class OroSinGastar(unittest.TestCase):
+    def mk(self, cg, role="MIDDLE", deaths=()):
+        n = len(cg)
+        p = {"pid": 1, "team": 100, "role": role, "champ": 1, "k": 1, "d": len(deaths), "a": 1, "dmg": 9000, "taken": 9000, "gold": 9000, "cs": 150, "jcs": 0, "vision": 20,
+             "gold_s": [500 * i for i in range(n)], "xp_s": [0] * n, "cs_s": [0] * n, "lvl_s": [0] * n, "cg_s": cg, "items": [0] * 7, "win": True}
+        q = dict(p, pid=2, team=200, role=role)
+        return {"v": 5, "me": 1, "team": 100, "win": True, "queue": 420, "dur": 1500, "minutes": [float(i) for i in range(n)], "players": {"1": p, "2": q},
+                "kills": [{"t": t, "killer": 2, "victim": 1, "assists": []} for t in deaths], "objectives": [], "towers": []}
+
+    def titles(self, a):
+        import analysis
+        return [x["title"] for x in analysis.advice(a, 2, {})]
+
+    def test_minutos_con_oro_sin_gastar(self):
+        t = self.titles(self.mk([0, 0, 0, 0, 0, 1400, 1500, 1350, 1600, 200, 100]))
+        self.assertTrue(any("sin gastar" in x for x in t))
+        self.assertFalse(any("sin gastar" in x for x in self.titles(self.mk([0] * 11))))
+        self.assertFalse(any("sin gastar" in x for x in self.titles(self.mk([1500] * 11, role="SUPPORT"))))
+
+    def test_muertes_con_oro_encima(self):
+        t = self.titles(self.mk([0, 0, 0, 0, 0, 1100, 200, 1200, 100, 0, 0], deaths=(5.5, 7.5)))
+        self.assertTrue(any("1.000 de oro encima" in x for x in t))
+
+    def test_partida_antigua_sin_dato_no_falla(self):
+        a = self.mk([0] * 11)
+        for p in a["players"].values():
+            del p["cg_s"]
+        self.assertFalse(any("sin gastar" in x for x in self.titles(a)))
+
+
+class PistasDeLaPrimeraVez(unittest.TestCase):
+    def test_toca_la_primera_no_vista_y_con_espera(self):
+        import pistas
+        vis = {"recs.hero", "inicio.perfil", "no.existe"}
+        self.assertEqual(pistas.toca({}, vis, 100.0), "inicio.perfil")                        # sigue el orden
+        self.assertEqual(pistas.toca({"pistas_vistas": ["inicio.perfil"]}, vis, 100.0), "recs.hero")
+        self.assertIsNone(pistas.toca({"pistas_vistas": ["inicio.perfil", "recs.hero"]}, vis, 100.0))
+        self.assertIsNone(pistas.toca({"pistas": False}, vis, 100.0))                         # el interruptor manda
+        self.assertIsNone(pistas.toca({}, vis, 101.0, last=100.0))                            # espera entre pistas
+        self.assertIsNone(pistas.toca({}, set(), 100.0))                                      # nada en pantalla
+
+    def test_marcar_y_reiniciar(self):
+        import pistas
+        c = {}
+        pistas.marcar(c, "recs.hero")
+        pistas.marcar(c, "recs.hero")
+        self.assertEqual(c["pistas_vistas"], ["recs.hero"])
+        pistas.reiniciar(c)
+        self.assertEqual(c["pistas_vistas"], [])
+
+    def test_todas_las_pistas_tienen_texto(self):
+        import pistas
+        for tid in pistas.ORDEN:
+            self.assertTrue(pistas.texto(tid), tid)
+
+
+class VistaRapida(unittest.TestCase):
+    def test_contenido(self):
+        import ui_vistazo
+        self.assertEqual(ui_vistazo.contenido(None), ("", "Sin partida en curso", "", False))
+        r = ui_vistazo.contenido({"t": 754, "compra": "Compra Botas", "lista": True, "aviso": "El dragón sale pronto."})
+        self.assertEqual(r, ("12:34", "Compra Botas", "El dragón sale pronto.", True))
+        self.assertEqual(ui_vistazo.contenido({"t": 5})[:2], ("0:05", "Sin compra que proponer"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
