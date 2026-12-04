@@ -519,7 +519,7 @@ class LiveView:
         sight = live.vision_note(me_, snap["t"] / 60, (plan or {}).get("role") or "")
         pair = live.duel(snap, opp_cid) or (None, None)
         spike = live.level_note(*pair, snap["t"] / 60, (plan or {}).get("role") or "")
-        self._text(self.timer, "timer_on", " ".join(x for x in (goal, spike, sight, live.timers(snap)) if x), 6)
+        self._text(self.timer, "timer_on", " ".join(x for x in (goal, spike, sight, live.recall_note(snap, bool(buy and buy[2])), live.window_note(snap), live.timers(snap)) if x), 6)
         self.duel.set(pareja, opp_cid)
         champ = ui.champs.get((plan or {}).get("cid"))
         items = live.itemization(other, ui.items or {})

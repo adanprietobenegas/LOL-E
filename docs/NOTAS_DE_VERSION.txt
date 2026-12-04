@@ -7,6 +7,11 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.11   (5 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · live.window_note y live.recall_note (línea de avisos de LiveView), form.length_note (DURACIÓN en PlanCard). 354 pruebas; sin ver en una partida real.
+
 VERSIÓN 1.36.10   (4 de diciembre de 2026)
 ---------------------------------------------------------------------
 

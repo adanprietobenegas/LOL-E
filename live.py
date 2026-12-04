@@ -286,6 +286,34 @@ def objective_due(snap, warn=OBJECTIVE_WARN):
     return out
 
 
+
+def window_note(snap):
+    """«Ventana» cuando hay rivales muertos: con 2 o más y más de 15 s de reaparición para el más largo. Es lo que ya muestra el TAB del juego, resumido; no sabe dónde
+    está tu equipo ni si el objetivo está cogido, así que solo dice «ventana». '' si no toca. Solo en la Grieta."""
+    if not snap or snap.get("mode") != "CLASSIC" or not snap.get("me_team"):
+        return ""
+    dead = [p for p in snap.get("players") or [] if p.get("team") != snap["me_team"] and p.get("dead")]
+    longest = max((p.get("respawn") or 0 for p in dead), default=0)
+    if len(dead) < 2 or longest <= 15:
+        return ""
+    jg = " (entre ellos su jungla)" if any(p.get("pos") == "JUNGLE" for p in dead) else ""
+    return f"{len(dead)} rivales muertos{jg}, el que más tarda {int(longest)} s: ventana para presionar torre u objetivo."
+
+
+def recall_note(snap, affordable, warn=120, margin=45):
+    """Volver a base antes del objetivo: si un objetivo sale en entre `margin` y `warn` segundos y ya te llega el oro de tu siguiente compra (`affordable`), sugiere
+    comprar antes. Sin el dato del oro o sin objetivo cerca, ''. Es una sugerencia: no sabe el estado de la oleada."""
+    if not affordable or not snap or snap.get("mode") != "CLASSIC":
+        return ""
+    t = snap.get("t", 0)
+    for key, _ in objective_due(snap, warn):
+        left = key[1] - t
+        if left >= margin:
+            name = {"baron": "El Barón", "drake": "El dragón", "grubs": "Las larvas", "herald": "El Heraldo"}[key[0]]
+            return f"{name} sale en {clock(left)} y ya te llega para tu siguiente compra: si vuelves a base ahora, llegas con ella."
+    return ""
+
+
 def lane_rival(snap):
     """El campeón rival que ocupa tu misma línea según la partida en vivo, o 0 si no se sabe sin adivinar."""
     players = (snap or {}).get("players") or []

@@ -3838,6 +3838,33 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertIsNone(g({"teams": {}}))
         self.assertIsNone(g(None))
 
+    def test_ventana_y_volver_a_base(self):
+        pl = lambda *r: [{"team": "CHAOS", "dead": d, "respawn": s, "pos": p} for d, s, p in r]
+        snap = lambda players, t=600: {"mode": "CLASSIC", "me_team": "ORDER", "t": t, "players": players, "teams": {}}
+        w = self.live.window_note
+        self.assertIn("3 rivales muertos", w(snap(pl((True, 34, "TOP"), (True, 20, "MIDDLE"), (True, 10, "BOTTOM")))))
+        self.assertIn("su jungla", w(snap(pl((True, 30, "JUNGLE"), (True, 20, "MIDDLE")))))
+        self.assertEqual(w(snap(pl((True, 30, "TOP"), (False, 0, "MIDDLE")))), "")          # solo uno
+        self.assertEqual(w(snap(pl((True, 10, "TOP"), (True, 9, "MIDDLE")))), "")           # reaparecen enseguida
+        self.assertEqual(w({"mode": "ARAM", "me_team": "ORDER", "players": []}), "")
+        r = self.live.recall_note
+        base = {"mode": "CLASSIC", "t": 1200 - 80, "teams": {}}
+        self.assertIn("1:20", r(base, True))                                                  # el Barón a los 20:00
+        self.assertEqual(r(base, False), "")                                                  # sin oro para la compra, nada
+        self.assertEqual(r({**base, "t": 1200 - 20}, True), "")                               # ya no da tiempo
+        self.assertEqual(r({**base, "t": 100}, True), "")                                     # ningún objetivo cerca
+
+    def test_curva_segun_la_duracion(self):
+        import form
+        g = lambda d, w: {"q": 420, "c": 7, "r": "MIDDLE", "d": d, "w": w, "k": 3, "de": 3, "a": 3}
+        cortas = [g(1300, True)] * 8 + [g(1400, False)] * 2
+        largas = [g(2000, False)] * 8 + [g(2100, True)] * 2
+        self.assertIn("cerrando antes de 25", form.length_note(cortas + largas, 7, "MIDDLE"))
+        self.assertIn("partidas largas", form.length_note([dict(x, w=not x["w"]) for x in cortas + largas], 7, "MIDDLE"))
+        self.assertEqual(form.length_note(cortas + largas, 8, "MIDDLE"), "")             # otro campeón
+        self.assertEqual(form.length_note((cortas + largas)[:12], 7, "MIDDLE"), "")      # poca muestra
+        self.assertEqual(form.length_note([g(1300, True), g(2000, True)] * 10, 7), "")   # sin diferencia
+
     def test_aviso_de_la_definitiva(self):
         n = self.live.level_note
         self.assertIn("nivel 6) y tú no", n({"level": 5}, {"level": 6}, 7.0, "TOP"))

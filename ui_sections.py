@@ -2598,6 +2598,9 @@ class PlanCard(Section):
                 kda_txt = f"{kda:.1f}".replace(".", ",")
                 out.append(("CON " + name(cid, ui.champs).upper(), f"{w} victorias en tus últimas {n} partidas con él (KDA medio {kda_txt}).",
                             "good" if w / n >= 0.6 else "bad" if w / n <= 0.4 else "fg"))
+            curve = form.length_note(history_cached(), cid, role)
+            if curve:
+                out.append(("DURACIÓN", curve, "fg"))
         except Exception:
             core.log_exc("Plan de la partida: tu campeón")
         opp = r.get("lane_opp")

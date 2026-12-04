@@ -86,6 +86,29 @@ GOALS = {"v": "vuelve a {prev} de visión por minuto", "de": "no pases de {prev}
          "dm": "vuelve a {prev} de daño por minuto"}
 
 
+LONG_SECS, MIN_CURVE, MIN_SIDE = 1500, 20, 6   # corta: menos de 25 min; hacen falta 20 partidas con el campeón y 6 de cada lado
+
+
+def length_note(games, cid, role=None, n=40):
+    """«Con X ganas más cuando cierras antes de 25 minutos»: compara tus victorias en partidas cortas y largas con este campeón (y línea). Solo si hay muestra
+    (20+ partidas, 6+ de cada lado) y la diferencia supera el azar (`sesion.clearly_higher`). '' si no. Es una tendencia tuya, no una orden."""
+    import sesion
+    norm = lambda r: {"UTILITY": "SUPPORT"}.get(r, r)
+    mine = [g for g in games or [] if usable(g) and g.get("c") == cid and (not role or norm(g.get("r")) == norm(role))][:n]
+    if len(mine) < MIN_CURVE:
+        return ""
+    short = [g for g in mine if g["d"] < LONG_SECS]
+    long_ = [g for g in mine if g["d"] >= LONG_SECS]
+    if len(short) < MIN_SIDE or len(long_) < MIN_SIDE:
+        return ""
+    a, b = (len(short), sum(1 for g in short if g.get("w"))), (len(long_), sum(1 for g in long_ if g.get("w")))
+    if sesion.clearly_higher(a, b):
+        return f"Con este campeón ganas más cerrando antes de 25 minutos ({a[1]} de {a[0]}) que alargando ({b[1]} de {b[0]}): busca cerrar pronto."
+    if sesion.clearly_higher(b, a):
+        return f"Con este campeón ganas más en partidas largas ({b[1]} de {b[0]}) que cortas ({a[1]} de {a[0]}): no fuerces jugadas pronto."
+    return ""
+
+
 def next_goal(t):
     """«Para la siguiente partida: …», un objetivo concreto con tus propios números: volver a tu media anterior en lo que más ha empeorado. '' si nada ha empeorado."""
     bad = sorted((r for r in (t or {}).get("rows", []) if r["tone"] == "bad"), key=lambda r: -abs(r["change"]))
