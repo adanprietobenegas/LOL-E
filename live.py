@@ -63,6 +63,29 @@ def unseen(players, team):
     return any(p["team"] == team and not p["value"] for p in players or [])
 
 
+def game_state(snap):
+    """Cómo va la partida de un vistazo: («Vais por delante», «good»), («Igualada», «warn») o («Vais por detrás», «bad»), o None si no se sabe qué equipo es el tuyo.
+    Cuentan tres datos que se ven en pantalla: el oro en objetos (con diferencia de un 4 % o más, y solo si ya se han visto los objetos de todos), las bajas (un 15 % del
+    total o más, desde 6 bajas) y las torres derribadas (cualquier diferencia). Dos de tres a favor, o en contra, deciden; si no, igualada."""
+    teams, mine = (snap or {}).get("teams") or {}, (snap or {}).get("me_team")
+    other = next((k for k in teams if k != mine), None)
+    if not mine or mine not in teams or other is None:
+        return None
+    a, b = teams[mine], teams[other]
+    score = 0
+    total = a.get("value", 0) + b.get("value", 0)
+    if total >= 3000 and not unseen(snap.get("players"), other):
+        gap = (a["value"] - b["value"]) / total
+        score += 1 if gap >= 0.04 else -1 if gap <= -0.04 else 0
+    kills = a.get("kills", 0) + b.get("kills", 0)
+    if kills >= 6:
+        gap = (a["kills"] - b["kills"]) / kills
+        score += 1 if gap >= 0.15 else -1 if gap <= -0.15 else 0
+    towers = a.get("towers", 0) - b.get("towers", 0)
+    score += 1 if towers > 0 else -1 if towers < 0 else 0
+    return ("Vais por delante", "good") if score >= 2 else ("Vais por detrás", "bad") if score <= -2 else ("Igualada", "warn")
+
+
 def summarize(d, champs, items_db=None):
     """Resumen de una muestra de la API en vivo; None si no se parece a una (sin jugadores)."""
     if not isinstance(d, dict) or not d.get("allPlayers"):
@@ -281,6 +304,23 @@ def duel_line(yo, rival, name=""):
            f"(tú {money(yo['value'])}) · {rival['k']}/{rival['d']}/{rival['a']}.")
     note = duel_note(yo, rival)
     return f"{txt} {note}" if note else txt
+
+
+SPIKES = (6, 11, 16)   # los niveles en los que se sube la definitiva
+
+
+def level_note(yo, rival, minutes, role):
+    """El momento de fuerza de la definitiva frente a tu rival de línea: si él ya la tiene (nivel 6, 11 o 16) y tú no, que no te adelantes; si la tienes tú y él no, que es
+    tu momento. Solo en línea y hasta el minuto 25 (después lo decide la partida entera). '' si no toca."""
+    if role in ("SUPPORT", "UTILITY", "JUNGLE") or not yo or not rival or minutes >= 25:
+        return ""
+    a, b = yo.get("level") or 0, rival.get("level") or 0
+    for sp in sorted(SPIKES, reverse=True):
+        if b >= sp > a:
+            return f"Tu rival ya tiene la definitiva (nivel {sp}) y tú no: no te adelantes hasta tenerla."
+        if a >= sp > b:
+            return f"Tienes la definitiva (nivel {sp}) y tu rival no: es tu momento para presionar."
+    return ""
 
 
 def cs_goal_note(yo, rival, minutes, role):

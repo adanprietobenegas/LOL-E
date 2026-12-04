@@ -428,7 +428,12 @@ def vs_average(game, games, min_games=3):
     if len(mismas) >= min_games:
         pool, scope = mismas, "champ"
     else:
-        pool, scope = [g for g in otras if _mode_key(g.get("q")) == _mode_key(game.get("q"))], "mode"
+        modo = [g for g in otras if _mode_key(g.get("q")) == _mode_key(game.get("q"))]
+        linea = [g for g in modo if game.get("r") and g.get("r") == game.get("r")] if _mode_key(game.get("q")) == "sr" else []   # tu media de apoyo no es la de tirador
+        if len(linea) >= max(min_games, 5):
+            pool, scope = linea, "role"
+        else:
+            pool, scope = modo, "mode"
         if len(pool) < min_games:
             return None
 
@@ -447,16 +452,29 @@ def vs_average(game, games, min_games=3):
     cs_avg = cspm(pool) if cs_this is not None else None
     dp_this, dp_avg = permin([game], "dm"), permin(pool, "dm")
     vs_this, vs_avg = (permin([game], "v"), permin(pool, "v")) if _mode_key(game.get("q")) == "sr" else (None, None)   # la visión solo cuenta en la Grieta
-    return {"scope": scope, "n": len(pool), "kda": (kda([game]), kda(pool)),
+    return {"scope": scope, "role": game.get("r") if scope == "role" else None, "n": len(pool), "kda": (kda([game]), kda(pool)),
             "cspm": (cs_this, cs_avg) if cs_this is not None and cs_avg else None, "wins": (sum(1 for g in pool if g.get("w")), len(pool)),
             "dpm": (dp_this, dp_avg) if dp_this and dp_avg else None, "vpm": (vs_this, vs_avg) if vs_this and vs_avg else None}
+
+
+_ROLE_ES = {"TOP": "Superior", "JUNGLE": "Jungla", "MIDDLE": "Central", "BOTTOM": "Tirador", "SUPPORT": "Apoyo"}
+
+
+def average_where(cmp, champ_name=""):
+    """Con qué se compara la partida: «con Nami (N partidas)», «como Apoyo (N partidas)» o «en este modo (N partidas)»."""
+    n = cmp["n"]
+    if cmp["scope"] == "champ" and champ_name:
+        return f"con {champ_name} ({n} partidas)"
+    if cmp["scope"] == "role" and cmp.get("role") in _ROLE_ES:
+        return f"como {_ROLE_ES[cmp['role']].lower()} ({n} partidas)"
+    return f"en este modo ({n} partidas)"
 
 
 def average_lines(cmp, champ_name=""):
     """Frases (texto, tono «good»/«bad»/«dim») a partir de `vs_average`. Solo marca bueno o malo si se aleja un 25 % o más de tu media."""
     if not cmp:
         return []
-    donde = f"con {champ_name} ({cmp['n']} partidas)" if cmp["scope"] == "champ" and champ_name else f"en este modo ({cmp['n']} partidas)"
+    donde = average_where(cmp, champ_name)
 
     def tono(esta, media):
         return "good" if esta >= media * 1.25 else "bad" if esta <= media * 0.75 else "dim"

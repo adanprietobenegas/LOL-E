@@ -766,7 +766,7 @@ class GUI:
                 elif kind == "update":
                     self.on_update(ev[1], ev[2], ev[3])
                 elif kind == "update_fail":
-                    self.update_btn.configure(state="normal", text=f"Actualizar a {self.update_info['version']}")
+                    self.update_btn.configure(state="normal", text=self.update_text())
                 elif kind == "update_ready":
                     self.apply_update(ev[1], ev[2] if len(ev) > 2 else False)
 
@@ -994,7 +994,7 @@ class GUI:
             except OSError:
                 pass
             self.installing = False
-            self.update_btn.configure(state="normal", text=f"Actualizar a {(self.update_info or {}).get('version', '')}".strip())
+            self.update_btn.configure(state="normal", text=self.update_text())
             self.status(f"No se pudo lanzar el instalador ({type(e).__name__}). Pulsa «Actualizar» para reintentarlo; si sigue fallando, descarga LOL-E de nuevo desde GitHub.")
             core.diag(f"Actualización: no se pudo lanzar {path}: {type(e).__name__} {e}")
             return
@@ -1080,6 +1080,7 @@ class GUI:
             self.update_info = None   # puede que retiraran la versión nueva: el botón ya no tiene a qué llevar
             if not self.installing:
                 self.update_btn.pack_forget()
+                self.fit_version_label()
             if manual:
                 self.status(f"Estás al día: la versión {APP_VERSION} es la más reciente.")
                 self.ver_note("al día ✓", "good")
@@ -1087,8 +1088,7 @@ class GUI:
         if manual:
             self.ver_note(f"hay una nueva: {info['version']}", "info")
         self.update_info = info
-        self.update_btn.configure(text=f"Actualizar a {info['version']}")
-        self.update_btn.pack(side="right", padx=(0, 12))
+        self.show_update_button()
         self.status(f"Hay una versión nueva: {info['version']}")
         if self.conf.get("auto_install", True) and not manual:
             self.auto_install(info)
@@ -1435,6 +1435,8 @@ class GUI:
             pass
 
     def on_resize(self, e):
+        if self.docking and time.time() - getattr(self, "dock_t0", 0) > 2.5:   # la animación del panel dura menos de un segundo: si sigue «en curso», se quedó colgada
+            self.docking = False
         if e.widget is self.root and not self.docking:
             self.layout_main(e.width)
             if getattr(self, "_gs", None):
@@ -1448,6 +1450,12 @@ class GUI:
 
     def after_resize(self):
         self._rs = None
+        try:   # el panel de ajustes marcado como abierto pero sin verse: el contenido no puede seguir reservándole sitio
+            if self.dock_open and not self.docking and (self.dock is None or not self.dock.winfo_ismapped()):
+                self.dock_open = False
+                self.dock_inside = False
+        except Exception:
+            pass
         self.layout_main()
         self.update_link()
         self.root.update_idletasks()  # el ancho del cuerpo debe ser el ya colocado, no el anterior
@@ -1462,8 +1470,41 @@ class GUI:
             self.refresh_current()
 
     # ---------- enlace, pie y volumen ----------
+    def update_text(self):
+        """El texto del botón de actualizar: completo si cabe y corto («↑ 1.36.8») en una ventana estrecha, para que no se quede sin sitio en la cabecera."""
+        v = (self.update_info or {}).get("version", "")
+        try:
+            lw = self.root.winfo_width() / self.kit.scale_px()
+        except Exception:
+            lw = 999
+        return (f"↑ {v}" if lw < 760 else f"Actualizar a {v}").strip()
+
+    def show_update_button(self):
+        """Pone el botón de actualizar en la cabecera con prioridad: antes que el indicador de conexión y el volumen, que son los que ceden sitio."""
+        self.update_btn.configure(text=self.update_text())
+        self.update_btn.pack(side="right", padx=(0, 12), before=self.link_lbl)
+        self.fit_version_label()
+
+    def fit_version_label(self):
+        """El número de versión se esconde cuando hay una actualización y la ventana es muy estrecha: el botón ya dice la versión nueva y los dos se pisaban."""
+        try:
+            lw = self.root.winfo_width() / self.kit.scale_px()
+            hide = bool(self.update_info) and self.update_btn.winfo_ismapped() and lw < 600
+            if hide and self.ver_lbl.winfo_ismapped():
+                self.ver_lbl.pack_forget()
+            elif not hide and not self.ver_lbl.winfo_ismapped():
+                self.ver_lbl.pack(side="left", padx=(8, 0), pady=(8, 0))
+        except Exception:
+            pass
+
     def update_link(self):
         ok = self.ctx["linked"]
+        try:   # el botón de actualizar acorta o alarga su texto al cambiar el ancho de la ventana
+            if self.update_info and not self.installing and self.update_btn.winfo_ismapped() and str(self.update_btn.cget("state")) == "normal":
+                self.update_btn.configure(text=self.update_text())
+        except Exception:
+            pass
+        self.fit_version_label()
         try:   # ventana estrecha o interfaz al 115–130 %: el texto largo no cabía en la cabecera y salía cortado
             lw = self.root.winfo_width() / self.kit.scale_px()
         except Exception:
@@ -1635,6 +1676,7 @@ class GUI:
         tk.Place.place_configure(self.dock, x=W, y=0, width=dw, relheight=1.0)
         self.dock.lift()
         self.dock_open, self.docking, self.dock_dw = True, True, dw
+        self.dock_t0 = time.time()
 
         def done():
             tk.Place.place_configure(self.dock, relx=1.0, x=-dw, y=0, width=dw, relheight=1.0)
@@ -1654,6 +1696,7 @@ class GUI:
             self.dock_open = False
             self.layout_main()  # el contenido recupera su ancho
         self.docking = True
+        self.dock_t0 = time.time()
 
         def step(i=0):
             t = 1 - (1 - (i + 1) / n) ** 3
@@ -1681,6 +1724,7 @@ class GUI:
         tk.Place.place_configure(self.main, x=0, y=0, relwidth=0, width=W - dw, relheight=1.0)
         tk.Place.place_configure(self.dock, relx=0, x=W - dw, y=0, width=dw, relheight=1.0)
         self.dock_open, self.docking = False, True
+        self.dock_t0 = time.time()
 
         def done():
             tk.Place.place_forget(self.dock)

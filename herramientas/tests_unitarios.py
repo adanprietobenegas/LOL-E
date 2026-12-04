@@ -627,7 +627,7 @@ class FlujoCompleto(unittest.TestCase):
 
     def test_partida_que_nunca_aparece_en_el_historial_no_analiza_otra(self):
         from cliente_falso import ClienteFalso
-        ev = self.correr(ClienteFalso(guion=["None", "Matchmaking", "ReadyCheck", "ChampSelect", "ChampSelect", "InProgress", "InProgress", "EndOfGame"] + ["None"] * 14, sin_historial=True))
+        ev = self.correr(ClienteFalso(guion=["None", "Matchmaking", "ReadyCheck", "ChampSelect", "ChampSelect", "InProgress", "InProgress", "EndOfGame"] + ["None"] * 24, sin_historial=True))   # 15 esperas de 8 s (antes 8)
         diag = self.leer("diag.log")
         self.assertIn("no aparece en el historial", diag)
         self.assertNotIn("Partida terminada: ", diag)
@@ -3704,6 +3704,14 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertEqual(form.next_goal(t), "Para la siguiente partida: no pases de 4,0 muertes (tu media anterior).")
         self.assertEqual(form.next_goal(form.trends(igual_ := [mk(40, 4, 170, 24000) for _ in range(10)] + antes)), "")
         self.assertEqual(form.next_goal(None), "")
+        mkr = lambda r, **kw: {**mk(kw.get("v", 15), kw.get("de", 7), kw.get("cs", 150), kw.get("dm", 30000), kw.get("w", False)), "r": r}
+        sup = [mkr("SUPPORT", v=15, cs=20) for _ in range(10)] + [mkr("SUPPORT", v=40, cs=60, w=True) for _ in range(12)]
+        top = [mkr("TOP", v=40, cs=190) for _ in range(12)]
+        ts = form.trends(sup + top, role="UTILITY")
+        self.assertNotIn("cs", [r["key"] for r in ts["rows"]])                    # de apoyo no se habla de súbditos
+        self.assertEqual(ts["n"], 10)
+        self.assertEqual(form.trends(top, role="SUPPORT"), None)                  # sin partidas de esa línea, nada
+        self.assertIn("cs", [r["key"] for r in form.trends(sup + top)["rows"]])  # sin línea, todo junto como siempre
         self.assertIsNone(form.trends(ultimas))                                  # sin partidas anteriores con las que comparar
         self.assertIsNone(form.trends(ultimas[:4] + antes))                      # muy pocas recientes
         corta = [mk(15, 7, 150, 30000, d=600)] * 10                              # menos de 15 minutos: no cuentan
@@ -3727,6 +3735,117 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertEqual(claves(snap(875)), [("herald", 900)])
         self.assertEqual(claves({"mode": "ARAM", "t": 280}), [])                    # solo en la Grieta
         self.assertEqual(claves(None), [])
+
+    def test_la_ventana_no_se_queda_atascada_si_el_panel_no_termina(self):
+        import gui, time as _t
+        from types import SimpleNamespace
+        llamadas = []
+        root = SimpleNamespace(after=lambda ms, f=None: llamadas.append(ms) or "id", after_cancel=lambda i: None)
+        yo = SimpleNamespace(docking=True, dock_t0=_t.time() - 10, root=root, _gs=None, _rs=None, last_w=900, layout_main=lambda w=None: llamadas.append(("layout", w)),
+                             save_geometry=lambda: None, after_resize=lambda: None)
+        gui.GUI.on_resize(yo, SimpleNamespace(widget=root, width=1360))
+        self.assertFalse(yo.docking)                         # una animación «en curso» desde hace 10 s se dio por muerta
+        self.assertIn(("layout", 1360), llamadas)            # y el contenido se recolocó al ancho nuevo
+        yo2 = SimpleNamespace(docking=True, dock_t0=_t.time(), root=root, _gs=None, _rs=None, last_w=900, layout_main=lambda w=None: llamadas.append(("layout2", w)),
+                              save_geometry=lambda: None, after_resize=lambda: None)
+        gui.GUI.on_resize(yo2, SimpleNamespace(widget=root, width=1360))
+        self.assertTrue(yo2.docking)                         # una animación reciente sigue mandando
+        self.assertNotIn(("layout2", 1360), llamadas)
+
+    def test_texto_del_boton_de_actualizar_segun_el_ancho(self):
+        import gui
+        from types import SimpleNamespace
+        mk = lambda w, v="1.36.9": SimpleNamespace(update_info={"version": v}, root=SimpleNamespace(winfo_width=lambda: w), kit=SimpleNamespace(scale_px=lambda: 1.0))
+        self.assertEqual(gui.GUI.update_text(mk(1200)), "Actualizar a 1.36.9")
+        self.assertEqual(gui.GUI.update_text(mk(700)), "↑ 1.36.9")                  # ventana estrecha: corto, para que no se quede sin sitio
+        self.assertEqual(gui.GUI.update_text(SimpleNamespace(update_info=None, root=SimpleNamespace(winfo_width=lambda: 1200), kit=SimpleNamespace(scale_px=lambda: 1.0))), "Actualizar a")
+
+    def test_la_media_es_de_tu_misma_linea(self):
+        import analysis
+        g = lambda i, c, r, dm=1000: {"id": str(i), "c": c, "q": 420, "r": r, "k": 3, "de": 4, "a": 5, "cs": 100, "d": 1800, "dm": dm, "v": 30, "w": False, "rm": False}
+        esta = g(0, 267, "SUPPORT", dm=500)
+        apoyos = [g(i, 99 + i, "SUPPORT", dm=600) for i in range(1, 7)]       # seis partidas de apoyo con otros campeones
+        tiradores = [g(10 + i, 22, "BOTTOM", dm=1500) for i in range(1, 15)]
+        c = analysis.vs_average(esta, [esta] + apoyos + tiradores)
+        self.assertEqual((c["scope"], c["n"], c["role"]), ("role", 6, "SUPPORT"))        # contra apoyos, no contra la media de todo
+        self.assertAlmostEqual(c["dpm"][1], 600 / 30)
+        self.assertEqual(analysis.average_where(c, "Nami"), "como apoyo (6 partidas)")
+        poco = analysis.vs_average(esta, [esta] + apoyos[:3] + tiradores)             # solo tres de apoyo: se queda el modo
+        self.assertEqual(poco["scope"], "mode")
+        self.assertEqual(analysis.average_where(poco, "Nami"), "en este modo (17 partidas)")
+
+    def test_linea_de_la_sesion_con_los_pl(self):
+        import sesion
+        h = 3600 * 1000
+        g = lambda i, t, w: {"id": str(i), "t": t, "d": 1800, "w": w, "rm": False}
+        juegos = [g(1, 10 * h, False), g(2, 11 * h, False), g(3, 12 * h, True), g(4, 13 * h, False)]   # (t = 0 no cuenta como hora)
+        s = sesion.current(juegos, 14 * h)
+        pls = {"1": {"d": -20}, "2": {"d": -20}, "3": {"d": 20}, "4": {"d": -7}}
+        self.assertEqual(sesion.summary_line(s, lambda i: pls.get(i)), "Esta sesión: 1V 3D · −27 PL")
+        self.assertEqual(sesion.summary_line(s, lambda i: None if i == "2" else pls.get(i)), "Esta sesión: 1V 3D")     # falta un dato: sin total
+        self.assertEqual(sesion.summary_line(sesion.current(juegos[:1], 11 * h), lambda i: None), "")                  # una sola partida
+        self.assertEqual(sesion.summary_line(None, lambda i: None), "")
+
+    def test_el_selector_de_linea_de_tu_forma(self):
+        import ui_sections
+        from unittest import mock
+        g = lambda r, w: {"q": 420, "d": 1800, "k": 3, "de": 4, "a": 5, "cs": 150, "dm": 20000, "v": 30, "c": 1, "w": w, "r": r}
+        juegos = [g("SUPPORT", False) for _ in range(14)] + [g("SUPPORT", True) for _ in range(14)] + [g("TOP", True) for _ in range(30)] + [g("MIDDLE", True) for _ in range(5)]
+        tarjeta = ui_sections.FormCard.__new__(ui_sections.FormCard)
+        with mock.patch.object(ui_sections, "history_cached", return_value=juegos):
+            self.assertEqual(tarjeta.roles(), ["TOP", "SUPPORT"])             # el central, con solo 5 partidas, no se ofrece
+            tarjeta.role = "JUNGLE"
+            tarjeta.trends()
+            self.assertIsNone(tarjeta.role)                                   # una línea sin datos se descarta sola
+            tarjeta.role = "SUPPORT"
+            self.assertEqual(tarjeta.trends()["n"], 10)
+
+    def test_la_nota_de_rango_solo_dice_lo_que_da_el_cliente(self):
+        import players
+        base = {"tier": "EMERALD", "division": "IV", "leaguePoints": 0, "wins": 10, "losses": 9}
+        self.assertEqual(players.rank_note(players.rank_info(base)), "Estás cerca del límite de la división (0 PL).")
+        self.assertEqual(players.rank_note(players.rank_info({**base, "leaguePoints": 47})), "")                    # lejos del límite
+        self.assertIn("Serie de ascenso", players.rank_note(players.rank_info({**base, "leaguePoints": 100, "miniSeriesProgress": "WLN"})))
+        self.assertIn("aviso de descenso", players.rank_note(players.rank_info({**base, "leaguePoints": 50, "warnings": {"demotionWarning": 2}})))
+        self.assertEqual(players.rank_note(players.rank_info({"tier": "MASTER", "leaguePoints": 3})), "")           # en los altos no hay división que bajar
+        self.assertEqual(players.rank_note(None), "")
+
+    def test_tu_historial_con_el_campeon(self):
+        import form
+        g = lambda c, w, r="SUPPORT", k=3, de=4, a=9: {"q": 420, "d": 1800, "k": k, "de": de, "a": a, "c": c, "w": w, "r": r}
+        juegos = [g(267, True), g(267, True), g(267, False), g(99, True), g(267, False, r="TOP")]
+        self.assertEqual(form.champion_record(juegos, 267, "SUPPORT")[:2], (2, 3))      # sin la de otra línea
+        self.assertAlmostEqual(form.champion_record(juegos, 267, "SUPPORT")[2], (3 * 12) / (3 * 4))
+        self.assertEqual(form.champion_record(juegos, 267)[:2], (2, 4))                 # sin línea: todas con él
+        self.assertIsNone(form.champion_record(juegos[:2], 267))                        # menos de tres
+        self.assertIsNone(form.champion_record(None, 267))
+
+    def test_como_va_la_partida_de_un_vistazo(self):
+        eq = lambda k, v, t: {"kills": k, "value": v, "towers": t}
+        mk = lambda a, b, vistos=True: {"me_team": "ORDER", "teams": {"ORDER": a, "CHAOS": b},
+                                        "players": [{"team": "CHAOS", "value": 1000 if vistos else 0}, {"team": "ORDER", "value": 1000}]}
+        g = self.live.game_state
+        self.assertEqual(g(mk(eq(20, 30000, 3), eq(10, 24000, 1))), ("Vais por delante", "good"))
+        self.assertEqual(g(mk(eq(10, 24000, 1), eq(20, 30000, 3))), ("Vais por detrás", "bad"))
+        self.assertEqual(g(mk(eq(10, 24000, 1), eq(11, 24300, 1))), ("Igualada", "warn"))
+        self.assertEqual(g(mk(eq(20, 30000, 0), eq(10, 24000, 0)))[1], "good")       # oro y bajas, sin torres
+        self.assertEqual(g(mk(eq(20, 30000, 0), eq(10, 24000, 2)))[1], "warn")       # dos a favor y una en contra: pesa una sola
+        self.assertEqual(g(mk(eq(3, 2000, 0), eq(2, 1500, 0)))[1], "warn")           # muy pronto: sin datos con peso
+        self.assertEqual(g(mk(eq(20, 30000, 3), eq(10, 24000, 1), vistos=False))[1], "good")   # sin ver los objetos rivales, el oro no cuenta; bajas y torres sí
+        self.assertIsNone(g({"teams": {}}))
+        self.assertIsNone(g(None))
+
+    def test_aviso_de_la_definitiva(self):
+        n = self.live.level_note
+        self.assertIn("nivel 6) y tú no", n({"level": 5}, {"level": 6}, 7.0, "TOP"))
+        self.assertIn("Tienes la definitiva (nivel 6)", n({"level": 6}, {"level": 5}, 7.0, "MIDDLE"))
+        self.assertEqual(n({"level": 6}, {"level": 6}, 7.0, "TOP"), "")              # los dos la tienen
+        self.assertEqual(n({"level": 4}, {"level": 5}, 7.0, "TOP"), "")              # ninguno la tiene
+        self.assertIn("nivel 11", n({"level": 10}, {"level": 12}, 14.0, "BOTTOM"))   # el último hito que él pasó y tú no
+        self.assertEqual(n({"level": 5}, {"level": 6}, 7.0, "SUPPORT"), "")          # de apoyo no hay duelo de línea
+        self.assertEqual(n({"level": 5}, {"level": 6}, 7.0, "JUNGLE"), "")
+        self.assertEqual(n({"level": 5}, {"level": 6}, 30.0, "TOP"), "")             # tarde: ya no es la línea
+        self.assertEqual(n(None, {"level": 6}, 7.0, "TOP"), "")
 
     def test_aviso_de_vision_baja(self):
         self.assertIn("Visión baja (0,2 por minuto)", self.live.vision_note({"ward": 2.0}, 10.0, "TOP"))

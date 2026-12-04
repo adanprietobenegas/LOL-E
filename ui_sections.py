@@ -68,6 +68,9 @@ def rank_block(ui, parent, title, rk):
         ui.lbl(txt, f"{rk['tier']} {rk['div']}".strip(), 15, TIER_COLORS.get(rk["key"], "fg"), True, True).pack(anchor="w")
         ui.lbl(txt, f"{rk['lp']} PL  ·  {rk['w']}V {rk['l']}D  ·  {rk['wr'] * 100:.0f} %", 10, "dim", anchor="w", wraplength=170,
                justify="left").pack(anchor="w")
+        note = players.rank_note(rk)
+        if note:
+            ui.lbl(inner, note, 10, "warn", True, anchor="w", justify="left", wraplength=260).pack(anchor="w", pady=(6, 0))
     else:
         ui.lbl(row, "Sin clasificar", 13, "dim", True).pack(anchor="w", pady=12)
     return box
@@ -179,6 +182,15 @@ def ago_text(t_ms, now=None):
 
 
 class WaitCard(Section):
+    def session_line(self):
+        """«Esta sesión: 1V 3D · −41 PL» (2 o más partidas seguidas, la última hace menos de 2 horas); '' si no toca."""
+        try:
+            import analysis, sesion
+            games = history_cached()
+            return sesion.summary_line(sesion.current(games, int(time.time() * 1000)), lambda gid: analysis.lp_for(core.CACHE, gid))
+        except Exception:
+            return ""
+
     def tilt(self):
         """Aviso de sesión (2+ derrotas seguidas) con tu propio dato, para antes de entrar en otra cola; None si no toca."""
         try:
@@ -211,7 +223,7 @@ class WaitCard(Section):
 
     def key(self, ctx):
         last = self.last_game()
-        return (ctx["msg"], ctx["linked"], ctx.get("phase"), self.tilt(), last and (last[0].get("id"), last[1], last[2], ago_text(last[0].get("t", 0))))
+        return (ctx["msg"], ctx["linked"], ctx.get("phase"), self.tilt(), self.session_line(), last and (last[0].get("id"), last[1], last[2], ago_text(last[0].get("t", 0))))
 
     def draw_last(self, ctx):
         last = self.last_game()
@@ -253,6 +265,9 @@ class WaitCard(Section):
         hint = ((queued or "Entra en una cola: esta ventana se activa sola al empezar la selección.") if ctx["linked"]
                 else "Después entra en una cola: esta ventana se activa sola al empezar la selección.")
         ui.autowrap(ui.lbl(c, hint, 10, "dim", anchor="w", justify="left"), c).pack(anchor="w", pady=(4, 0))
+        sess = self.session_line()
+        if sess and ctx["linked"]:
+            ui.lbl(c, sess, 11, "fg", True, anchor="w").pack(anchor="w", pady=(8, 0))
         note = self.tilt()
         if note and ctx["linked"]:
             lab = ui.autowrap(ui.lbl(c, note, 10, "warn", True, anchor="w", justify="left"), c)
@@ -484,23 +499,51 @@ class FormCard(Section):
     """Inicio: «Tu forma reciente». Qué ha cambiado en tus últimas partidas de la Grieta frente a las anteriores (visión, muertes, súbditos, daño),
     con una frase arriba que dice lo más importante. Todo sale de tu historial guardado (ver `form.py`); sin muestra suficiente no aparece."""
 
+    ROLES = ("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "SUPPORT")
+    role = None   # la línea elegida en el selector (None: todas)
+    ctx = None
+
+    def roles(self):
+        """Las líneas con partidas suficientes para sacar una tendencia propia."""
+        try:
+            games = history_cached()
+            return [r for r in self.ROLES if form.trends(games, role=r)]
+        except Exception:
+            return []
+
     def trends(self):
         try:
-            return form.trends(history_cached())
+            if self.role and self.role not in self.roles():
+                self.role = None
+            return form.trends(history_cached(), role=self.role)
         except Exception:
             core.log_exc("Tu forma reciente")
             return None
 
     def key(self, ctx):
+        self.ctx = ctx
         t = self.trends()
-        return tuple((r["key"], round(r["now"], 2), r["tone"]) for r in t["rows"]) + (t["wins"],) if t else None
+        if not t:
+            return None
+        return (self.role, tuple(self.roles()), tuple((r["key"], round(r["now"], 2), r["tone"]) for r in t["rows"]), t["wins"])
+
+    def pick_role(self, name):
+        self.role = next((r for r in self.ROLES if ROLES_ES[r] == name), None)
+        if self.ctx is not None:
+            self.refresh(self.ctx, True)
 
     def build(self, ctx):
         ui = self.ui
         t = self.trends()
         if not t:
             return
-        c = ui.card(self.box, f"Tu forma reciente · últimas {t['n']} partidas de la Grieta")
+        c = ui.card(self.box, f"Tu forma reciente · últimas {t['n']} partidas" + (f" de {ROLES_ES[self.role].lower()}" if self.role else " de la Grieta"))
+        roles = self.roles()
+        if len(roles) >= 2:   # con partidas de más de una línea, se puede ver la tendencia de cada una por separado
+            names = ["Todas"] + [ROLES_ES[r] for r in roles]
+            seg = ui.seg(c, names, ROLES_ES.get(self.role, "Todas"), self.pick_role, height=26)
+            seg.pack(anchor="w", pady=(0, 8))
+            seg.set(ROLES_ES.get(self.role, "Todas"))
         tone = "bad" if any(r["tone"] == "bad" for r in t["rows"]) else "good" if any(r["tone"] == "good" for r in t["rows"]) else "dim"
         ui.lbl(c, form.headline(t), 12, tone, True, anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(0, 8))
         grid = ui.frame(c)
@@ -1097,19 +1140,21 @@ class TurnCard(Section):
 
     def key(self, ctx):
         r, s = ctx["r"], ctx["session"]
-        return (r["turn"], s["timer"]["phase"], r["role"], self.step(s), r["mode"]["kind"], comp_line(r.get("enemy_stats")), comp_line(r.get("ally_stats")))
+        return (r["turn"], s["timer"]["phase"], r["role"], self.step(s), r["mode"]["kind"], comp_line(r.get("enemy_stats")), comp_line(r.get("ally_stats")),
+                ctx["width"] < 600, ctx["width"] < 660)
 
     def build(self, ctx):
         ui, r, session = self.ui, ctx["r"], ctx["session"]
         sr = r["mode"]["kind"] == "sr"
+        narrow = ctx["width"] < 600   # estrecha: emblema y título más pequeños, para que el título («Selección en curso») no salga cortado
         c = ui.card(self.box)
         row = ui.frame(c)
         row.pack(fill="x")
         st_col = {"ban": "bad", "pick": "good"}.get(r["turn"])
         tk.Frame(row, width=4, bg=ui.hexm(PAL[st_col]) if st_col else ui.hexm(ui.acc)).pack(side="left", fill="y", padx=(0, 12))
         if sr and r["role"] in ROLES_ES:
-            emblem = ctk.CTkLabel(row, image=ui.role_icon(r["role"], 56), text="")
-            emblem.pack(side="left", padx=(0, 16))
+            emblem = ctk.CTkLabel(row, image=ui.role_icon(r["role"], 40 if narrow else 56), text="")
+            emblem.pack(side="left", padx=(0, 10 if narrow else 16))
             if ui.anim and ui.anim_on():
                 self.enter(emblem, r["role"])
         self.timer_lbl = ctk.CTkLabel(row, text="")
@@ -1125,7 +1170,7 @@ class TurnCard(Section):
         head.pack(anchor="w")
         dot_lbl = ui.lbl(head, "●", 16, dot)
         dot_lbl.pack(side="left", padx=(0, 8))
-        ui.lbl(head, title, 20, "fg", True, True).pack(side="left")
+        ui.lbl(head, title, 15 if narrow else 20, "fg", True, True).pack(side="left")
         if turn and ui.anim_on():
             ui.pulse(dot_lbl, ui.hexm(dot), ui.hexm("dim"))
         if sr:
@@ -1141,7 +1186,7 @@ class TurnCard(Section):
                 ui.lbl(steps, "●" if i <= idx else "○", 9, ui.acc if i <= idx else "dim").pack(side="left")
                 ui.lbl(steps, f" {name}", 9, "fg" if i == idx else "dim", i == idx).pack(side="left")
                 if i < len(self.STEPS) - 1:
-                    ui.lbl(steps, "  ─  ", 9, "dim").pack(side="left")
+                    ui.lbl(steps, " · " if narrow else "  ─  ", 9, "dim").pack(side="left")
         else:
             ui.lbl(left, f"{r['mode']['group'] or 'Otro modo'}  ·  sin roles ni bans", 11, "dim").pack(anchor="w", pady=(2, 0))
         lines = sr and (comp_line(r.get("enemy_stats")) or comp_line(r.get("ally_stats")))
@@ -1634,7 +1679,8 @@ class Recs(Section):
             pass
 
     def toggle_filters(self):
-        if getattr(self, "filter_box", None) is None:   # aún no se ha pintado la barra (o la tarjeta se está rehaciendo): nada que plegar
+        fb = getattr(self, "filter_box", None)
+        if fb is None or not fb.winfo_exists():   # aún no se ha pintado la barra (o la tarjeta se está rehaciendo): nada que plegar
             return
         ui = self.ui
         folds = ui.conf.setdefault("folds", {})
@@ -2531,12 +2577,21 @@ class PlanCard(Section):
         except Exception:
             core.log_exc("Plan de la partida: objetivo")
         try:
-            t = form.trends(history_cached())
+            t = form.trends(history_cached(), role=role)   # solo partidas de esta línea: tu media de apoyo no es la de tirador
             personal = form.next_goal(t)
             if personal:
                 out.append(("PARA TI", personal.split(": ", 1)[-1][:1].upper() + personal.split(": ", 1)[-1][1:], ui.acc))
         except Exception:
             core.log_exc("Plan de la partida: forma")
+        try:
+            rec = form.champion_record(history_cached(), cid, role)
+            if rec:
+                w, n, kda = rec
+                kda_txt = f"{kda:.1f}".replace(".", ",")
+                out.append(("CON " + name(cid, ui.champs).upper(), f"{w} victorias en tus últimas {n} partidas con él (KDA medio {kda_txt}).",
+                            "good" if w / n >= 0.6 else "bad" if w / n <= 0.4 else "fg"))
+        except Exception:
+            core.log_exc("Plan de la partida: tu campeón")
         opp = r.get("lane_opp")
         if opp and opp in ui.champs and lane:
             try:
@@ -2559,7 +2614,7 @@ class PlanCard(Section):
         if r["mode"]["kind"] != "sr" or not r.get("mine_locked"):
             return ("no",)
         lines, loading = self.lines(r)
-        return (r.get("mine"), r.get("lane_opp"), tuple(l[1] for l in lines), loading)
+        return (r.get("mine"), r.get("lane_opp"), tuple(l[1] for l in lines), loading, ctx["width"] < 560)
 
     def build(self, ctx):
         ui, r = self.ui, ctx["r"]
@@ -2572,9 +2627,14 @@ class PlanCard(Section):
         if not lines:
             return
         c = ui.card(self.box, "Tu plan para esta partida")
+        narrow = ctx["width"] < 560   # estrecha: el rótulo va encima del texto (al lado, el texto se salía por la derecha)
         for label, text, color in lines:
             row = ui.frame(c)
-            row.pack(fill="x", pady=(4, 0))
+            row.pack(fill="x", pady=(6 if narrow else 4, 0))
+            if narrow:
+                ui.lbl(row, label, 9, "dim", True, anchor="w").pack(anchor="w")
+                ui.lbl(row, text, 11, color, True, anchor="w", justify="left", wraplength=max(200, ctx["width"] - 90)).pack(anchor="w")
+                continue
             ui.lbl(row, label, 9, "dim", True, width=130, anchor="w").pack(side="left", anchor="n", pady=(2, 0))
             ui.lbl(row, text, 11, color, True, anchor="w", justify="left", wraplength=max(240, ctx["width"] - 230)).pack(side="left", fill="x", expand=True)
 

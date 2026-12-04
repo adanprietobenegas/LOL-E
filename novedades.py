@@ -10,6 +10,14 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.9", "fecha": "4 de diciembre de 2026", "titulo": "Un vistazo a la partida y arreglos de ventana", "items": [
+        ("nuevo", 'En vivo: junto al reloj, cómo va la partida de un vistazo («Vais por delante», «Igualada» o «Vais por detrás») y, en cada barra, la cifra del que va ganando con el color de su lado.'),
+        ("nuevo", 'Inicio: «Esta sesión» con tus victorias, derrotas y PL de hoy; «Tu forma reciente» con selector de línea; nota de rango (serie, descenso o cerca del límite de división).'),
+        ("nuevo", 'En partida: aviso de la definitiva frente a tu rival de línea (niveles 6, 11 y 16) y «Con tu campeón» en «Tu plan» con tus últimas partidas con él.'),
+        ("mejora", '«Tu plan» y «Tu forma reciente» tienen en cuenta tu línea: de apoyo ya no se habla de súbditos, y el resumen compara con tu media de esa misma línea.'),
+        ("arreglo", 'El botón amarillo de actualizar ya no queda oculto con la ventana pequeña, y la ventana ya no se queda a medio ancho tras abrir Ajustes.'),
+        ("arreglo", 'Ventana estrecha: «Selección en curso» y las cifras de las barras de «En vivo» ya no salen cortadas.'),
+    ]},
     {"v": "1.36.8", "fecha": "3 de diciembre de 2026", "titulo": "Tu plan, avisos de objetivos y buscador de ajustes", "items": [
         ("nuevo", 'Selección: «Tu plan para esta partida» con el campeón bloqueado: tu objetivo de línea, tu objetivo personal (de «Tu forma reciente») y cómo te va contra tu rival, con una frase clara.'),
         ("nuevo", 'En partida, un aviso sonoro (una sola vez) cuando el Barón, el dragón, el Heraldo o las larvas están a 30 segundos de salir. Se activa en Ajustes › «Ventana y partida».'),

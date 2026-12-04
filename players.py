@@ -26,8 +26,26 @@ def rank_info(q):
         return None   # sin clasificar (el cliente manda «NONE» en vez de dejarlo vacío)
     t = q["tier"].upper()
     w, l = q.get("wins", 0), q.get("losses", 0)
+    warn = q.get("warnings") if isinstance(q.get("warnings"), dict) else {}
     return {"key": t, "tier": TIERS_ES.get(t, t.title()), "div": "" if t in APEX else q.get("division", ""),
-            "lp": q.get("leaguePoints", 0), "w": w, "l": l, "wr": (w / (w + l)) if w + l else 0.0}
+            "lp": q.get("leaguePoints", 0), "w": w, "l": l, "wr": (w / (w + l)) if w + l else 0.0,
+            "series": str(q.get("miniSeriesProgress") or ""), "demotion": int(warn.get("demotionWarning") or 0)}
+
+
+def rank_note(rk):
+    """Una frase sobre tu posición en la división, solo con lo que da el cliente: serie de ascenso en curso, aviso de descenso o estar en el límite (10 PL o menos,
+    fuera de los rangos altos). '' si no hay nada que decir. No se inventa ninguna regla de descenso."""
+    if not rk:
+        return ""
+    series = "".join(rk.get("series") or "")
+    if series and set(series.upper()) <= set("WLN"):
+        gano, perdi = series.upper().count("W"), series.upper().count("L")
+        return f"Serie de ascenso en curso: {gano} victorias y {perdi} derrotas."
+    if rk.get("demotion"):
+        return "El cliente marca un aviso de descenso en este rango."
+    if rk.get("key") not in APEX and rk.get("lp", 99) <= 10:
+        return f"Estás cerca del límite de la división ({rk['lp']} PL)."
+    return ""
 
 
 def load_profile(lcu):

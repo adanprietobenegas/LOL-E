@@ -93,6 +93,23 @@ TOPICS = [
      "En la selección, la tarjeta «Mejores campeones contra tus rivales» enseña los 5 campeones que más ganan a tu rival de línea y los 3 que más ganan a cada uno de los demás rivales elegidos, "
      "con el porcentaje y las partidas de cada cruce. Aparte de la afinidad: aquí solo cuenta el enfrentamiento. Marca los que tienes.", "Asesor",
      "mejores contra rivales counter enemigos enfrentamiento seleccion picks"),
+    ("forma", "¿Dónde veo cómo estoy jugando últimamente?",
+     "En Inicio, «Tu forma reciente» compara tus últimas 10 partidas de la Grieta con las 20 anteriores (visión, muertes, súbditos y daño por minuto) y te pone un objetivo para la "
+     "siguiente. Con el campeón bloqueado, «Tu plan para esta partida» lo junta con tu objetivo de línea y con cómo te va contra tu rival.", "Asesor",
+     "forma reciente racha tendencia plan objetivo vision muertes subditos dano sesion"),
+    ("suben", "¿Dónde veo qué campeones suben en victorias este parche?",
+     "En Inicio, la tarjeta «Suben este parche» (tu línea de siempre); en la selección, una franja con la línea que te ha tocado; y completa, en Parche › Estadísticas "
+     "(también por línea). Solo salen cambios que superan el margen de error.", "Asesor", "suben victorias parche winrate campeones auge tendencia"),
+    ("avisos", "¿Qué avisos suenan o salen durante la partida?",
+     "Suena un sonido suave cuando ya puedes comprar tu siguiente objeto y otro, una sola vez, 30 segundos antes de que salgan el Barón, el dragón, el Heraldo o las larvas. "
+     "Salen escritos, en la línea azul de «En vivo», un aviso de visión baja y otro de súbditos por detrás de tu rival antes del minuto 10. Todo se ajusta en Ajustes.", "ajustes",
+     "avisos sonido barón dragon heraldo larvas vision subditos alerta compra"),
+    ("aleatorio", "¿Qué es el aleatorizador?",
+     "En Inicio, sortea campeón, runas, hechizos, objetos y habilidades para una partida distinta, con filtros de línea y de tipo de objetos. Solo propone: el campeón lo eliges tú en "
+     "el cliente, y las runas y los objetos solo se envían si pulsas su botón.", "Asesor", "aleatorio sorteo random aleatorizador azar divertido"),
+    ("buscar_ajuste", "¿Cómo encuentro un ajuste concreto?",
+     "Arriba de Ajustes hay un buscador: escribe una palabra y quedan solo las secciones que la mencionan, ya desplegadas. Sin texto, cada sección se pliega y se despliega pulsando su título.",
+     "ajustes", "buscar ajuste ajustes buscador seccion plegar"),
     ("actualizar", "¿Cómo busco actualizaciones sin cerrar la app?",
      "Pulsa el número de versión de arriba (vX.Y.Z) y verás «buscando…», «al día ✓» o «hay una nueva». También está en Ajustes › «Buscar actualizaciones ahora».", "ajustes",
      "actualizar actualizacion version nueva buscar update"),

@@ -40,7 +40,21 @@ def current(games, now_ms):
         if not e["w"]:
             break
         ws += 1
-    return {"n": len(sess), "w": wins, "l": len(sess) - wins, "loss_streak": ls, "win_streak": ws}
+    return {"n": len(sess), "w": wins, "l": len(sess) - wins, "loss_streak": ls, "win_streak": ws, "ids": [e.get("id") for e in sess]}
+
+
+def summary_line(sess, lp_for):
+    """«Esta sesión: 1V 3D · −41 PL»: lo que llevas desde que empezaste a jugar. `lp_for(id)` da los PL de una partida ({d: ...}) o None si no se guardaron:
+    solo se suman los que se conocen y, si falta alguno, no se da el total (un dato a medias engaña). '' con menos de 2 partidas o sin sesión."""
+    if not sess or sess.get("n", 0) < 2:
+        return ""
+    txt = f"Esta sesión: {sess['w']}V {sess['l']}D"
+    known = [(lp_for(i) or {}).get("d") for i in sess.get("ids") or []]
+    deltas = [d for d in known if d is not None]
+    if deltas and len(deltas) == len(known):
+        total = sum(deltas)
+        txt += f" · {'+' if total > 0 else '−' if total < 0 else '±'}{abs(total)} PL"
+    return txt
 
 
 def after_losses(games):

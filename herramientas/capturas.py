@@ -114,7 +114,7 @@ ui = g.GUI(conf, champs)
 if os.environ.get("LOLE_PERFIL"):
     ui.kit.open_prof = {"fake0"}
 errs = []
-ui.root.report_callback_exception = lambda *a: (errs.append(a[1]), print("ERROR en callback:", repr(a[1]), flush=True))
+ui.root.report_callback_exception = lambda *a: (errs.append(a[1]), print("ERROR en callback:", repr(a[1]), flush=True), os.environ.get("LOLE_TRAZA") and __import__("traceback").print_exception(*a))
 _log = l.log_exc
 l.log_exc = g.core.log_exc = lambda where, exc_info=None: (print("ERROR registrado:", where, repr(sys.exc_info()[1]), flush=True), errs.append(where))
 
@@ -281,6 +281,8 @@ def vista(v):
 PASOS = [
     ("01_espera_sin_cliente", lambda: (ui.link(False), ui.idle(l.player_info(P), "Abre el cliente de League of Legends para empezar.")), 3500),
     ("02_inicio_conectado", lambda: (ui.link(True), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras.")), 3500),
+    ("02a_actualizacion_pendiente", lambda: (ui.link(True), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."), setattr(ui, "update_info", {"version": "1.99.0"}), ui.show_update_button(), ui.update_link()), 2500),
+    ("02a2_sin_actualizacion", lambda: (ui.update_btn.pack_forget(), setattr(ui, "update_info", None)), 800),
     ("02b_inicio_aleatorio", lambda: (ui.link(True), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."), setattr(ui.idle_secs[5], "open", True), ui.idle_secs[5].roll()), 4500),
     ("03_seleccion_turno", lambda: (push(ses), ui.players(team)), 6000),
     ("03b_seleccion_baneos", lambda: push({**ses, "timer": {**ses["timer"], "phase": "PLANNING"}, "actions": [[{"actorCellId": 0, "type": "ban", "isInProgress": True, "completed": False}]]}), 4000),

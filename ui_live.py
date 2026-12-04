@@ -142,8 +142,10 @@ class BarRow:
         self.cv.itemconfigure(self.left_bar, fill=ca)
         self.cv.itemconfigure(self.right_bar, fill=cb)
         fg, dim = self.ui.hexm(PAL["fg"]), self.ui.hexm(PAL["dim"])
-        self.cv.itemconfigure(self.t_left, text=fmt(a), fill=fg if mine_on else dim)
-        self.cv.itemconfigure(self.t_right, text=fmt_b(b), fill=fg if other_on else dim)
+        lead_a = ca if a > b and ca != NEUTRAL else fg   # el que va por delante, con el color de su lado (verde el tuyo, rojo el rival)
+        lead_b = cb if b > a and cb != NEUTRAL else fg
+        self.cv.itemconfigure(self.t_left, text=fmt(a), fill=lead_a if mine_on else dim)
+        self.cv.itemconfigure(self.t_right, text=fmt_b(b), fill=lead_b if other_on else dim)
         self.cv.itemconfigure(self.t_title, text=self.title + (f" · {note}" if missing else ""))
         if missing:
             self.cv.coords(self.left_bar, 0, S(20), S(self.W), S(27))
@@ -379,7 +381,7 @@ class LiveView:
         self.snap, self.opp, self.plan = None, 0, None
         self.cells = {}
         self.board_built = False
-        W = max(240, min(width - 100, 980))
+        W = max(200, min(width - 130, 980))   # con holgura para el relleno de las tarjetas: a 560 px las cifras de la derecha de las barras salían cortadas
         card = tk.Frame(strip, bg=ui.hexm(PAL["card2"]))
         card.pack(fill="x")
         ui.reg("vivo.tira", card)
@@ -389,6 +391,9 @@ class LiveView:
         head.pack(fill="x")
         self.clock = ui.lbl(head, "EN VIVO", 10, "fg", True)
         self.clock.pack(side="left")
+        self.state = ui.lbl(head, "", 10, "dim", True)   # cómo va la partida de un vistazo: «Vais por delante», «Igualada» o «Vais por detrás»
+        self.state.pack(side="left", padx=(12, 0))
+        ui.tip(self.state, "Se calcula con las bajas, el oro en objetos y las torres de los dos equipos (la diferencia tiene que ser clara).")
         self.gold = ui.lbl(head, "", 10, "dim")
         self.gold.pack(side="right")
         if compact and W >= 480:   # las dos barras lado a lado (si caben) y los objetivos en una sola línea
@@ -489,6 +494,8 @@ class LiveView:
         c_mine = ui.hexm(PAL["good"]) if known else NEUTRAL
         c_other = ui.hexm(PAL["bad"]) if known else NEUTRAL
         self.clock.configure(text=f"EN VIVO  ·  {live.clock(snap['t'])}")
+        st = live.game_state(snap) if known else None
+        self.state.configure(text=f"●  {st[0]}" if st else "", fg=ui.hexm(PAL[st[1]]) if st else ui.hexm(PAL["dim"]))
         self.gold.configure(text=f"Tu oro: {snap['gold']}" if snap.get("gold") else "")
         teams = snap["teams"]
         a, b = teams.get(kmine, {}), teams.get(kother, {})
@@ -509,7 +516,9 @@ class LiveView:
         goal = live.cs_goal_note(*(live.duel(snap, opp_cid) or (None, None)), snap["t"] / 60, (plan or {}).get("role") or "")
         me_ = next((p for p in snap.get("players", []) if p.get("me")), None)
         sight = live.vision_note(me_, snap["t"] / 60, (plan or {}).get("role") or "")
-        self._text(self.timer, "timer_on", " ".join(x for x in (goal, sight, live.timers(snap)) if x), 6)
+        pair = live.duel(snap, opp_cid) or (None, None)
+        spike = live.level_note(*pair, snap["t"] / 60, (plan or {}).get("role") or "")
+        self._text(self.timer, "timer_on", " ".join(x for x in (goal, spike, sight, live.timers(snap)) if x), 6)
         self.duel.set(pareja, opp_cid)
         champ = ui.champs.get((plan or {}).get("cid"))
         items = live.itemization(other, ui.items or {})

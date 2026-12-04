@@ -417,7 +417,7 @@ class AnalysisView:
         if not rows:
             return
         ui = self.ui
-        where = f"con {champ_name} ({cmp['n']} partidas)" if cmp["scope"] == "champ" and champ_name else f"en este modo ({cmp['n']} partidas)"
+        where = analysis.average_where(cmp, champ_name)
         ui.lbl(host, f"Frente a tu media {where}", 10, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
         box = ui.frame(host)
         box.pack(anchor="w", pady=(0, 8))

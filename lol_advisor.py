@@ -18,7 +18,7 @@ import synergy
 import trends
 from sounds import SOUNDS, PHASES, NONE, FILE, phase_cfg, play_file, synth_wav, play_alert, play_phase, beep  # noqa: F401  (los usa la ventana)
 
-APP_NAME, APP_VERSION = "LOL-E", "1.36.8"
+APP_NAME, APP_VERSION = "LOL-E", "1.36.9"
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 # instalado: los datos de cada usuario van a su perfil; en desarrollo, junto al script
@@ -1524,7 +1524,7 @@ def run(conf, champs, ui):
                     try:  # análisis de la partida que acaba de terminar, listo en la pestaña «Partida»
                         g = (lcu.get("/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=1") or {})["games"]["games"][0]
                         missing = bool(cur_gid and str(g["gameId"]) != str(cur_gid))
-                        if missing and end_tries < 8:
+                        if missing and end_tries < 15:   # el historial de Arena tardó más de un minuto en listar la partida (03/12): dos minutos de margen
                             # el cliente aún no lista la partida recién terminada: sin esto se analizaba la anterior
                             if not end_tries:
                                 ui.idle(player_info(P), "Partida terminada. Esperando a que el cliente la registre…")

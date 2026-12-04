@@ -38,16 +38,19 @@ def _avg(games, key, mode):
     return sum(g[key] for g in ok) / len(ok)
 
 
-def trends(games, recent=RECENT, before=BEFORE):
+def trends(games, recent=RECENT, before=BEFORE, role=None):
     """`games`: registros de history.py, de la más reciente a la más antigua. Devuelve {n, m, wins, rows} o None si no hay muestra.
     `rows`: [{key, label, now, prev, change, tone, now_txt, prev_txt}], `change` = cambio relativo (+0,25 = un 25 % más que antes) y `tone` «good», «bad» o
     «dim» (cambio de menos del 15 %). `wins`: (victorias, partidas) de las últimas."""
-    ok = [g for g in games or [] if usable(g)]
+    role = {"UTILITY": "SUPPORT"}.get(role, role)
+    ok = [g for g in games or [] if usable(g) and (not role or {"UTILITY": "SUPPORT"}.get(g.get("r"), g.get("r")) == role)]   # con `role`, solo partidas de esa línea
     last, prev = ok[:recent], ok[recent:recent + before]
     if len(last) < MIN_RECENT or len(prev) < MIN_BEFORE:
         return None
     rows = []
     for key, label, mode, dec, up_good in METRICS:
+        if key == "cs" and role == "SUPPORT":   # de apoyo no se farmea: los súbditos no dicen nada
+            continue
         a, b = _avg(last, key, mode), _avg(prev, key, mode)
         if a is None or not b:
             continue
@@ -59,6 +62,15 @@ def trends(games, recent=RECENT, before=BEFORE):
         return None
     return {"n": len(last), "m": len(prev), "wins": (sum(1 for g in last if g.get("w")), len(last)),
             "prev_wins": (sum(1 for g in prev if g.get("w")), len(prev)), "rows": rows}
+
+
+def champion_record(games, cid, role=None, n=10):
+    """Cómo te ha ido con este campeón (en tu línea, si se da) en tus últimas `n` partidas de la Grieta con él: (victorias, partidas, KDA medio) o None con menos de 3."""
+    mine = [g for g in games or [] if usable(g) and g.get("c") == cid and (not role or {"UTILITY": "SUPPORT"}.get(g.get("r"), g.get("r")) == {"UTILITY": "SUPPORT"}.get(role, role))][:n]
+    if len(mine) < 3:
+        return None
+    kda = sum(g["k"] + (g.get("a") or 0) for g in mine) / max(1, sum(g.get("de") or 0 for g in mine))
+    return sum(1 for g in mine if g.get("w")), len(mine), kda
 
 
 GOALS = {"v": "vuelve a {prev} de visión por minuto", "de": "no pases de {prev} muertes", "cs": "vuelve a {prev} súbditos por minuto",

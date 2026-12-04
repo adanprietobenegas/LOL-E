@@ -7,6 +7,13 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.9   (4 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · live.game_state + indicador en LiveView y cifra del líder con el color de su lado (BarRow.update); sesion.summary_line; FormCard con selector de línea;
+    players.rank_note; live.level_note; form.champion_record; form/vs_average por línea; gui: botón de actualizar con prioridad, vigilante de acoplado y fit_version_label;
+    ajustes de ventana estrecha. comprobar_todo en verde al publicar; visto solo en capturas y pruebas, no en una partida real.
+
 VERSIÓN 1.36.8   (3 de diciembre de 2026)
 ---------------------------------------------------------------------
 
