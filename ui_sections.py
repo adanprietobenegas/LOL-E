@@ -527,8 +527,14 @@ class FormCard(Section):
             return None
         return (self.role, tuple(self.roles()), tuple((r["key"], round(r["now"], 2), r["tone"]) for r in t["rows"]), t["wins"])
 
+    SHORT = {"TOP": "Sup.", "JUNGLE": "Jng.", "MIDDLE": "Cen.", "BOTTOM": "Tir.", "UTILITY": "Apo.", "SUPPORT": "Apo."}   # en ventana estrecha los seis botones no caben con el nombre entero
+
+    def label(self, r, narrow):
+        return self.SHORT.get(r, ROLES_ES[r]) if narrow else ROLES_ES[r]
+
     def pick_role(self, name):
-        self.role = next((r for r in self.ROLES if ROLES_ES[r] == name), None)
+        narrow = bool(self.ctx and self.ctx.get("width", 999) < 620)
+        self.role = next((r for r in self.ROLES if self.label(r, narrow) == name), None)
         if self.ctx is not None:
             self.refresh(self.ctx, True)
 
@@ -540,10 +546,12 @@ class FormCard(Section):
         c = ui.card(self.box, f"Tu forma reciente · últimas {t['n']} partidas" + (f" de {ROLES_ES[self.role].lower()}" if self.role else " de la Grieta"))
         roles = self.roles()
         if len(roles) >= 2:   # con partidas de más de una línea, se puede ver la tendencia de cada una por separado
-            names = ["Todas"] + [ROLES_ES[r] for r in roles]
-            seg = ui.seg(c, names, ROLES_ES.get(self.role, "Todas"), self.pick_role, height=26)
+            narrow = ctx["width"] < 620
+            names = ["Todas"] + [self.label(r, narrow) for r in roles]
+            cur = self.label(self.role, narrow) if self.role else "Todas"
+            seg = ui.seg(c, names, cur, self.pick_role, height=26)
             seg.pack(anchor="w", pady=(0, 8))
-            seg.set(ROLES_ES.get(self.role, "Todas"))
+            seg.set(cur)
         tone = "bad" if any(r["tone"] == "bad" for r in t["rows"]) else "good" if any(r["tone"] == "good" for r in t["rows"]) else "dim"
         ui.lbl(c, form.headline(t), 12, tone, True, anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(0, 8))
         grid = ui.frame(c)
@@ -2601,10 +2609,11 @@ class PlanCard(Section):
                 w = ui_opp.wr_vs(ui, rows, opp)
                 if w:
                     rival = name(opp, ui.champs)
-                    hint = ("cruce favorable: aprovéchalo" if w[0] >= 53 else "cruce difícil: juega seguro hasta tener tus objetos" if w[0] <= 47 else "cruce igualado")
+                    enough = w[1] >= 300   # con pocas partidas el margen de error es de varios puntos: no se da veredicto
+                    hint = ("pocas partidas: tómalo solo como orientación" if not enough else "cruce favorable: aprovéchalo" if w[0] >= 53 else "cruce difícil: juega seguro hasta tener tus objetos" if w[0] <= 47 else "cruce igualado")
                     pct, n = f"{w[0]:.1f}".replace(".", ","), f"{w[1]:,}".replace(",", ".")
                     out.append(("CONTRA " + rival.upper(), f"{pct} % de victorias con tu campeón ({n} partidas): {hint}.",
-                                "good" if w[0] >= 53 else "bad" if w[0] <= 47 else "fg"))
+                                "good" if enough and w[0] >= 53 else "bad" if enough and w[0] <= 47 else "fg"))
             except Exception:
                 core.log_exc("Plan de la partida: rival")
         return out, loading

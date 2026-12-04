@@ -205,7 +205,7 @@ def threats(players, team, limit=2):
     return sorted(hot, key=lambda p: (p["k"] - p["d"], p["value"]), reverse=True)[:limit]
 
 
-BARON_SPAWN, BARON_RESPAWN = 1200, 360   # el Barón sale a los 20:00 y 6 min después de caer (parche 26.x; las fuentes coinciden). El dragón y las larvas NO se
+BARON_SPAWN, BARON_RESPAWN = 1200, 360   # el Barón sale a los 20:00 y 6 min después de caer (parche 26.x; las fuentes coinciden). Dragón, larvas y Heraldo tienen sus propias constantes más abajo; antes no se
 # incluyen: las fuentes discrepan y no se ha podido confirmar el tiempo actual
 DRAKE_SPAWN, DRAKE_RESPAWN = 300, 300     # dragón elemental: a los 5:00 y 5 min tras caer (wiki oficial, página «Dragon pit»). Con el alma o el Ancestral ya no se avisa: no está confirmado
 GRUBS_SPAWN, GRUBS_END = 480, 885         # larvas del Vacío: aparecen a los 8:00, una sola vez por partida, y se van a los 14:45 (wiki oficial, parche 25.09 en adelante)
@@ -317,9 +317,13 @@ def level_note(yo, rival, minutes, role):
     a, b = yo.get("level") or 0, rival.get("level") or 0
     for sp in sorted(SPIKES, reverse=True):
         if b >= sp > a:
-            return f"Tu rival ya tiene la definitiva (nivel {sp}) y tú no: no te adelantes hasta tenerla."
+            if sp == SPIKES[0]:
+                return f"Tu rival ya tiene la definitiva (nivel {sp}) y tú no: no te adelantes hasta tenerla."
+            return f"Tu rival ya sube la definitiva (nivel {sp}) y tú aún no: no te adelantes hasta subirla."
         if a >= sp > b:
-            return f"Tienes la definitiva (nivel {sp}) y tu rival no: es tu momento para presionar."
+            if sp == SPIKES[0]:
+                return f"Tienes la definitiva (nivel {sp}) y tu rival no: es tu momento para presionar."
+            return f"Subes la definitiva (nivel {sp}) y tu rival aún no: es tu momento para presionar."
     return ""
 
 
@@ -329,18 +333,24 @@ def cs_goal_note(yo, rival, minutes, role):
     if role not in ("TOP", "MIDDLE", "BOTTOM", "JUNGLE") or not yo or not rival or not (4.5 <= minutes < 10.2):
         return ""
     gap = (rival.get("cs") or 0) - (yo.get("cs") or 0)
+    if role == "JUNGLE":   # un campamento más o menos es normal tras una invasión o una emboscada: solo avisa una diferencia grande
+        if gap < 20:
+            return ""
+        return f"Vas {gap} de farmeo por detrás del jungla rival: limpia tus campamentos antes de forzar más jugadas."
     if gap < 12:
         return ""
+    if minutes >= 8:   # a estas alturas recortar todo hasta el minuto 10 es casi imposible: lo útil es no perder más oleadas
+        return f"Vas {gap} súbditos por detrás de tu rival: no pierdas más oleadas y recorta lo que puedas antes del minuto 10."
     return f"Vas {gap} súbditos por detrás de tu rival: tu objetivo es llegar al minuto 10 a menos de 10."
 
 
 def vision_note(yo, minutes, role):
     """Un recordatorio si tu visión por minuto (la puntuación de visión de la API en vivo) va muy baja: de apoyo, por debajo de 0,8; en el resto de líneas,
-    por debajo de 0,3. Entre el minuto 8 y el 30; antes no hay muestra y después ya da igual. '' si no toca o no hay dato."""
+    por debajo de 0,3 (0,6 en la jungla, que se mueve más por el mapa). Entre el minuto 8 y el 30; antes no hay muestra y después ya da igual. '' si no toca o no hay dato."""
     if not yo or yo.get("ward") is None or not (8 <= minutes < 30):
         return ""
     vpm = yo["ward"] / minutes
-    limit = 0.8 if role in ("SUPPORT", "UTILITY") else 0.3
+    limit = 0.8 if role in ("SUPPORT", "UTILITY") else 0.6 if role == "JUNGLE" else 0.3
     if vpm >= limit:
         return ""
     return f"Visión baja ({vpm:.1f} por minuto): coloca un centinela donde vayas a pelear o a por un objetivo.".replace(".", ",", 1)

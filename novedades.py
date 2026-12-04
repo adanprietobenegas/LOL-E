@@ -10,6 +10,15 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.10", "fecha": "4 de diciembre de 2026", "titulo": "Consejos más justos y partida más clara", "items": [
+        ("nuevo", 'En partida, la banda de arriba muestra también cómo va la partida («Vais por delante», «Igualada» o «Vais por detrás») desde cualquier pantalla.'),
+        ("mejora", 'En partida, la pantalla «En vivo» queda con lo esencial: ya no lleva el tablero de los diez jugadores en la Grieta. Tu siguiente compra sale en verde cuando ya te llega el oro.'),
+        ("mejora", 'Consejos más justos: el apoyo se reconoce por su objeto de misión (también en partidas ya guardadas), el aviso de poco daño no se lo da a los tanques, la visión se compara sin contar al apoyo y los objetivos épicos pesan por tipo (el Barón más, las larvas menos).'),
+        ("mejora", 'Avisos en partida más afinados: la definitiva a nivel 11 y 16 habla de su mejora, la jungla solo avisa con una diferencia grande de farmeo y con menos visión de la que se pide al resto.'),
+        ("mejora", 'El veredicto de «cruce favorable o difícil» solo se da con muchas partidas; con pocas dice que es orientativo. Un 49,9 % ya no sale en rojo.'),
+        ("mejora", '«Tu forma reciente» sin línea elegida ya no cuenta los súbditos de tus partidas de apoyo, y su selector de línea cabe en ventana estrecha.'),
+        ("arreglo", 'La banda de arriba ya no se solapa con el botón en ventana estrecha con la escala de Windows alta, y Ajustes no se descoloca al minimizar.'),
+    ]},
     {"v": "1.36.9", "fecha": "4 de diciembre de 2026", "titulo": "Un vistazo a la partida y arreglos de ventana", "items": [
         ("nuevo", 'En vivo: junto al reloj, cómo va la partida de un vistazo («Vais por delante», «Igualada» o «Vais por detrás») y, en cada barra, la cifra del que va ganando con el color de su lado.'),
         ("nuevo", 'Inicio: «Esta sesión» con tus victorias, derrotas y PL de hoy; «Tu forma reciente» con selector de línea; nota de rango (serie, descenso o cerca del límite de división).'),

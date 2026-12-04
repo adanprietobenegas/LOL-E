@@ -7,6 +7,13 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.10   (4 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · analysis.fix_support/SUPPORT_ITEMS/objective_weight, form._is_support, live.level_note/cs_goal_note/vision_note por línea, gui.update_band (estado, ancho lógico, reloj),
+    ui_game/ui_live sin tablero de los diez en la Grieta, Hint verde si te llega el oro, ui_sections (veredicto con 300+ partidas, selector corto).
+    comprobar_todo en verde al publicar; visto solo en capturas y pruebas, no en una partida real.
+
 VERSIÓN 1.36.9   (4 de diciembre de 2026)
 ---------------------------------------------------------------------
 

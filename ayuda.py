@@ -52,8 +52,8 @@ TOPICS = [
      "En la selección, en «Meta y build» del campeón. Con tu campeón marcado, también en «En vivo»: hechizos, runas (más usada o mayor % de victorias), habilidades, "
      "objetos y botas, con pestañas Más usada, Variantes y Situaciones.", "Partida", "runas build objetos botas hechizos habilidades recomendadas"),
     ("en_partida", "¿Cómo uso la app durante la partida?",
-     "Mira «En vivo»: arriba el marcador, los objetivos (con avisos estimados de dragón, larvas y Barón), tu siguiente objeto y tu objetivo; debajo va tu build (las runas, "
-     "tras un enlace) y después los 10 jugadores, plegados. Si no quieres los datos en vivo, se apagan en Ajustes.", "Partida", "partida jugando en vivo marcador objetivos dragon barón siguiente objeto"),
+     "Mira «En vivo»: arriba el marcador, los objetivos (con avisos estimados de dragón, larvas, Heraldo, Barón e inhibidores), tu siguiente objeto y tu objetivo; debajo va tu build (las runas, "
+     "tras un enlace) y después los rangos de los diez jugadores. Si no quieres los datos en vivo, se apagan en Ajustes.", "Partida", "partida jugando en vivo marcador objetivos dragon barón siguiente objeto"),
     ("terminar", "¿Qué veo al terminar la partida?",
      "En «Partida › Análisis»: primero un resumen; en el análisis completo, la comparación con tu rival y tu media, tu objetivo y el botón para guardar la tarjeta "
      "de la partida.", "Partida", "terminar fin analisis pl resultado tarjeta objetivo"),

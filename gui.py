@@ -280,7 +280,7 @@ class GUI:
         plan = self.ctx.get("plan") or {}
         champ = core.name(plan["cid"], self.champs) if plan.get("cid") in self.champs else ""
         label = self.PHASE_ES.get(phase) or ("En selección" if self.advisor == "select" else "")
-        clock = ""
+        clock, state = "", ""
         try:   # el reloj de la banda: el tiempo de tu turno en la selección, o el de la partida (de la última lectura en directo, avanzado con el reloj local)
             if self.advisor == "select" and self.ctx.get("session"):
                 secs, inf = core.timer_left(self.ctx["session"], self.ctx["got"])
@@ -290,19 +290,23 @@ class GUI:
                 if age <= 30:   # sin lecturas hace rato (cliente caído o juego cerrado) no se sigue contando como si estuviera vivo; y no se adelanta más de una lectura
                     t = int(self.ctx["live"]["t"] + min(age, 12))
                     clock = f"{t // 60}:{t % 60:02d}"
+                    import live as live_mod
+                    st = live_mod.game_state(self.ctx["live"])   # cómo va la partida, también desde otras pantallas
+                    state = st[0] if st and self.root.winfo_width() / self.kit.scale_px() >= 820 else ""   # en ventana estrecha no cabe junto al botón
         except Exception:
-            clock = ""
+            clock, state = "", ""
         # el botón solo si lleva a algo: en cola aún no hay partida que ver, y en la selección sin campeón marcado no hay plan
         self.band_back = selecting and not champ and self.page not in ("partida", "asesor")
         nowhere = self.page != "partida" and (phase in ("Matchmaking", "ReadyCheck") or (selecting and not champ)) and not self.band_back
-        sig = (live, label, champ, self.page == "partida", clock, nowhere, self.band_back)
+        sig = (live, label, champ, self.page == "partida", clock, nowhere, self.band_back, state)
         if sig == self.band_sig:
             return
         self.band_sig = sig
         if not live:
             self.band.pack_forget()
             return
-        self.band_txt.configure(text=f"●  {label}" + (f"  ·  {clock}" if clock else "") + (f"  ·  {champ}" if champ else ""))
+        show_clock = clock and not (self.page == "partida" and phase in ("InProgress", "GameStart", "Reconnect"))   # en «En vivo» la tira ya trae el reloj (y la banda iba hasta 12 s por delante): uno solo
+        self.band_txt.configure(text=f"●  {label}" + (f"  ·  {clock}" if show_clock else "") + (f"  ·  {champ}" if champ else "") + (f"  ·  {state}" if state else ""))
         if nowhere:
             self.band_btn.pack_forget()
         elif not self.band_btn.winfo_manager():
@@ -1451,7 +1455,7 @@ class GUI:
     def after_resize(self):
         self._rs = None
         try:   # el panel de ajustes marcado como abierto pero sin verse: el contenido no puede seguir reservándole sitio
-            if self.dock_open and not self.docking and (self.dock is None or not self.dock.winfo_ismapped()):
+            if self.dock_open and not self.docking and not self.hidden() and (self.dock is None or not self.dock.winfo_ismapped()):
                 self.dock_open = False
                 self.dock_inside = False
         except Exception:

@@ -168,7 +168,7 @@ class Hint:
         self.iid, self.shown, self.last = None, False, None
 
     def set(self, value, bold=True):
-        """value: (frase, id de objeto) o None."""
+        """value: (frase, id de objeto[, ¿ya te llega el oro?]) o None. Con el tercer dato en True el texto sale en verde: se lee por color que ya puedes comprarlo."""
         if value == self.last:
             return
         self.last = value
@@ -183,7 +183,7 @@ class Hint:
                 w.destroy()
             _item(self.ui, self.icon_host, value[1], 26)
             self.iid = value[1]
-        self.text.configure(text=value[0])
+        self.text.configure(text=value[0], fg=self.ui.hexm(PAL["good" if len(value) > 2 and value[2] else "fg"]))
         if not self.shown:
             self.row.pack(fill="x", pady=(8, 0))
             self.shown = True
@@ -276,7 +276,7 @@ class Duel:
         self.note.pack(side="left", padx=(12, 0))
         bars = ui.frame(self.box)
         bars.pack(fill="x")
-        per = 3 if side_by_side and width >= 720 else 2 if side_by_side else 1   # cuántas barras caben en una fila
+        per = 3 if side_by_side and width >= 600 else 2 if side_by_side else 1   # cuántas barras caben en una fila
         w = max(180, (width - 16 * (per - 1)) // per)
         made, row = [], None
         for i, title in enumerate(("Nivel", "Súbditos", "Oro en objetos")):
@@ -438,10 +438,11 @@ class LiveView:
         self.threat_row.pack(anchor="w", fill="x")
         self.threat_key = None
         self.reading = ui.lbl(slots[3], "", 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 110))
-        self.timer = ui.lbl(slots[4], "", 11, "info", True, anchor="w", justify="left", wraplength=max(240, width - 110))
+        self.timer = ui.lbl(slots[4], "", 11, "fg", True, anchor="w", justify="left", wraplength=max(240, width - 110))
         self.reading_on = self.timer_on = False
         self.summary = ""
-        self.fold = ui_vs.collapsible(ui, detail, "Los 10 jugadores en directo" if kind != "other" else "Todos los jugadores en directo", "nivel, objetos y oro de cada uno", "live_board", self._fill_board, open_=False)
+        # en la Grieta y en partida no hay tablero de los diez (en el juego se ven mejor): solo la franja; en los demás modos, sí
+        self.fold = None if detail is None else ui_vs.collapsible(ui, detail, "Los 10 jugadores en directo" if kind != "other" else "Todos los jugadores en directo", "nivel, objetos y oro de cada uno", "live_board", self._fill_board, open_=False)
 
     # ---- tablero de los diez ----
     def _fill_board(self, c):
@@ -565,7 +566,7 @@ class LiveView:
     def _rebuy(self):
         """La siguiente compra y lo que viene después; también al pulsar, sin esperar a la próxima lectura."""
         buy = buy_hint(self.ui, self.snap, self.plan)
-        self.buy.set((buy[0], buy[1]) if buy else None)
+        self.buy.set((buy[0], buy[1], bool(buy[2])) if buy else None)
         self.steps.set(buy)
 
     def _text(self, lab, flag, text, pady):

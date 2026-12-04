@@ -102,6 +102,7 @@ def summary_columns(adv, goal_result, goal_text, extra=""):
     if bad:
         cols.append(("A MEJORAR", bad["title"], (bad.get("detail", "") + (" " + extra if extra else "")).strip(), "warn"))
     good = [x for x in adv or [] if x.get("tone") == "good"]
+    good.sort(key=lambda x: not x.get("detail"))   # primero los que traen explicación: una tarjeta sin texto no dice nada
     if good and len(cols) < 2:
         cols.append(("LO MEJOR", good[0]["title"], good[0].get("detail", ""), "good"))
     return cols

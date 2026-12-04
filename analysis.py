@@ -19,6 +19,7 @@ SMITE = 11
 MONSTERS = {"DRAGON": "dragón", "BARON_NASHOR": "Barón", "RIFTHERALD": "Heraldo", "HORDE": "larvas del Vacío", "ATAKHAN": "Atakhan"}
 ROLE_ES = {"TOP": "Superior", "JUNGLE": "Jungla", "MIDDLE": "Central", "BOTTOM": "Tirador", "SUPPORT": "Apoyo"}
 CHECK = (5, 10, 15, 20)
+SUPPORT_ITEMS = {3865, 3866, 3867, 3869, 3870, 3871, 3876, 3877}   # objeto de misión del apoyo y sus mejoras: quien lo lleva es el apoyo
 
 
 # ------------------------------------------------------------------ líneas
@@ -66,7 +67,9 @@ def infer_roles(parts, frames):
         for p in rest:
             roles[p["participantId"]] = lanes[p["participantId"]]
         if len(bot) >= 2:  # el apoyo es quien menos súbditos hace (o el que el cliente marca como apoyo)
-            sup = next((p for p in bot if p.get("timeline", {}).get("role") == "SUPPORT"), None) or min(bot, key=lambda p: p["stats"].get("totalMinionsKilled", 0))
+            sup = (next((p for p in bot if SUPPORT_ITEMS & {p["stats"].get(f"item{i}", 0) for i in range(7)}), None)  # la misión del apoyo se queda en el inventario
+                   or next((p for p in bot if p.get("timeline", {}).get("role") == "SUPPORT"), None)
+                   or min(bot, key=lambda p: p["stats"].get("totalMinionsKilled", 0)))
             roles[sup["participantId"]] = "SUPPORT"
     return roles
 
@@ -127,6 +130,11 @@ def player(a, pid):
 
 def enemies(a):
     return [p for p in a["players"].values() if p["team"] != a["team"]]
+
+
+def objective_weight(x):
+    """Lo que pesa un objetivo épico al comparar equipos: el Barón vale 2; las larvas salen de tres en tres, así que cada una vale un tercio; el resto, 1."""
+    return {"HORDE": 1 / 3, "BARON_NASHOR": 2}.get(x.get("type"), 1)
 
 
 def mates(a):
@@ -373,14 +381,19 @@ def advice(a, opp, champs=None):
     theirs = [x for x in a["objectives"] if x["team"] != a["team"]]
     if a["objectives"]:
         joined = sum(1 for x in ours if m["pid"] == x["killer"] or m["pid"] in x["assists"])
-        data = f"Objetivos: tu equipo, {len(ours)}; el rival, {len(theirs)}." + (f" Participaste en {joined} de los de tu equipo." if ours else "")
+        by = {}
+        for x in a["objectives"]:   # desglose por tipo (tu equipo-rival): cada larva cuenta aparte en el juego, pero se enseña y se pesa como un grupo
+            k = by.setdefault(x["what"], [0, 0])
+            k[0 if x["team"] == a["team"] else 1] += 1
+        data = "Objetivos (tu equipo-rival): " + ", ".join(f"{w} {c[0]}-{c[1]}" for w, c in by.items()) + "." + (f" Participaste en {joined} de los de tu equipo." if ours else "")
         weight = 75 if role in ("JUNGLE", "SUPPORT") else 38
-        if len(ours) < len(theirs):
+        w_ours, w_theirs = sum(objective_weight(x) for x in ours), sum(objective_weight(x) for x in theirs)
+        if w_ours < w_theirs:
             add("bad", "Perdisteis la lucha por los objetivos épicos", "Dragones, Heraldo, Barón y larvas dan ventajas que se acumulan.", data, weight)
         elif role == "JUNGLE" and ours and joined < len(ours) * 0.6:
             add("bad", "Poca presencia en los objetivos de tu equipo", "Como jungla, tu sitio está en ellos: llega con tiempo y pon visión.", data, weight)
         else:
-            add("good" if len(ours) > len(theirs) else "info", "Objetivos épicos", "", data, 36)
+            add("good" if w_ours > w_theirs else "info", "Objetivos épicos", "", data, 36)
     kteam = sum(1 for k in a["kills"] if player(a, k["killer"]) and player(a, k["killer"])["team"] == a["team"])
     if kteam:
         kp = (m["k"] + m["a"]) / kteam
@@ -395,13 +408,16 @@ def advice(a, opp, champs=None):
             f"Puntuación de visión: {m['vision']} frente a {o['vision']} de {name(opp)} (media de tu equipo: "
             f"{sum(p['vision'] for p in mates(a)) / 5:.0f}).", 68 if m["vision"] < o["vision"] * 0.8 else 32)
     elif role != "SUPPORT":
-        avg = sum(p["vision"] for p in mates(a)) / 5
+        resto = [p["vision"] for p in mates(a) if p.get("role") != "SUPPORT"]   # el apoyo suele duplicar la visión de los demás: no entra en la media
+        avg = sum(resto) / len(resto) if len(resto) >= 2 else 0
         if avg and m["vision"] < avg * 0.6:
             add("bad", "Poca visión", "Colocar y limpiar centinelas da información y evita emboscadas.",
-                f"Tu puntuación de visión fue {m['vision']}, la media de tu equipo {avg:.0f}.", 45)
+                f"Tu puntuación de visión fue {m['vision']}, la media de tus compañeros que no son apoyo {avg:.0f}.", 45)
     if role in ("TOP", "MIDDLE", "BOTTOM"):
         tdmg, tgold = sum(p["dmg"] for p in mates(a)), sum(p["gold"] for p in mates(a))
-        if tdmg and tgold and m["gold"] / tgold >= 0.2 and m["dmg"] / tdmg < 0.14:
+        ttaken = sum(p.get("taken", 0) for p in mates(a))
+        tanque = "Tank" in ((champs or {}).get(m.get("champ"), {}).get("tags") or []) or (ttaken and m.get("taken", 0) / ttaken >= 0.26)   # un tanque aporta aguantando, no con daño
+        if tdmg and tgold and not tanque and m["gold"] / tgold >= 0.2 and m["dmg"] / tdmg < 0.14:
             add("bad", "Poco daño para el oro que tuviste", "Con tanto oro se espera más impacto en las peleas: posición segura y objetos de daño.",
                 f"{m['dmg'] / tdmg * 100:.0f} % del daño de tu equipo con el {m['gold'] / tgold * 100:.0f} % de su oro.", 58)
     out.sort(key=lambda x: -x["w"])
@@ -532,6 +548,22 @@ def headline(a, items):
     return s
 
 
+def fix_support(a):
+    """Corrige en un análisis ya guardado quién es el apoyo de cada equipo: manda el objeto de misión (`SUPPORT_ITEMS`). Los guardados con la regla antigua (menos súbditos)
+    podían dar el apoyo al tirador y recomendarle cosas que no le tocan. Solo cambia a los jugadores de la línea de abajo."""
+    try:
+        pl = list((a.get("players") or {}).values())
+        for team in {p.get("team") for p in pl}:
+            duo = [p for p in pl if p.get("team") == team and p.get("role") in ("BOTTOM", "SUPPORT")]
+            sup = [p for p in duo if SUPPORT_ITEMS & set(p.get("items") or [])]
+            if len(duo) == 2 and len(sup) == 1:
+                for p in duo:
+                    p["role"] = "SUPPORT" if p is sup[0] else "BOTTOM"
+    except Exception:
+        pass
+    return a
+
+
 def load(lcu, gid, my_puuid, cache_dir):
     """Análisis de la partida `gid`, guardado en caché; None si el cliente ya no guarda su línea de tiempo."""
     path = os.path.join(cache_dir, "analysis", f"{gid}.json")
@@ -545,7 +577,7 @@ def load(lcu, gid, my_puuid, cache_dir):
     if saved and my_puuid and saved.get("owner") not in (None, my_puuid):
         saved = None   # lo guardó otra de tus cuentas en la misma partida: su «tú» no eres tú
     if saved and saved.get("sure"):
-        return saved
+        return fix_support(saved)
     if saved:  # guardado por una versión que podía equivocarse de jugador: se comprueba una vez y se corrige
         pid = _pid_from_history(saved, cache_dir, gid)
         if pid is None:
@@ -554,10 +586,10 @@ def load(lcu, gid, my_puuid, cache_dir):
             except Exception:
                 pid = None
         if pid is None:
-            return saved   # no hay con qué contrastarlo (partida antigua y cliente sin el detalle): se deja como estaba
+            return fix_support(saved)   # no hay con qué contrastarlo (partida antigua y cliente sin el detalle): se deja como estaba
         set_me(saved, pid)
         _write(path, saved)
-        return saved
+        return fix_support(saved)
     detail = lcu.get(f"/lol-match-history/v1/games/{gid}", timeout=20)
     tl = lcu.get(f"/lol-match-history/v1/game-timelines/{gid}", timeout=30)
     if not detail or not tl or not tl.get("frames"):

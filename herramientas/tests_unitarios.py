@@ -3711,7 +3711,10 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertNotIn("cs", [r["key"] for r in ts["rows"]])                    # de apoyo no se habla de súbditos
         self.assertEqual(ts["n"], 10)
         self.assertEqual(form.trends(top, role="SUPPORT"), None)                  # sin partidas de esa línea, nada
-        self.assertIn("cs", [r["key"] for r in form.trends(sup + top)["rows"]])  # sin línea, todo junto como siempre
+        self.assertNotIn("cs", [r["key"] for r in form.trends(sup + top)["rows"]])   # sin línea, pero las recientes son todas de apoyo: sin súbditos
+        mezcla = [mkr("TOP", v=15, cs=150) for _ in range(5)] + [mkr("SUPPORT", v=15, cs=20) for _ in range(5)] + [mkr("TOP", v=40, cs=190, w=True) for _ in range(12)]
+        self.assertIn("cs", [r["key"] for r in form.trends(mezcla)["rows"]])          # mezcla de líneas: los súbditos salen, pero solo de las partidas que no son de apoyo
+        self.assertEqual(next(r["now_txt"] for r in form.trends(mezcla)["rows"] if r["key"] == "cs"), "5,0")
         self.assertIsNone(form.trends(ultimas))                                  # sin partidas anteriores con las que comparar
         self.assertIsNone(form.trends(ultimas[:4] + antes))                      # muy pocas recientes
         corta = [mk(15, 7, 150, 30000, d=600)] * 10                              # menos de 15 minutos: no cuentan
@@ -4342,6 +4345,44 @@ class DuoAntesDeElegirYRunasSolas(unittest.TestCase):
         self.assertFalse(ui_build.auto_due({"auto_runes": True}, 86, [2, 1]))
         self.assertTrue(ui_build.auto_due({"auto_runes": True}, 86, [1, 3]))
         ui_build._RUNE_AUTO.clear()
+
+
+class ApoyoPorSuObjetoDeMision(unittest.TestCase):
+    """Un apoyo que farmea más que su tirador se confundía con el tirador (y recibía consejos de súbditos): manda el objeto de misión."""
+
+    def test_el_apoyo_es_quien_lleva_el_objeto_de_mision(self):
+        import analysis
+
+        def part(pid, cs, item=0):
+            return {"participantId": pid, "teamId": 100, "spell1Id": 4, "spell2Id": 7, "timeline": {"role": "NONE", "lane": "BOTTOM"},
+                    "stats": {"totalMinionsKilled": cs, "neutralMinionsKilled": 0, "item0": item}}
+        smite = {"participantId": 1, "teamId": 100, "spell1Id": 11, "spell2Id": 4, "timeline": {}, "stats": {"neutralMinionsKilled": 90, "item0": 0}}
+        parts = [smite, part(2, 150), part(3, 160), part(4, 120), part(5, 60, 3869)]   # el 5 (poco farmeo pero con la misión) es el apoyo
+        frames = []
+        for _ in range(12):
+            pos = {2: (1500, 12000), 3: (7400, 7400), 4: (13000, 2000), 5: (13000, 2000)}
+            frames.append({"participantFrames": {str(k): {"position": {"x": v[0], "y": v[1]}} for k, v in pos.items()}})
+        parts[3]["stats"]["totalMinionsKilled"] = 40   # con la regla antigua (menos súbditos) el 4 saldría de apoyo
+        roles = analysis.infer_roles(parts, frames)
+        self.assertEqual(roles[5], "SUPPORT")
+        self.assertEqual(roles[4], "BOTTOM")
+
+    def test_las_larvas_pesan_como_un_grupo(self):
+        import analysis
+        w = analysis.objective_weight
+        tres_larvas = sum(w({"type": "HORDE"}) for _ in range(3))
+        self.assertAlmostEqual(tres_larvas, 1.0)                                          # tres larvas = un objetivo, no tres
+        self.assertGreater(w({"type": "BARON_NASHOR"}), w({"type": "DRAGON"}))            # el Barón pesa más que un dragón
+        self.assertGreater(w({"type": "DRAGON"}) * 2 + w({"type": "BARON_NASHOR"}), tres_larvas)   # Barón y dos dragones no empatan con unas larvas
+
+    def test_un_analisis_guardado_con_la_regla_antigua_se_corrige(self):
+        import analysis
+        a = {"players": {"4": {"team": 100, "role": "SUPPORT", "items": [1055, 0]}, "5": {"team": 100, "role": "BOTTOM", "items": [3869, 3020]},
+                         "6": {"team": 200, "role": "BOTTOM", "items": [1055]}, "7": {"team": 200, "role": "SUPPORT", "items": [3865]}}}
+        analysis.fix_support(a)
+        self.assertEqual((a["players"]["4"]["role"], a["players"]["5"]["role"]), ("BOTTOM", "SUPPORT"))
+        self.assertEqual((a["players"]["6"]["role"], a["players"]["7"]["role"]), ("BOTTOM", "SUPPORT"))   # ya estaba bien: no cambia
+        self.assertEqual(analysis.fix_support({})["players" if False else "x"] if False else analysis.fix_support({}), {})
 
 
 if __name__ == "__main__":

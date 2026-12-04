@@ -38,6 +38,10 @@ def _avg(games, key, mode):
     return sum(g[key] for g in ok) / len(ok)
 
 
+def _is_support(g):
+    return {"UTILITY": "SUPPORT"}.get(g.get("r"), g.get("r")) == "SUPPORT"
+
+
 def trends(games, recent=RECENT, before=BEFORE, role=None):
     """`games`: registros de history.py, de la más reciente a la más antigua. Devuelve {n, m, wins, rows} o None si no hay muestra.
     `rows`: [{key, label, now, prev, change, tone, now_txt, prev_txt}], `change` = cambio relativo (+0,25 = un 25 % más que antes) y `tone` «good», «bad» o
@@ -51,7 +55,12 @@ def trends(games, recent=RECENT, before=BEFORE, role=None):
     for key, label, mode, dec, up_good in METRICS:
         if key == "cs" and role == "SUPPORT":   # de apoyo no se farmea: los súbditos no dicen nada
             continue
-        a, b = _avg(last, key, mode), _avg(prev, key, mode)
+        la, pa = last, prev
+        if key == "cs" and not role:   # sin línea elegida se mezclan líneas: los súbditos de una partida de apoyo no cuentan (no se farmea)
+            la, pa = [g for g in last if not _is_support(g)], [g for g in prev if not _is_support(g)]
+            if len(la) < 3 or len(pa) < 3:
+                continue
+        a, b = _avg(la, key, mode), _avg(pa, key, mode)
         if a is None or not b:
             continue
         change = (a - b) / b

@@ -139,7 +139,7 @@ def strip(ui, parent, cid, lane, width=520, on_pick=None, enemy=0, folded=False)
         w = wr_vs(ui, rows, enemy) if enemy else None
         if w:   # tu rival de línea ahora mismo, con tu porcentaje contra él
             ui.lbl(box, f"Con {mine} contra {core.name(enemy, ui.champs)}: {w[0]:.1f} % de victorias".replace(".", ",") + f" ({w[1]:,} partidas)".replace(",", "."),
-                   11, "good" if w[0] >= 50 else "bad", True, anchor="w").pack(anchor="w", pady=(6, 0))
+                   11, "good" if w[0] >= 52 else "bad" if w[0] < 48 else "fg", True, anchor="w").pack(anchor="w", pady=(6, 0))
         if folded and (worst or best):
             link = ui.lbl(box, ("▾ " if state["open"] else "▸ ") + f"Con quién ganas más y menos con {mine}", 10, "info", True, anchor="w")
             link.pack(anchor="w", pady=(6, 0))
