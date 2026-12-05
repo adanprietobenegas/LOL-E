@@ -416,11 +416,15 @@ class PatchRisers(Section):
     Solo lee lo guardado en disco; si falta, lo pide en segundo plano (como al abrir Parche › Estadísticas) y aparece en el siguiente repintado."""
     ASKED = {}
 
+    LANES = [("top", "Superior"), ("jungle", "Jungla"), ("middle", "Central"), ("bottom", "Tirador"), ("support", "Apoyo")]
+
     def __init__(self, ui, parent, gui):
         super().__init__(ui, parent)
         self.gui = gui
+        self.sel, self.ctx = None, None   # la línea que has elegido mirar (None: la tuya de siempre)
 
-    def lane(self):
+    @staticmethod
+    def usual():
         """Tu línea de las últimas partidas guardadas (la que más repites), o None."""
         try:
             games = [g for g in history_cached() if not g.get("rm") and g.get("r")][:30]
@@ -428,6 +432,16 @@ class PatchRisers(Section):
             return {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support"}.get(top[0][0]) if top else None
         except Exception:
             return None
+
+    def lane(self):
+        """La línea que se enseña: la que has elegido en la tarjeta o, si no, la tuya de siempre."""
+        return self.sel or self.usual()
+
+    def choose(self, lane):
+        """Cambia de línea sin salir de Inicio. Volver a tu línea de siempre la deja sin elegir."""
+        self.sel = None if lane == self.usual() else lane
+        if self.ctx is not None:
+            self.refresh(self.ctx, True)
 
     def where(self, ctx):
         """(versión pública del parche, elo de referencia) o (None, None) si aún no se sabe."""
@@ -457,18 +471,38 @@ class PatchRisers(Section):
         return out
 
     def key(self, ctx):
+        self.ctx = ctx
         out = self.data(ctx)
         return (self.lane(), tuple((r["cid"], r["dwr"]) for r in out[0]) if out else None)
+
+    def lane_picker(self, c):
+        """Chips con las cinco líneas para mirar las demás sin salir de Inicio (la tuya marcada con un punto)."""
+        import parche_stats
+        row = self.ui.frame(c)
+        row.pack(fill="x", pady=(0, 8))
+        mine, cur = self.usual(), self.lane()
+        for lane, label in self.LANES:
+            txt = label + (" ●" if lane == mine else "")
+            chip = small_btn(self.ui, row, txt, lambda ln=lane: self.choose(ln), 92 if lane == mine else 82)
+            chip.pack(side="left", padx=(0, 6))
+            if lane == cur:
+                chip.configure(fg_color=self.ui.acc, text_color=PAL["bg"], hover_color=self.ui.acc)
 
     def build(self, ctx):
         ui = self.ui
         out = self.data(ctx)
         if not out or not out[0]:
+            if self.sel:   # sin datos de esa línea: se ofrece volver, en vez de dejar la tarjeta sin salida
+                c = ui.card(self.box, "Suben este parche")
+                self.lane_picker(c)
+                ui.lbl(c, "Aún no hay cambios que superen el margen de error en esta línea.", 10, "dim", anchor="w").pack(anchor="w")
             return
         rows, warn = out
         lane = self.lane()
         import parche_stats
         c = ui.card(self.box, f"Suben este parche{' · ' + parche_stats.LANE_ES[lane] if lane else ''}")
+        if type(self) is PatchRisers:
+            self.lane_picker(c)
         row = ui.frame(c)
         row.pack(fill="x")
         for r in rows:

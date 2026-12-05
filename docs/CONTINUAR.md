@@ -235,3 +235,9 @@ El detalle de cada versión está en `docs/NOTAS_DE_VERSION.txt` y en `docs/HIST
 - 1.36.13 PUBLICADA (05/12/2026): puntuación calibrada, reclog.py (registro local de selecciones; frase en Historial con ≥10 resultados), mapa de uso, vista rápida arreglada. Sin ver aún en partida real: registro de selecciones, mapa de uso, puntuación nueva, aviso de volver a base y pistas.
 - 1.36.14 (05/12/2026): arregla que el mapa de uso y la vista rápida se abrieran en blanco (el color se resuelve con `ui.kit.hexm`; las pruebas imitan la ventana real), icono del Aleatorizador que repinta al llegar, clases en español.
 - 1.36.15 (05/12/2026): botas que se compran (shopping.base_boots; la mejora solo en central), globo único de objetos (itemtext.py, items SCHEMA 6 con s y p) e icono del Aleatorizador (borde de la paleta resuelto en ui_kit.icon).
+- En local, sin publicar (para 1.36.16): la tarjeta «Suben este parche» de Inicio tiene chips para ver las cinco líneas (la tuya marcada con ●); PatchRisers.sel/choose/lane_picker. 408 tests OK.
+- 1.36.16 (05/12/2026): ARAM sin objetivos de la Grieta ni aviso de visión (ui_live), sin «sin línea asignada» (ui_game) y chips de línea en «Suben este parche» (ui_sections.PatchRisers). 408 pruebas.
+
+### Sin publicar (para 1.36.16), tras vigilar un ARAM Mayhem
+- En ARAM la barra «En vivo» solo cuenta torres e inhibidores (sin dragón, Heraldo, larvas ni Barón) y no sale el aviso de visión baja (`ui_live.py`). 408 tests OK.
+- Visto bien en ARAM: selección con build de op.gg, botas normales, análisis final con premios. «Volver a base» ya solo sale en la Grieta (en ARAM no se puede volver; Mayhem tiene alguna mejora que sí, pero el consejo no aplica). «sin línea asignada» ya no sale en ARAM. Sin verificar: la barra de daño rival «100 % mágico» (puede ser real si los rivales eran todos AP).

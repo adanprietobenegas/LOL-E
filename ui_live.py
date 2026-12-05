@@ -429,7 +429,8 @@ class LiveView:
             objs.pack(fill="x", pady=(4 if compact else 8, 0))
         self.obj, self.obj_title = {}, {}
         compact_obj = self.compact_obj = compact and width >= 540   # en una línea solo si cabe; si no, título arriba (no se recorta «Barón»)
-        for key, title in OBJECTIVES:
+        self.objectives = OBJECTIVES[:2] if kind == "aram" else OBJECTIVES   # en ARAM solo hay torres e inhibidores: sin dragón, larvas, Heraldo ni Barón
+        for key, title in self.objectives:
             cell = ui.frame(objs)
             cell.pack(side="left", expand=True, fill="x")
             if not compact_obj:
@@ -523,7 +524,7 @@ class LiveView:
         self.bar_kills.update(a.get("kills", 0), b.get("kills", 0), str, c_mine, c_other)
         self.bar_gold.update(a.get("value", 0), b.get("value", 0), live.money, c_mine, c_other, known and live.unseen(snap["players"], kother))
         good, bad, dim = ui.hexm(PAL["good"]), ui.hexm(PAL["bad"]), ui.hexm(PAL["dim"])
-        for key, _title in OBJECTIVES:
+        for key, _title in self.objectives:
             va, vb = a.get(key, 0), b.get(key, 0)
             self.obj[key].configure(text=f"{self.obj_title[key]} {va}·{vb}" if self.compact_obj else f"{va} · {vb}", fg=(good if known else ui.hexm(PAL["fg"])) if va > vb else (bad if known else ui.hexm(PAL["fg"])) if vb > va else dim)
         self._rebuy()
@@ -536,7 +537,7 @@ class LiveView:
         pareja = live.duel(snap, opp_cid)
         goal = live.cs_goal_note(*(live.duel(snap, opp_cid) or (None, None)), snap["t"] / 60, (plan or {}).get("role") or "")
         me_ = next((p for p in snap.get("players", []) if p.get("me")), None)
-        sight = live.vision_note(me_, snap["t"] / 60, (plan or {}).get("role") or "")
+        sight = live.vision_note(me_, snap["t"] / 60, (plan or {}).get("role") or "") if snap.get("mode") == "CLASSIC" else ""   # sin centinelas fuera de la Grieta
         pair = live.duel(snap, opp_cid) or (None, None)
         spike = live.level_note(*pair, snap["t"] / 60, (plan or {}).get("role") or "")
         aviso = " ".join(x for x in (goal, spike, sight, live.recall_note(snap, bool(buy and buy[2])), live.window_note(snap), live.timers(snap)) if x)

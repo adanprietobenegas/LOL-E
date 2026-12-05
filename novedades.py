@@ -10,6 +10,11 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.16", "fecha": "5 de diciembre de 2026", "titulo": "ARAM sin objetivos de la Grieta y todas las líneas de «Suben este parche»", "items": [
+        ("arreglo", 'En ARAM la barra de «En vivo» solo cuenta torres e inhibidores (sin dragón, Heraldo, larvas ni Barón) y ya no sale el aviso de visión baja.'),
+        ("arreglo", '«Sin línea asignada» ya no aparece en tus partidas de ARAM.'),
+        ("mejora", '«Suben este parche» deja elegir la línea (la tuya habitual va marcada con un punto), no solo la que te toca.'),
+    ]},
     {"v": "1.36.15", "fecha": "5 de diciembre de 2026", "titulo": "Botas que se compran y globos de objetos iguales", "items": [
         ("arreglo", 'Las botas que se proponen son siempre las que se compran en la tienda (nivel 2): la mejora de la misión ya no se mezcla en la build, en el orden de compra ni en el Aleatorizador, y solo se enseña en la línea cuya misión las mejora (central).'),
         ("mejora", 'Todos los objetos enseñan el mismo globo en cualquier pantalla: precio, estadísticas y qué hace cada pasiva o activa. Antes unos no tenían descripción y otros mostraban el texto entero.'),

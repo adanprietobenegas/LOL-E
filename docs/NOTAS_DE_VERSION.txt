@@ -7,6 +7,12 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.16   (5 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · ui_live: en ARAM solo torres e inhibidores y sin vision_note (solo Grieta). ui_game: sin «sin línea asignada» fuera de la Grieta.
+    ui_sections.PatchRisers: chips de línea (● la habitual del usuario).
+
 VERSIÓN 1.36.15   (5 de diciembre de 2026)
 ---------------------------------------------------------------------
 

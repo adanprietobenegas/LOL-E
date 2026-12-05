@@ -297,7 +297,8 @@ class GameView:
             sub = ROLES_ES.get(role, "").lower()
             if opp and opp in ui.champs:
                 sub += f"  ·  contra {core.name(opp, ui.champs)}"
-            ui.lbl(txt, sub or "sin línea asignada", 10, "dim").pack(anchor="w")
+            if sub or plan.get("kind") in (None, "sr"):   # en ARAM y los modos sin líneas no hay línea que asignar
+                ui.lbl(txt, sub or "sin línea asignada", 10, "dim").pack(anchor="w")
         try:   # tocado en las últimas notas del parche (solo lo ya guardado)
             import ui_patch
             chip = ui_patch.patch_chip(ui, txt, cid)

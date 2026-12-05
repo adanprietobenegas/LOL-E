@@ -4923,6 +4923,30 @@ class GloboDeObjetos(unittest.TestCase):
         self.assertIn("Objeto de apoyo", itemtext.tip(it, 3))
 
 
+class SubenEsteParcheOtrasLineas(unittest.TestCase):
+    """La tarjeta «Suben este parche» deja mirar las demás líneas sin salir de Inicio."""
+
+    def test_elegir_otra_linea_y_volver_a_la_tuya(self):
+        import ui_sections as us
+        card = us.PatchRisers.__new__(us.PatchRisers)
+        card.sel, card.ctx = None, None
+        orig = us.PatchRisers.usual
+        us.PatchRisers.usual = staticmethod(lambda: "support")
+        try:
+            self.assertEqual(card.lane(), "support")
+            card.choose("top")
+            self.assertEqual((card.sel, card.lane()), ("top", "top"))
+            card.choose("support")                 # volver a la tuya: sin elegir
+            self.assertEqual((card.sel, card.lane()), (None, "support"))
+        finally:
+            us.PatchRisers.usual = orig
+
+    def test_la_lista_de_lineas_cubre_las_cinco(self):
+        import ui_sections as us, parche_stats
+        self.assertEqual([k for k, _n in us.PatchRisers.LANES], list(parche_stats.LANE_ES))
+        self.assertEqual([n for _k, n in us.PatchRisers.LANES], list(parche_stats.LANE_ES.values()))
+
+
 class AtajoDelGrupo(unittest.TestCase):
     """El atajo «Tu dúo» de la selección cambia de nombre cuando el grupo es de más de dos."""
 
