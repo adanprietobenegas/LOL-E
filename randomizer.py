@@ -82,7 +82,7 @@ def legal_items(items, kind=None, boots=False):
     out = []
     for iid, it in items.items():
         t = it.get("t") or []
-        if it.get("into") or iid >= 7000 or any(x in t for x in ("Consumable", "Trinket", "Jungle", "Lane", "GoldPer")):
+        if it.get("sr") is False or it.get("into") or iid >= 7000 or any(x in t for x in ("Consumable", "Trinket", "Jungle", "Lane", "GoldPer")):
             continue
         if ("Boots" in t) != boots or (not boots and it.get("g", 0) < 2200) or (boots and it.get("g", 0) < 900):
             continue

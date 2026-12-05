@@ -7,6 +7,14 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.13   (5 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · lol_advisor.score/advise: META_K=350 con meta_k(n) y meta_adjust, player_mean y winrate_prior 15, counter jerárquico (kc=8), tanque y daño graduados,
+    pesos winrate +0,5 en los preajustes, ARAM con raíz en maestría. reclog.py (registro local de selecciones y resultado, frase en Historial).
+    uso.py + ui_uso.py (mapa de uso local, Ajustes). Arreglos: ui_vistazo (colores de PAL en Tk sencillo), icono del Aleatorizador (ui_kit.icon descarga
+    si falta), items.sr (SCHEMA 5) y randomizer.legal_items, SelectRisers.short, JumpBar.label (Tu trío/Tu grupo).
+
 VERSIÓN 1.36.12   (5 de diciembre de 2026)
 ---------------------------------------------------------------------
 

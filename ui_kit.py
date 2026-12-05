@@ -614,6 +614,8 @@ class Kit:
         c = self.champs.get(cid)
         path = os.path.join(CACHE, "icons", f"{c['icon']}.png") if c and c.get("icon") else ""
         if not (path and os.path.exists(path)):
+            if path and core.DD_VERSION:   # un campeón que aún no se ha visto: se baja el icono y la ventana repinta al llegar
+                self.fetch(f"https://ddragon.leagueoflegends.com/cdn/{core.DD_VERSION}/img/champion/{c['icon']}.png", path)
             return None
         try:
             S = size * 2

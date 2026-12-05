@@ -10,7 +10,7 @@ WEIGHT_INFO = {
                 "Recomienda sobre todo tus campeones de siempre.", "Da más cabida a campeones que juegas poco."),
     "winrate": ("Tus victorias",
                 "Tu porcentaje de victorias con el campeón (en tu línea si tienes partidas ahí; si no, el de la temporada). "
-                "Se suaviza: con pocas partidas en tu línea se acerca a lo que sabemos del campeón en general (y, sin nada, al 50 %).",
+                "Se suaviza: con pocas partidas en tu línea se acerca a lo que sabemos del campeón en general (y, sin nada, a tu media de victorias).",
                 "Se fía más de tus resultados reales.", "Se fía menos de resultados con pocas partidas."),
     "role": ("Encaje con tu rol",
              "Si el campeón se juega de verdad en la línea que te ha tocado (según las posiciones de Meraki Analytics).",
@@ -26,7 +26,7 @@ WEIGHT_INFO = {
                 "daño complementario) más tu historial jugando con cada pareja.",
                 "Prioriza campeones que encajan con tus compañeros.", "Elige más por ti mismo que por el equipo."),
     "meta": ("Meta del parche",
-             "Tasa de victorias del campeón en tu línea y rango este parche (Lolalytics). Vale +1 a partir de 54 % y −1 por debajo de 46 %, pero con pocas partidas se acerca al 50 % (el error con 200 partidas es de ±7 puntos).",
+             "Tasa de victorias del campeón en tu línea y rango este parche (Lolalytics). Vale +1 a partir de 54 % y −1 por debajo de 46 %, pero con pocas partidas se acerca a lo esperable (algo por debajo del 50 % si se juega muy poco) (el error con 200 partidas es de ±7 puntos).",
              "Recomienda más lo que está fuerte ahora.", "Ignora el estado del parche."),
 }
 
@@ -52,8 +52,9 @@ PARAM_INFO = {
     "meta_filter": ("Filtro «Meta fuerte» (% mínimo)", 50.5, 48.0, 55.0, 0.5,
                     "Porcentaje mínimo para que un campeón pase el filtro «Meta fuerte» de encima del carrusel.",
                     "Filtro más estricto.", "Filtro más laxo."),
-    "winrate_prior": ("Suavizado de tus victorias", 4, 0, 20, 1,
-                      "Partidas «virtuales» al 50 % que se suman a las tuyas. Evita que 1 victoria de 1 parezca un 100 %.",
+    "winrate_prior": ("Suavizado de tus victorias", 15, 0, 60, 1,
+                      "Partidas «virtuales» a tu media de victorias que se suman a las tuyas. Evita que 1 victoria de 1 parezca un 100 % (con 15, un 2-0 apenas se nota "
+                      "y un campeón con 150 partidas al 60 % pesa más que uno con 2 victorias).",
                       "Desconfía más de muestras pequeñas.", "Se fía de muestras pequeñas."),
     "pair_games": ("Partidas por pareja de campeones", 2, 1, 10, 1,
                    "Partidas jugando tu campeón con un aliado concreto para tener en cuenta vuestro historial.",

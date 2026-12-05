@@ -3661,6 +3661,7 @@ class PartidaEnVivo(unittest.TestCase):
         it.update({3100: {"t": ["Boots"], "g": 1100, "into": [], "from": []}, 3200: {"t": ["Consumable"], "g": 3000, "into": [], "from": []},
                    3300: {"t": ["SpellDamage"], "g": 3000, "into": [1], "from": []}, 7100: {"t": ["SpellDamage"], "g": 3000, "into": [], "from": []},
                    3400: {"t": ["Damage"], "g": 3000, "into": [], "from": []}})
+        it[3500] = {"t": ["SpellDamage"], "g": 3000, "into": [], "from": [], "sr": False}    # de otro mapa o fuera de tienda: no sale
         legal = R.legal_items(it, "AP")
         self.assertEqual(legal, list(range(3001, 3012)))                      # ni consumibles, ni intermedios, ni mejoras de Ornn, ni otro tipo
         b = R.roll_items(it, random.Random(3), "AP")
@@ -4588,6 +4589,248 @@ class PistasDeLaPrimeraVez(unittest.TestCase):
         import pistas
         for tid in pistas.ORDEN:
             self.assertTrue(pistas.texto(tid), tid)
+
+
+class MapaDeUso(unittest.TestCase):
+    """Contadores locales de uso: tiempo por pantalla y momento, sin nada personal."""
+
+    def test_momento_segun_la_fase(self):
+        import uso
+        self.assertEqual([uso.momento(f) for f in (None, "Lobby", "Matchmaking", "ChampSelect", "InProgress", "EndOfGame")],
+                         ["reposo", "reposo", "cola", "seleccion", "partida", "despues"])
+
+    def test_cuenta_solo_con_la_ventana_a_la_vista(self):
+        import tempfile, os, uso
+        with tempfile.TemporaryDirectory() as d:
+            u = uso.Uso(os.path.join(d, "uso.json"))
+            u.tick(100.0, "asesor", None, True)
+            u.tick(102.0, "asesor", None, True)           # +2 s en asesor
+            u.tick(104.0, "asesor", None, False)          # ventana sin foco: no cuenta
+            u.tick(105.0, "partida", "InProgress", True)  # cambia de pantalla: +1 apertura, el segundo sin foco no suma
+            u.tick(107.0, "partida", "InProgress", True)
+            u.tick(400.0, "partida", "InProgress", True)  # salto enorme (PC dormido): no cuenta
+            self.assertAlmostEqual(u.data["seg"]["asesor"]["reposo"], 2.0)
+            self.assertAlmostEqual(u.data["seg"]["partida"]["partida"], 2.0)
+            self.assertEqual(u.data["veces"]["asesor"]["reposo"], 1)
+            self.assertEqual(u.data["veces"]["partida"]["partida"], 1)
+
+    def test_guarda_y_borra(self):
+        import tempfile, os, uso
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "uso.json")
+            u = uso.Uso(ruta)
+            uso.sumar(u.data, "cola", "asesor", secs=30, veces=1)
+            u.guardar()
+            self.assertEqual(uso.Uso(ruta).data["seg"]["asesor"]["cola"], 30)
+            u.borrar()
+            self.assertFalse(os.path.exists(ruta))
+            self.assertEqual(u.data["seg"], {})
+
+    def test_apagado_no_cuenta_y_el_resumen_no_lleva_datos_personales(self):
+        import tempfile, os, uso
+        with tempfile.TemporaryDirectory() as d:
+            u = uso.Uso(os.path.join(d, "uso.json"), lambda: False)
+            u.tick(1.0, "asesor", None, True)
+            u.tick(2.0, "asesor", None, True)
+            self.assertEqual(u.data["seg"], {})
+        dat = uso.vacio()
+        uso.sumar(dat, "partida", "partida", secs=600, veces=3)
+        uso.sumar(dat, "reposo", "partida", secs=200)
+        txt = uso.resumen(dat, {"partida": "Partida"})
+        self.assertIn("Partida: 13 min, 3 veces", txt)
+        self.assertIn("en partida 75 %", txt)
+        self.assertIn("Todavía no hay datos", uso.resumen(uso.vacio()))
+
+
+class VentanasSencillasDeTk(unittest.TestCase):
+    """La vista rápida y la ventana de uso son de Tk sencillo: los colores de la paleta (claro, oscuro) hay que darlos ya resueltos."""
+
+    def test_se_abren_sin_error_de_color(self):
+        import tempfile, os, types, tkinter as tk
+        import ui_kit, uso
+        from ui_uso import VentanaUso
+        from ui_vistazo import Vistazo
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("sin pantalla")
+        try:
+            u = uso.Uso(os.path.join(tempfile.mkdtemp(), "u.json"))
+            uso.sumar(u.data, "partida", "partida", secs=60, veces=1)
+            ui = types.SimpleNamespace(root=root, uso=u, tab_names={"partida": "Partida"}, status=lambda m: None, hexm=lambda c: ui_kit.hexc(c, True))
+            v = VentanaUso(ui)
+            v.abrir()
+            root.update()
+            q = Vistazo(ui)
+            q.abrir()
+            root.update()
+            q.cerrar()
+        finally:
+            root.destroy()
+
+
+class PuntuacionCalibrada(unittest.TestCase):
+    """Calibración del 05/12/2026 (auditoría de pesos): muestras pequeñas, meta, tanque, daño y contraste con el rival."""
+
+    def setUp(self):
+        def champ(name, tags, dmg, damage=3, pos=("MIDDLE",)):
+            return {"name": name, "icon": name, "tags": tags, "pos": list(pos), "dmg": dmg, "info": {"defense": 5, "attack": 5, "magic": 5}, "attr": {"damage": damage, "control": 2}}
+        self.champs = {1: champ("Main", ["Mage"], "MAGIC_DAMAGE"), 2: champ("Nuevo", ["Mage"], "MAGIC_DAMAGE"), 3: champ("Tanque", ["Tank"], "PHYSICAL_DAMAGE", 2),
+                       4: champ("Mago", ["Mage"], "MAGIC_DAMAGE"), 5: champ("Ad1", ["Marksman"], "PHYSICAL_DAMAGE"), 6: champ("Ad2", ["Fighter"], "PHYSICAL_DAMAGE"),
+                       7: champ("Ad3", ["Assassin"], "PHYSICAL_DAMAGE"), 8: champ("Rival", ["Mage"], "MAGIC_DAMAGE")}
+        self.w = {"mastery": 0, "winrate": 4.0, "role": 0, "comp": 2.5, "counter": 3.0, "synergy": 0, "meta": 0}
+        self.conf = {"weights": self.w, "params": dict(core.params.DEFAULT_PARAMS)}
+
+    def P(self, **kw):
+        base = {"mastery": {}, "stats": {}, "rstats": {}, "season": {}, "matchups": {}, "opp": {}, "oppr": {}, "pairs": {}}
+        base.update(kw)
+        return base
+
+    def sc(self, cid, P, allies=(), lane_opp=0):
+        return core.score(cid, self.champs, "MIDDLE", list(allies), [], lane_opp, 0, P, self.conf, 1)
+
+    def test_un_2_0_no_supera_a_un_main_con_150_partidas_al_60(self):
+        P = self.P(stats={1: [150, 90], 2: [2, 2], 9: [150, 60]})      # tu media es el 50 %: el main gana un 60 % con 150 partidas
+        self.assertGreater(self.sc(1, P)[2]["winrate"], self.sc(2, P)[2]["winrate"])
+
+    def test_el_centro_es_tu_media(self):
+        buena = self.P(stats={1: [200, 130]})    # ganas el 65 % en general: un campeón sin partidas parte algo por encima de 50 %, no de tu media entera
+        self.assertGreater(self.sc(2, buena)[2]["winrate"], 0.0)
+        self.assertLess(core.player_mean(buena), 0.58)
+        self.assertGreater(core.player_mean(buena), 0.5)
+        self.assertEqual(core.player_mean(self.P()), 0.5)
+
+    def test_el_meta_de_un_campeon_raro_no_gana_al_de_muchas_partidas(self):
+        self.assertLess(core.meta_adjust(56.0, 250), core.meta_adjust(54.0, 20000))
+        self.assertGreater(core.meta_adjust(54.0, 20000), 52.5)               # con muchas partidas casi todo cuenta (antes ~51,6)
+        self.assertEqual(core.meta_adjust(55.0, 0), 55.0)
+
+    def test_el_tanque_crece_con_los_aliados_sin_escalon(self):
+        for k in (9, 10, 11):    # aliados sin sesgo de daño: así solo cuenta la regla del tanque
+            self.champs[k] = {"name": f"N{k}", "icon": f"N{k}", "tags": ["Fighter"], "pos": ["MIDDLE"], "dmg": None, "info": {"defense": 5, "attack": 5, "magic": 5}, "attr": {"damage": 3, "control": 2}}
+        a = [self.sc(3, self.P(), [9, 10, 11][:n])[2]["comp"] for n in (1, 2, 3)]
+        self.assertEqual(a[0], 0.0)
+        self.assertLess(a[1], a[2])
+        self.assertGreater(a[1], 0.0)
+
+    def test_el_dano_se_gradua_con_los_aliados_y_su_dano(self):
+        p = [self.sc(4, self.P(), [5, 6, 7][:n])[2]["comp"] for n in (1, 2, 3)]
+        self.assertLess(p[0], p[1])
+        self.assertLess(p[1], p[2])             # monótono: antes 2 de 3 aliados físicos no disparaba y 3 de 3 sí
+        self.champs[5]["attr"]["damage"] = self.champs[6]["attr"]["damage"] = 1       # aliados que casi no hacen daño: el equipo no está tan cargado
+        self.assertLess(self.sc(4, self.P(), [5, 6])[2]["comp"], p[1])
+        self.assertLess(self.sc(5, self.P(), [6, 7])[2]["comp"], 0.0)                # sumar más de lo mismo resta
+
+    def test_una_partida_contra_el_rival_pesa_poco(self):
+        P = self.P(stats={2: [50, 25]}, matchups={(2, 8): [1, 1]})
+        c = self.sc(2, P, lane_opp=8)[2]["counter"]
+        self.assertGreater(c, 0.0)
+        self.assertLessEqual(c, 0.4 * self.w["counter"])
+        P2 = self.P(stats={2: [50, 25]}, matchups={(2, 8): [10, 10]})
+        self.assertGreater(self.sc(2, P2, lane_opp=8)[2]["counter"], c)
+
+    def test_el_orden_de_los_preajustes_se_mantiene(self):
+        pr = core.PRESETS
+        self.assertGreater(pr["comodo"]["mastery"], pr["equilibrado"]["mastery"])
+        self.assertGreater(pr["equilibrado"]["mastery"], pr["adaptativo"]["mastery"])
+        self.assertGreater(pr["adaptativo"]["comp"], pr["equilibrado"]["comp"])
+        self.assertGreater(pr["adaptativo"]["counter"], pr["comodo"]["counter"])
+
+
+class RegistroDeSelecciones(unittest.TestCase):
+    """Registro local de elecciones frente a recomendaciones y su resultado."""
+
+    def r(self, mine=2, locked=True, kind="sr", role="MIDDLE"):
+        cands = [{"cid": c, "score": 9 - c, "off_role": False, "parts": {"mastery": 1.0}} for c in (1, 2, 3, 4, 5, 6)]
+        return {"mode": {"kind": kind, "id": 440}, "mine_locked": locked, "mine": mine, "role": role, "cands": cands}
+
+    def test_solo_se_apunta_con_campeon_bloqueado_en_la_grieta(self):
+        import reclog
+        self.assertIsNone(reclog.entry(self.r(locked=False), 1))
+        self.assertIsNone(reclog.entry(self.r(kind="aram"), 1))
+        self.assertIsNone(reclog.entry(self.r(role=""), 1))
+        e = reclog.entry(self.r(mine=2), 1000)
+        self.assertEqual((e["rank"], e["cid"], len(e["top"])), (2, 2, 5))
+        self.assertEqual(reclog.entry(self.r(mine=99), 1)["rank"], None)       # elegiste algo que no estaba entre las recomendaciones
+
+    def test_no_duplica_y_guarda_la_ultima_vista(self):
+        import reclog, tempfile
+        d = tempfile.mkdtemp()
+        reclog.add(d, self.r(mine=2), 1000)
+        reclog.add(d, self.r(mine=2), 2000)          # el cliente refresca: misma elección
+        reclog.add(d, self.r(mine=3), 3000)
+        self.assertEqual([e["cid"] for e in reclog.load(d)], [2, 3])
+
+    def test_el_resultado_sale_del_historial_y_cada_partida_se_usa_una_vez(self):
+        import reclog
+        data = [{"t": 1_000_000, "cid": 2, "rank": 1, "q": 440}, {"t": 1_100_000, "cid": 2, "rank": 3, "q": 440}, {"t": 9_000_000, "cid": 7, "rank": None, "q": 440}]
+        games = [{"id": "a", "c": 2, "t": 1_050_000, "w": True}, {"id": "b", "c": 2, "t": 1_150_000, "w": False}, {"id": "x", "c": 9, "t": 1_050_000, "w": True}]
+        self.assertEqual(reclog.resolve(data, games), 2)
+        self.assertEqual([e.get("w") for e in data], [True, False, None])
+        self.assertEqual(reclog.resolve(data, games), 0)                       # no se vuelve a asignar
+
+    def test_la_frase_solo_con_muestra_y_sin_exagerar(self):
+        import reclog
+        def lote(rank, n, wins):
+            return [{"rank": rank, "w": i < wins} for i in range(n)]
+        self.assertIsNone(reclog.sentence(lote(1, 5, 3)))                      # muy pocas
+        s = reclog.sentence(lote(1, 8, 6) + lote(None, 6, 2))
+        self.assertIn("75 %", s)
+        self.assertIn("Seguirlas te sale mejor", s)
+        s2 = reclog.sentence(lote(1, 8, 4) + lote(None, 6, 3))
+        self.assertIn("no se nota diferencia", s2)
+        s3 = reclog.sentence(lote(2, 8, 2) + lote(None, 6, 5))
+        self.assertIn("propias elecciones", s3)
+
+
+class MigracionDelPrior(unittest.TestCase):
+    """El suavizado de victorias de fábrica pasó de 4 a 15: quien tenía el 4 guardado sin tocarlo recibe el nuevo, y quien eligió otro valor lo conserva."""
+
+    def cargar(self, params):
+        import tempfile, json, os
+        d = tempfile.mkdtemp()
+        old = core.CONF_FILE
+        core.CONF_FILE = os.path.join(d, "config.json")
+        try:
+            json.dump({"params": params}, open(core.CONF_FILE, "w"))
+            return core.load_conf()
+        finally:
+            core.CONF_FILE = old
+
+    def test_el_4_de_fabrica_pasa_a_15_una_vez(self):
+        c = self.cargar({"winrate_prior": 4})
+        self.assertEqual(c["params"]["winrate_prior"], 15)
+        self.assertTrue(c["prior15"])
+
+    def test_un_valor_elegido_a_mano_se_respeta(self):
+        self.assertEqual(self.cargar({"winrate_prior": 9})["params"]["winrate_prior"], 9)
+
+    def test_atributos_nulos_no_rompen_la_puntuacion(self):
+        champs = {1: {"name": "A", "icon": "A", "tags": ["Mage"], "pos": ["MIDDLE"], "dmg": "MAGIC_DAMAGE", "info": {"defense": 5, "attack": 5, "magic": 5}, "attr": None},
+                  2: {"name": "B", "icon": "B", "tags": ["Fighter"], "pos": ["MIDDLE"], "dmg": "PHYSICAL_DAMAGE", "info": {"defense": 5, "attack": 5, "magic": 5}, "attr": {"damage": None}}}
+        conf = {"weights": dict(core.PRESETS["equilibrado"]), "params": dict(core.params.DEFAULT_PARAMS)}
+        P = {"mastery": {}, "stats": {}, "rstats": {}, "season": {}, "matchups": {}, "opp": {}, "oppr": {}, "pairs": {}}
+        core.score(1, champs, "MIDDLE", [2], [], 0, 0, P, conf, 1)
+        self.assertEqual(core._attr(champs[1], "damage"), 2)
+
+
+class AtajoDelGrupo(unittest.TestCase):
+    """El atajo «Tu dúo» de la selección cambia de nombre cuando el grupo es de más de dos."""
+
+    def test_nombre_segun_el_grupo(self):
+        import types
+        import ui_sections as us
+        for n, esperado in ((1, "Tu dúo"), (2, "Tu trío"), (3, "Tu grupo"), (4, "Tu grupo")):
+            yo = types.SimpleNamespace(ctx={"n": n})
+            sec = types.SimpleNamespace(mates=lambda ctx, n=n: ["x"] * n)
+            self.assertEqual(us.JumpBar.label(yo, "Tu dúo", sec), esperado)
+        yo = types.SimpleNamespace(ctx={})
+        self.assertEqual(us.JumpBar.label(yo, "Tu campeón", types.SimpleNamespace()), "Tu campeón")
+
+    def test_nombres_largos_no_se_cortan_a_medias(self):
+        import ui_sections as us
+        self.assertEqual(us.SelectRisers.short("Twisted Fate"), "Twisted Fate")
+        self.assertTrue(us.SelectRisers.short("Nunu y Willump").endswith("…"))
 
 
 class VistaRapida(unittest.TestCase):

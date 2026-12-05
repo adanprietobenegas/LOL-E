@@ -213,3 +213,22 @@ El detalle de cada versión está en `docs/NOTAS_DE_VERSION.txt` y en `docs/HIST
   frescura de documentos. Estado: 1.22.15 publicada.
 - 13/11/2026 (tarde): 1.22.5 a 1.22.10 publicadas (actualizador, certificados, regla de líneas v2, recálculo de partidas antiguas). Ver el historial.
 - 12/11/2026: auditoría visual, textos, etapa 1 (historial por cuenta, diagnóstico, cliente falso), rendimiento. Ver el historial.
+
+## Visto en real con la 1.36.12 (partida de Flexible, grupo de 3)
+
+- Funcionó: orden de la selección (recomendaciones sin bajar), badge «Tu grupo» con grupo de 3, tira «Tú contra» en verde y rojo, marca del 50 %, aviso de ventana (3 veces), compra que sigue el progreso, análisis final con resultado, a mejorar, lo mejor y frente a tu media.
+- No visto: aviso de volver a base (no se dio el caso) y pistas de la primera vez.
+- Por pulir: «Twisted F» cortado en «Suben este parche»; la píldora de estado se vio rota una vez a medio repintar.
+- En local, SIN publicar (para 1.36.13): icono del campeón en el Aleatorizador (ahora se descarga si falta) y filtro de objetos del sorteo a los que se venden en la Grieta (campo «sr» en items.py, SCHEMA 5).
+- También en local para 1.36.13: nombres sin cortar en «Suben este parche» (hasta 12 letras) y atajo «Tu trío»/«Tu grupo» en vez de «Tu dúo» cuando vais más de dos. 377 tests OK.
+- Mapa de uso local (uso.py, ui_uso.py, Ajustes › «Apuntar qué pantallas uso» y «Ver mi mapa de uso»): contadores de tiempo y aperturas por pantalla y momento en cache/uso.json; solo local, se copia a mano. Arreglado además un fallo de la 1.36.12: la vista rápida no abría (colores de la paleta sin resolver en Tk sencillo). 382 tests OK.
+
+## Calibración de la puntuación (05/12/2026, auditoría de un especialista; local, sin publicar)
+
+- Meta: `META_K` 1500→350 con K según muestra (`meta_k`: 120/150/340/400) y centro que baja hasta 44 con pocas partidas (`meta_adjust`). Medido con la tabla pública de Lolalytics (Bayes empírico); la tabla real bajaba hasta 36, se usó la mitad por ser un solo parche.
+- Victorias propias: `winrate_prior` 4→15 (rango hasta 60) y se suaviza hacia la mitad entre 50 % y tu media (`player_mean`); la puntuación sigue midiéndose contra 50 %.
+- Contra el rival: modelo jerárquico (`kc`=8): 1/1 vale ≈ +0,3 en vez de +1,0 y no duplica tus victorias.
+- Equipo: tanque graduado por aliados elegidos (sin el escalón en 3) y daño graduado (0–1) ponderado por el daño de cada aliado; sin el umbral `|bal|>1`.
+- ARAM: maestría con raíz como en la Grieta. Pesos: winrate +0,5 en los tres preajustes.
+- NO hecho (criterio de diseño, decidir con el usuario): unificar escalas meta/victorias propias (1 punto de meta pesa ~7 veces uno propio), doble recuento de tanque y de daño con `synergy`, «elección flexible» dentro de `comp`, maestría máxima por línea, meta /5.
+- Para calibrar de verdad falta registrar por selección (local, sin telemetría): top recomendado con sus `parts`, lo elegido y el resultado. Hoy no se guarda. Con ≥300 selecciones se podría ajustar una regresión logística.

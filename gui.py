@@ -12,6 +12,7 @@ from PIL import Image
 import lol_advisor as core
 import parche
 import pistas as pistas_mod
+import uso as uso_mod
 import players
 import stats
 import updater
@@ -24,6 +25,7 @@ from ui_views import DataView, MatchupView
 from ui_kit import REC_VIEWS, ACCENTS, DISPLAY, Kit, PAL, THEMES, calm, res
 from ui_game import GameView
 from ui_vistazo import Vistazo
+from ui_uso import VentanaUso
 from ui_patch import PatchView
 from ui_draft import DraftCard
 from ui_mayhem import AramBuild
@@ -111,6 +113,8 @@ class GUI:
         self.late_events = {}
         self.root.after(200, self.poll)
         self.vistazo = Vistazo(self)
+        self.uso = uso_mod.Uso(os.path.join(CACHE, "uso.json"), lambda: bool(self.conf.get("uso_local", True)) and "--demo" not in sys.argv)
+        self.ventana_uso = VentanaUso(self)
         self.pistas = None if "--demo" in sys.argv else pistas_mod.Pistas(self, save_conf)
         self.root.after(500, self.tick)
         self.root.after(1500, self.ensure_normal)
@@ -176,6 +180,10 @@ class GUI:
 
     def close(self):
         self.running = False
+        try:
+            self.uso.guardar()
+        except Exception:
+            pass
         self.root.destroy()
 
     # ---------- tamaño y posición, en píxeles reales (sirve con cualquier escala de Windows) ----------
@@ -787,6 +795,11 @@ class GUI:
     def tick(self):
         if not self.running:
             return
+        try:   # tiempo por pantalla y momento, solo en tu PC (uso.py)
+            vis = not self.hidden() and self.root.focus_displayof() is not None
+            self.uso.tick(time.time(), self.page, self.ctx.get("phase"), vis)
+        except Exception:
+            core.log_exc("Mapa de uso")
         try:   # primera vez que ves cada cosa con tus datos: una pista pequeña (no en la demostración, que ya tiene su tour)
             if self.pistas is not None:
                 self.pistas.tick(time.time())
@@ -1996,6 +2009,8 @@ class GUI:
         switch("Aviso al poder comprar el siguiente objeto", "buy_alert")
         switch("Pistas la primera vez que veas cada cosa", "pistas")
         button("Abrir la vista rápida (segundo monitor)", lambda: self.vistazo.abrir())
+        switch("Apuntar qué pantallas uso (solo en este PC)", "uso_local")
+        button("Ver mi mapa de uso", lambda: self.ventana_uso.abrir())
         button("Volver a ver las pistas", lambda: (pistas_mod.reiniciar(self.conf), save_conf(self.conf), self.status("Las pistas volverán a salir.")))
         switch("Aviso sonoro de objetivos (Barón, dragón, Heraldo, larvas)", "objective_alert")
         note("Un sonido, una vez por objetivo, cuando faltan 30 segundos para que salga o reaparezca. Con los avisos sonoros y los datos en vivo activados.")

@@ -1,5 +1,5 @@
 """LOL-E: asesor de selección de campeón. Sin claves ni cuentas: solo necesita el cliente de LoL abierto."""
-import base64, json, os, queue, re, shutil, ssl, subprocess, sys, threading, time
+import base64, json, math, os, queue, re, shutil, ssl, subprocess, sys, threading, time
 import urllib.parse, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 
@@ -11,6 +11,7 @@ import matchups
 import meta as metamod
 import params
 import players
+import reclog
 import readycheck
 import safeio
 import sounds
@@ -18,7 +19,7 @@ import synergy
 import trends
 from sounds import SOUNDS, PHASES, NONE, FILE, phase_cfg, play_file, synth_wav, play_alert, play_phase, beep  # noqa: F401  (los usa la ventana)
 
-APP_NAME, APP_VERSION = "LOL-E", "1.36.12"
+APP_NAME, APP_VERSION = "LOL-E", "1.36.13"
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 # instalado: los datos de cada usuario van a su perfil; en desarrollo, junto al script
@@ -29,9 +30,9 @@ sounds.CACHE_DIR = CACHE
 
 # estilos de recomendacion: cuanto pesa cada factor
 PRESETS = {
-    "equilibrado": {"mastery": 3.0, "winrate": 4.0, "role": 3.0, "comp": 2.5, "counter": 3.0, "synergy": 1.8, "meta": 2.2},
-    "comodo": {"mastery": 4.5, "winrate": 5.0, "role": 3.0, "comp": 1.2, "counter": 1.5, "synergy": 0.8, "meta": 1.0},
-    "adaptativo": {"mastery": 2.0, "winrate": 3.0, "role": 3.0, "comp": 4.0, "counter": 4.5, "synergy": 2.6, "meta": 2.6},
+    "equilibrado": {"mastery": 3.0, "winrate": 4.5, "role": 3.0, "comp": 2.5, "counter": 3.0, "synergy": 1.8, "meta": 2.2},
+    "comodo": {"mastery": 4.5, "winrate": 5.5, "role": 3.0, "comp": 1.2, "counter": 1.5, "synergy": 0.8, "meta": 1.0},
+    "adaptativo": {"mastery": 2.0, "winrate": 3.5, "role": 3.0, "comp": 4.0, "counter": 4.5, "synergy": 2.6, "meta": 2.6},
 }
 PRESET_INFO = {
     "equilibrado": ("Equilibrado", "Mezcla lo que dominas con lo que necesita tu equipo."),
@@ -75,6 +76,7 @@ DEFAULT_CONF = {
     "tab": "asesor",
     "start_tab": "ultima",   # ultima | asesor | enfrentamiento | repertorio | historial | datos
     "animations": True,
+    "uso_local": True,       # cuenta en este PC el tiempo en cada pantalla (uso.json); nunca se envía
     "pistas": True,          # pista pequeña la primera vez que aparece cada elemento con tus datos (pistas_vistas guarda cuáles)
     "objective_alert": True,   # suena un aviso a 30 s de que salga el Barón, el dragón, el Heraldo o las larvas (con los avisos sonoros activados)
     "buy_alert": True,       # suena un aviso suave al poder pagar el siguiente objeto de tu build (con los avisos sonoros activados)
@@ -139,7 +141,11 @@ def load_conf():
         # siempre la dirección de fábrica: la app no volvía a buscar versiones. Para no actualizarse está el interruptor.
         conf["update_url"] = DEFAULT_CONF["update_url"]
     conf["filters"] = {**DEFAULT_CONF["filters"], **(conf.get("filters") or {})}
-    conf["params"] = {**params.DEFAULT_PARAMS, **(conf.get("params") or {})}
+    saved_params = dict(conf.get("params") or {})
+    if saved_params.get("winrate_prior") == 4 and not conf.get("prior15"):
+        saved_params.pop("winrate_prior")   # 4 era el valor de fábrica y quedó guardado: el nuevo (15, calibrado) solo llega si no lo cambiaste tú a otro valor
+    conf["prior15"] = True
+    conf["params"] = {**params.DEFAULT_PARAMS, **saved_params}
     base = PRESETS["equilibrado"]
     conf["weights"] = {**base, **(conf.get("custom_weights") or {})} if conf["preset"] == "personalizado" \
         else dict(PRESETS.get(conf["preset"], base))
@@ -196,7 +202,7 @@ def _fetch_meraki(path):
     try:
         raw = http_json("https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions.json", 120)
         data = {str(c["id"]): {"pos": c.get("positions", []), "dmg": c.get("adaptiveType", ""),
-                               "attr": c.get("attributeRatings", {})} for c in raw.values()}
+                               "attr": c.get("attributeRatings") or {}} for c in raw.values()}
         write_json(path, {"ts": time.time(), "data": data})
         return data
     except Exception:
@@ -825,6 +831,12 @@ def load_player_data(lcu, season=None):
 
 
 # ---------- Motor de puntuacion ----------
+def _attr(c, key, default=2):
+    """Atributo de Meraki (daño, control…) de un campeón; `default` si falta o viene nulo (campeones nuevos)."""
+    v = (c.get("attr") or {}).get(key)
+    return default if v is None else v
+
+
 def lean(c):
     """+1 = dano fisico, -1 = dano magico."""
     d = c.get("dmg")
@@ -872,7 +884,36 @@ def getp(conf, key):
     return (conf.get("params") or {}).get(key, params.DEFAULT_PARAMS[key])
 
 
-META_K = 1500   # «partidas virtuales» al 50 % del meta: con 1.500 la mitad del desvío cuenta; con 20.000 casi todo
+META_K = 350   # «partidas virtuales» del meta para campeones muy jugados (más de 20.000 partidas: ≈ 400). Calibrado el 05/12/2026 con la propia tabla de Lolalytics
+# (Bayes empírico: la dispersión real entre campeones es de 2,5 a 5 puntos, no de 1,3 como suponía el valor anterior de 1.500, que contraía unas cinco veces de más)
+
+
+def meta_k(n):
+    """Partidas «virtuales» según la muestra: cuanto menos jugado, más dispersión real entre campeones y menos hay que contraer (≈100/150/340/400)."""
+    return 120 if n < 1000 else 150 if n < 5000 else 340 if n < 20000 else 400
+
+
+def meta_adjust(wr, n):
+    """Tasa de victorias del meta ya contraída hacia lo esperable para esa muestra. Los campeones poco jugados rinden de media por debajo de 50 % (se juegan
+    poco porque van peor): el centro baja hasta 44 con muy pocas partidas, en vez de ser siempre 50. (La tabla medida bajaba más, hasta 36; se usa la mitad
+    porque es de un solo parche y rango.)"""
+    if not n:
+        return wr
+    mu = max(44.0, 50.0 - 4.0 * max(0.0, 4.0 - math.log10(n)))
+    return mu + (wr - mu) * n / (n + meta_k(n))
+
+
+def player_mean(P):
+    """Hacia dónde se acercan tus campeones con pocas partidas: la mitad del camino entre 50 % y tu media de victorias (suavizada y entre 0,42 y 0,58). Quien
+    gana más de la mitad ve que sus campeones nuevos no parten de cero, pero sin darles tu media entera (los tuyos de siempre ya la suben)."""
+    got = P.get("_mu")
+    if got is None:
+        g = w = 0
+        for cid in set(P["stats"]) | set(P["season"]):
+            cg, cw = max(P["stats"].get(cid, [0, 0]), P["season"].get(cid, [0, 0]))
+            g, w = g + cg, w + cw
+        got = P["_mu"] = 0.5 + 0.5 * (min(0.58, max(0.42, (w + 10) / (g + 20))) - 0.5)
+    return got
 
 
 def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
@@ -887,14 +928,15 @@ def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
     # primero tu historial en este rol; si no hay, lo que tenga mas muestra entre el historial local y la temporada
     tg, tw = max(P["stats"].get(cid, [0, 0]), P["season"].get(cid, [0, 0]))   # todas las líneas: lo que tenga más muestra entre lo local y la temporada
     rg, rw_ = P["rstats"].get((cid, role), (0, 0))
+    mu = player_mean(P)   # hacia dónde se suaviza (ver player_mean); la puntuación sigue midiéndose contra 50 %
     if rg:   # tu historial EN ESTE ROL, suavizado hacia lo que sabemos del campeón en general (1 de 1 en este rol no anula 150 partidas al 57 %)
         og, ow = max(0, tg - rg), max(0, tw - rw_)   # el resto de líneas (sin contar dos veces las partidas de este rol)
-        base = (ow + prior / 2) / (og + prior) if og + prior else 0.5
+        base = (ow + prior * mu) / (og + prior) if og + prior else mu
         g, wins = rg, rw_
-        rate = (wins + prior * base) / (g + prior) if g + prior else 0.5
+        rate = (wins + prior * base) / (g + prior) if g + prior else mu
     else:
         g, wins = tg, tw
-        rate = (wins + prior / 2) / (g + prior) if g + prior else 0.5
+        rate = (wins + prior * mu) / (g + prior) if g + prior else mu
     parts["winrate"] = w["winrate"] * (rate - 0.5) * 2 if g + prior else 0.0
     if g:
         why.append(f"{wins}/{g} victorias")
@@ -906,17 +948,25 @@ def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
         why.append("fuera de tu rol")
     ids = [a for a in allies if a in champs]
     tanks = sum(1 for a in ids if "Tank" in champs[a]["tags"])
-    bal = sum(lean(champs[a]) for a in ids)
     comp = 0.0
-    if len(ids) >= 3 and tanks == 0 and "Tank" in c["tags"]:   # con menos de 3 aliados elegidos aún no se sabe que falte
-        comp += 0.6; why.append("te falta un tanque")
-    if abs(bal) > 1.0:  # equipo muy cargado a un tipo de dano
-        if bal > 0 and lean(c) < -0.2: comp += 0.7; why.append("aporta daño mágico")
-        if bal < 0 and lean(c) > 0.2: comp += 0.7; why.append("aporta daño físico")
-        if bal > 0 and lean(c) > 0.2: comp -= 0.5
-        if bal < 0 and lean(c) < -0.2: comp -= 0.5
-    ctrl = [champs[a].get("attr", {}).get("control", 2) for a in ids]
-    if ctrl and sum(ctrl) / len(ctrl) < 1.5 and c.get("attr", {}).get("control", 0) >= 3:
+    if tanks == 0 and "Tank" in c["tags"] and len(ids) >= 2:   # crece con los aliados ya elegidos (2: poco; 4: todo), sin el escalón de antes en 3
+        comp += 0.6 * min(1.0, (len(ids) - 1) / 3)
+        if len(ids) >= 3:
+            why.append("te falta un tanque")
+    # daño: cuánto se carga el equipo a un tipo, ponderado por cuánto daño hace cada aliado (un apoyo de poco daño casi no cuenta) y graduado de 0 a 1
+    need = max(-1.0, min(1.0, sum(lean(champs[a]) * _attr(champs[a], "damage") / 3 for a in ids) / 3))
+    if need:
+        dmg_c = _attr(c, "damage") / 3   # un campeón de poco daño no arregla un equipo cargado a un lado
+        side = lean(c)
+        if abs(side) > 0.2:
+            if side * need < 0:
+                comp += 0.7 * abs(need) * max(dmg_c, 0.34)
+                if abs(need) >= 0.5:
+                    why.append("aporta daño mágico" if need > 0 else "aporta daño físico")
+            else:
+                comp -= 0.5 * abs(need)
+    ctrl = [_attr(champs[a], "control") for a in ids]
+    if ctrl and sum(ctrl) / len(ctrl) < 1.5 and _attr(c, "control", 0) >= 3:
         comp += 0.5; why.append("aporta control")
     parts["comp"] = w["comp"] * comp
     if pend >= 2 and len(c.get("pos", [])) >= 2:  # quedan picks rivales: un campeon flexible no revela tu linea
@@ -928,7 +978,8 @@ def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
     if lane_opp:  # tu historial contra el rival de tu linea
         mg, mw = P["matchups"].get((cid, lane_opp), [0, 0])
         if mg:
-            parts["counter"] = w["counter"] * ((mw + 1) / (mg + 2) - 0.5) * 2
+            kc = 8   # peso del campeón en general: una sola partida contra ese rival mueve poco (1/1 ≈ +0,3 en lugar de +1,0) y no cuenta dos veces lo que ya está en tus victorias
+            parts["counter"] = w["counter"] * ((mw + kc * rate) / (mg + kc) - rate) * 2
             why.append(f"contra {champs[lane_opp]['name']}: {mw}/{mg}")
     return sum(parts.values()), why, parts
 
@@ -987,7 +1038,7 @@ def comp_stats(ids, champs, tips=False):
     if tips and ad >= 3 and ap == 0: tip = "Solo daño físico: compra armadura"
     elif tips and ap >= 3 and ad == 0: tip = "Solo daño mágico: compra resistencia mágica"
     return {"ad": ad, "ap": ap, "tanks": sum(1 for i in ids if "Tank" in champs[i]["tags"]),
-            "cc": sum(champs[i].get("attr", {}).get("control", 2) for i in ids) / len(ids), "tip": tip}
+            "cc": sum(_attr(champs[i], "control") for i in ids) / len(ids), "tip": tip}
 
 
 def champ_record(P, cid, role):
@@ -1172,8 +1223,9 @@ def advise_aram(session, champs, P, conf, mode):
             continue
         g, wins = P["aram"].get(cid, [0, 0])
         m = P["mastery"].get(cid, 0)
-        parts = {"mastery": w["mastery"] * min(m / max(mmax, 1), 1.0),
-                 "winrate": w["winrate"] * ((wins + prior / 2) / (g + prior) - 0.5) * 2 if g + prior else 0.0}
+        mu = player_mean(P)
+        parts = {"mastery": w["mastery"] * min(m / max(mmax, 1), 1.0) ** 0.5,   # raíz, como en la Grieta (antes lineal: 100 k frente a un main de 1,5 M valía 0,07 y no 0,26)
+                 "winrate": w["winrate"] * ((wins + prior * mu) / (g + prior) - 0.5) * 2 if g + prior else 0.0}
         why = ([f"maestría {m // 1000}k"] if m else []) + ([f"{wins}/{g} victorias en ARAM"] if g else ["sin partidas tuyas en ARAM"])
         if cid == mine:
             why.insert(0, "tu campeón actual")
@@ -1245,7 +1297,7 @@ def _advise(session, champs, P, conf, mode):
         parts["meta"] = 0.0
         if m:
             n_m = m.get("games") or 0
-            wr_adj = 50 + (m["wr"] - 50) * n_m / (n_m + META_K) if n_m else m["wr"]   # con pocas partidas (200 → ±7 puntos de error) se acerca al 50
+            wr_adj = meta_adjust(m["wr"], n_m)   # con pocas partidas se acerca a lo esperable para esa muestra (ver meta_adjust)
             parts["meta"] = w.get("meta", 0) * max(-1.0, min(1.0, (wr_adj - 50) / 4))
             if wr_adj >= strong:
                 why.append(f"meta fuerte ({m['wr']:.1f} %)".replace(".", ","))
@@ -1694,6 +1746,10 @@ def run(conf, champs, ui):
                     play_phase(conf, "ban" if r["turn"] == "ban" else "pick")
                 if r.get("mine_locked") and not prev_locked:
                     play_phase(conf, "locked")
+                    try:
+                        reclog.add(CACHE, r)   # para saber más adelante si seguir la recomendación te sale mejor (solo local)
+                    except Exception:
+                        log_exc("Registro de selecciones")
                 prev_turn, prev_locked = r["turn"], bool(r.get("mine_locked"))
             time.sleep(conf["poll_seconds"])
         except KeyboardInterrupt:
@@ -2003,7 +2059,7 @@ def seed_cache():
 
 
 # módulos de la app que el ejecutable empaquetado debe poder importar (la prueba `ComprobacionDelEmpaquetado` los compara con los archivos de la carpeta)
-AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "auto_view", "ayuda", "backfill", "builds", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "form", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "pistas", "parche", "parche_stats", "patrones", "players", "randomizer", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "line_art", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_random", "ui_sections", "ui_views", "ui_vistazo", "ui_vs", "updater", "wrapped")
+AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "auto_view", "ayuda", "backfill", "builds", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "form", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "pistas", "uso", "ui_uso", "reclog", "parche", "parche_stats", "patrones", "players", "randomizer", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "line_art", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_random", "ui_sections", "ui_views", "ui_vistazo", "ui_vs", "updater", "wrapped")
 
 
 def autotest():

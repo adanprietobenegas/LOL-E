@@ -23,6 +23,10 @@ class Vistazo:
     def __init__(self, ui):
         self.ui, self.win, self.lbls = ui, None, {}
 
+    def c(self, color):
+        """Color en el tema actual: la paleta trae (claro, oscuro) y las ventanas sencillas de Tk piden uno solo."""
+        return self.ui.hexm(color)
+
     def abierta(self):
         return self.win is not None and self.win.winfo_exists()
 
@@ -34,11 +38,11 @@ class Vistazo:
         win = self.win = tk.Toplevel(ui.root)
         win.title("LOL-E · vista rápida")
         win.attributes("-topmost", True)
-        win.configure(bg=PAL["bg"])
+        win.configure(bg=self.c(PAL["bg"]))
         win.geometry("460x260")
         win.protocol("WM_DELETE_WINDOW", self.cerrar)
         for key, size, bold in (("reloj", 34, True), ("compra", 20, True), ("aviso", 16, False)):
-            lab = tk.Label(win, text="", bg=PAL["bg"], fg=PAL["fg"], font=("Segoe UI", size, "bold" if bold else "normal"), wraplength=420, justify="left", anchor="w")
+            lab = tk.Label(win, text="", bg=self.c(PAL["bg"]), fg=self.c(PAL["fg"]), font=("Segoe UI", size, "bold" if bold else "normal"), wraplength=420, justify="left", anchor="w")
             lab.pack(fill="x", padx=18, pady=(14 if key == "reloj" else 8, 0))
             self.lbls[key] = lab
         self.tick()
@@ -58,7 +62,7 @@ class Vistazo:
             lv = getattr(gv, "live_view", None)
             reloj, compra, aviso, lista = contenido(getattr(lv, "glance", None))
             self.lbls["reloj"].configure(text=reloj)
-            self.lbls["compra"].configure(text=compra, fg=PAL["good"] if lista else PAL["fg"])
+            self.lbls["compra"].configure(text=compra, fg=self.c(PAL["good"] if lista else PAL["fg"]))
             self.lbls["aviso"].configure(text=aviso)
         except Exception:
             pass

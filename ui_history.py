@@ -474,6 +474,14 @@ class HistoryView:
             dsent = None
         if dsent:
             lines.append((dsent, "dim"))
+        try:   # ¿te va mejor cuando sigues la recomendación? (el resultado sale del historial; solo con muestra suficiente)
+            import reclog
+            rec = reclog.resolve_and_save(core.CACHE, games)
+            sent = reclog.sentence(rec)
+            if sent:
+                lines.append((sent, "dim"))
+        except Exception:
+            core.log_exc("Registro de selecciones")
         for text, col in lines:
             lab = ui.lbl(self.summary_host, text, 10, col, anchor="w", justify="left", wraplength=max(240, self.width - 60))
             lab.pack(anchor="w", padx=4, pady=(8, 0))

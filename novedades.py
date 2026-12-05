@@ -10,6 +10,14 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.13", "fecha": "5 de diciembre de 2026", "titulo": "Recomendaciones más finas y tu mapa de uso", "items": [
+        ("mejora", 'Las recomendaciones se han recalibrado con matemáticas: un 2-0 con un campeón nuevo ya no supera a tu main con 150 partidas, una sola partida contra el rival pesa poco, el meta de campeones poco jugados se contrae lo justo y el tanque y el daño del equipo suben de forma gradual.'),
+        ("nuevo", 'LOL-E apunta en tu PC qué recomendó al bloquear campeón y, con el historial, te dice si seguir sus recomendaciones te sale mejor (en Historial, con al menos 10 selecciones con resultado). Nada sale de tu ordenador.'),
+        ("nuevo", 'Mapa de uso en Ajustes: cuánto miras cada pantalla y en qué momento (cola, selección, partida…). Solo en tu PC; puedes copiar el resumen o borrarlo.'),
+        ("arreglo", 'La vista rápida para el segundo monitor no se abría (error de colores): arreglado.'),
+        ("arreglo", 'El Aleatorizador enseña el icono de cualquier campeón y solo sortea objetos que se venden en la Grieta.'),
+        ("arreglo", 'En «Suben este parche» los nombres salen enteros hasta 12 letras, y el atajo «Tu dúo» pasa a «Tu trío» o «Tu grupo» cuando sois más de dos.'),
+    ]},
     {"v": "1.36.12", "fecha": "5 de diciembre de 2026", "titulo": "Pistas sin estorbar y compras de apoyo", "items": [
         ("arreglo", 'Las pistas de la primera vez solo salen en reposo (nunca en cola, selección ni partida) y solo si el elemento se ve en la página actual.'),
         ("arreglo", 'La siguiente compra de un apoyo ya no se queda en las botas: la mejora del objeto de misión no encabeza la build y unas botas básicas no frenan el objeto que ya estás construyendo.'),

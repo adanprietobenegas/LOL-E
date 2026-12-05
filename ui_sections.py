@@ -600,6 +600,11 @@ class SelectRisers(PatchRisers):
         """Cuántos campeones caben en la línea sin cortar nombres: unos 150 px cada uno, tras el título y el enlace."""
         return max(2, int((ctx["width"] - 300) // 150))
 
+    @staticmethod
+    def short(n):
+        """Nombre que cabe en su hueco: hasta 12 letras entero (Twisted Fate, Miss Fortune); más largo, con puntos suspensivos."""
+        return n if len(n) <= 12 else n[:11] + "…"
+
     def build(self, ctx):
         ui = self.ui
         if not self._lane:
@@ -617,7 +622,7 @@ class SelectRisers(PatchRisers):
             cell = ui.frame(line)
             cell.pack(side="left", padx=(0, 12))
             ui.champ(cell, r["cid"], 30, False, ui.hexm(PAL["good"])).pack(side="left", padx=(0, 5))
-            ui.lbl(cell, (name(r["cid"], ui.champs) if r["cid"] in ui.champs else "?")[:9], 10, "fg").pack(side="left", padx=(0, 5))
+            ui.lbl(cell, self.short(name(r["cid"], ui.champs) if r["cid"] in ui.champs else "?"), 10, "fg").pack(side="left", padx=(0, 5))
             ui.lbl(cell, f"+{r['dwr']:.1f} %".replace(".", ","), 11, "good", True).pack(side="left")
             ui.tip(cell, f"{name(r['cid'], ui.champs) if r['cid'] in ui.champs else ''}: {r['wr']:.1f} % de victorias frente a {r['wr0']:.1f} % en el parche anterior "
                          f"({r['games']:,} partidas)".replace(",", "."))
@@ -1490,12 +1495,20 @@ class JumpBar(Section):
 
     def __init__(self, ui, parent, gui):
         super().__init__(ui, parent)
-        self.gui, self.targets = gui, []
+        self.gui, self.targets, self.ctx = gui, [], None
+
+    def label(self, name, sec):
+        """«Tu dúo» pasa a «Tu trío» o «Tu grupo» cuando vais más de dos."""
+        if name != "Tu dúo" or self.ctx is None or not hasattr(sec, "mates"):
+            return name
+        import duo
+        return {"trio": "Tu trío", "group": "Tu grupo", "full": "Tu grupo"}.get(duo.party_kind(len(sec.mates(self.ctx))), name)
 
     def present(self):
-        return [(n, s) for n, s in self.targets if s.box.winfo_children()]   # (la altura aún no se ha calculado justo tras repintar: se mira si hay contenido)
+        return [(self.label(n, s), s) for n, s in self.targets if s.box.winfo_children()]   # (la altura aún no se ha calculado justo tras repintar: se mira si hay contenido)
 
     def key(self, ctx):
+        self.ctx = ctx
         return tuple(n for n, _s in self.present()) + (ctx["r"]["mode"]["kind"], int(ctx["width"]) // 40)
 
     def build(self, ctx):
