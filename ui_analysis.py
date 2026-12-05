@@ -1,5 +1,6 @@
 """Pestaña «Partida → Análisis»: cabecera con tu rival directo, cifras clave, gráficos minuto a minuto, comparación en cada fase,
 marcador de los dos equipos, consejos con su dato y momentos clave. Los datos salen de analysis.py (línea de tiempo del cliente)."""
+import itemtext
 import math
 import os
 import tkinter as tk
@@ -838,7 +839,7 @@ class AnalysisView:
                             cv.image.append(iph)
                             info = ui.items.get(iid)
                             if info:
-                                ui.canvas_tip(cv, it, f"{info['n']}  ·  {info['g']} de oro")
+                                ui.canvas_tip(cv, it, itemtext.tip(ui.items, iid))
                         else:
                             cv.create_rectangle(S(x_items + q * 25), S(y + 7), S(x_items + q * 25 + 22), S(y + 29), fill=self.hx("card"), outline="")
 

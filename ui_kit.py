@@ -608,6 +608,8 @@ class Kit:
         threading.Thread(target=go, daemon=True).start()
 
     def icon(self, cid, size, border=None):
+        if isinstance(border, (tuple, list)):   # un color de la paleta (claro, oscuro): PIL pide uno solo, y con el par fallaba y el icono no salía
+            border = self.hexm(border)
         key = (cid, size, border)
         if key in self.icons:
             return self.icons[key]

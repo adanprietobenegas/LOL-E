@@ -1,5 +1,6 @@
 """ARAM: Mayhem en pantalla: tus mejoras más elegidas con el campeón (Partida > Plan), las mejoras de cada jugador (Partida > Análisis) y lo que la
 partida en vivo diga de tus mejoras. Sin porcentajes de victoria por mejora (no lo permiten las normas de Riot): ver augments.py."""
+import itemtext
 import tkinter as tk
 
 from PIL import Image, ImageTk
@@ -106,7 +107,7 @@ def _items(ui, parent, ids, size=30):
         lab.image = ph
         info = ui.items.get(iid)
         if info:
-            ui.tip(lab, f"{info['n']}  ·  {info['g']} de oro" + (f"\n{info['d']}" if info.get("d") else ""))
+            ui.tip(lab, itemtext.tip(ui.items, iid))
         lab.pack(side="left", padx=2)
     return row
 
@@ -147,7 +148,8 @@ def build_block(ui, host, cid, mode_id, width):
             ui.lbl(box, st[1], 10, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w")
             return
         d = st[1]
-        for label, ids in (("INICIO", d["starters"]), ("BOTAS", d["boots"])):
+        import shopping
+        for label, ids in (("INICIO", d["starters"]), ("BOTAS", list(dict.fromkeys(shopping.base_boots(i, ui.items) for i in d["boots"])))):   # botas que se compran, sin la mejora de misión
             if ids:
                 r = ui.frame(box)
                 r.pack(fill="x", pady=4)

@@ -10,6 +10,11 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.15", "fecha": "5 de diciembre de 2026", "titulo": "Botas que se compran y globos de objetos iguales", "items": [
+        ("arreglo", 'Las botas que se proponen son siempre las que se compran en la tienda (nivel 2): la mejora de la misión ya no se mezcla en la build, en el orden de compra ni en el Aleatorizador, y solo se enseña en la línea cuya misión las mejora (central).'),
+        ("mejora", 'Todos los objetos enseñan el mismo globo en cualquier pantalla: precio, estadísticas y qué hace cada pasiva o activa. Antes unos no tenían descripción y otros mostraban el texto entero.'),
+        ("arreglo", 'El Aleatorizador enseña el icono del campeón (fallaba al dibujar su borde).'),
+    ]},
     {"v": "1.36.14", "fecha": "5 de diciembre de 2026", "titulo": "Ventanas de uso y vista rápida arregladas", "items": [
         ("arreglo", 'El mapa de uso y la vista rápida se abrían en blanco: arreglado de verdad (el color se pedía a quien no sabía resolverlo).'),
         ("arreglo", 'El Aleatorizador repinta la tarjeta cuando llega el icono del campeón, y las clases salen en español («Tirador», no «Marksman»).'),

@@ -3,6 +3,7 @@
 La pantalla responde primero a su pregunta («¿con qué campeones me va bien?»): un titular con el hallazgo, cuatro cifras, la tabla de
 campeones y, al lado, el campeón elegido. En ventanas estrechas el detalle va encima de la tabla.
 """
+import itemtext
 import tkinter as tk
 from collections import Counter
 
@@ -392,7 +393,7 @@ class PoolPanel:
                 lab.pack()
                 inf = ui.items.get(iid)
                 if inf:
-                    ui.tip(lab, f"{inf['n']}  ·  {inf['g']} de oro" + (f"\n{inf['d']}" if inf["d"] else ""))
+                    ui.tip(lab, itemtext.tip(ui.items, iid))
                 ui.lbl(cell, f"{n_}×", 8, "dim").pack()
         vs = ((self.ctx["info"] or {}).get("champ_vs") or {})
         vs = vs.get(r["cid"]) or vs.get(str(r["cid"])) or []

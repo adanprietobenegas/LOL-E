@@ -42,7 +42,7 @@ class RandomCard(Section):
     def key(self, ctx):
         self.ctx = ctx
         cid = self.cid
-        return (self.rev, self.open, bool(cid and self.ui.icon(cid, 48, self.ui.acc)))   # al llegar el icono que faltaba, la tarjeta se repinta
+        return (self.rev, self.open, bool(cid and self.ui.icon(cid, 48, self.ui.hexm(self.ui.acc))))   # al llegar el icono que faltaba, la tarjeta se repinta
 
     def save(self):
         try:
@@ -131,7 +131,7 @@ class RandomCard(Section):
         if r.get("champion"):
             row = ui.frame(body)
             row.pack(anchor="w")
-            ui.champ(row, cid, 48, False, ui.acc).pack(side="left", padx=(0, 10))
+            ui.champ(row, cid, 48, False, ui.hexm(ui.acc)).pack(side="left", padx=(0, 10))
             txt = ui.frame(row)
             txt.pack(side="left")
             ui.lbl(txt, champs[cid]["name"], 16, "fg", True, True).pack(anchor="w")

@@ -4815,6 +4815,114 @@ class MigracionDelPrior(unittest.TestCase):
         self.assertEqual(core._attr(champs[1], "damage"), 2)
 
 
+class BotasQueSeCompran(unittest.TestCase):
+    """Se enseñan y se proponen las botas que se compran (nivel 2); la mejora de misión (nivel 3 o más) solo donde toca."""
+    IT = {1001: {"n": "Botas", "g": 300, "t": ["Boots"], "depth": None, "into": [3009, 3010], "from": []},
+          3009: {"n": "Botas de rapidez", "g": 1000, "t": ["Boots"], "depth": 2, "into": [3170], "from": [1001]},
+          3170: {"n": "Marcha veloz", "g": 1000, "t": ["Boots"], "depth": 3, "into": [], "from": [3009]},
+          3010: {"n": "Suelas", "g": 900, "t": ["Boots"], "depth": 2, "into": [3013], "from": [1001]},
+          3013: {"n": "Almas", "g": 900, "t": ["Boots"], "depth": 3, "into": [3176], "from": [3010]},
+          3176: {"n": "Avance eterno", "g": 900, "t": ["Boots"], "depth": 4, "into": [], "from": [3013]},
+          3100: {"n": "Objeto", "g": 3000, "t": ["Damage"], "depth": 3, "into": [], "from": []}}
+
+    def test_la_mejora_se_cambia_por_las_que_se_compran(self):
+        import shopping
+        self.assertEqual(shopping.base_boots(3170, self.IT), 3009)
+        self.assertEqual(shopping.base_boots(3176, self.IT), 3010)      # dos niveles por encima
+        self.assertEqual(shopping.base_boots(3009, self.IT), 3009)
+        self.assertEqual(shopping.base_boots(3100, self.IT), 3100)      # no son botas: no se toca
+        self.assertEqual(shopping.base_boots(999, self.IT), 999)
+
+    def test_el_orden_de_compra_propone_las_que_se_compran(self):
+        import shopping
+        b = {"core": [3100, 3170], "i4": [], "i5": [], "i6": []}
+        isb = lambda i: "Boots" in self.IT.get(i, {}).get("t", [])
+        orden = shopping.build_order(b, isb, base=lambda i: shopping.base_boots(i, self.IT))
+        self.assertIn(3009, orden)
+        self.assertNotIn(3170, orden)
+
+    def test_el_aleatorizador_solo_sortea_botas_de_nivel_2(self):
+        import randomizer
+        self.assertEqual(randomizer.legal_items(self.IT, boots=True), [3009, 3010])
+
+    def test_la_mejora_solo_se_enseña_en_la_linea_de_su_mision(self):
+        import types, ui_build
+        ui = types.SimpleNamespace(items=self.IT)
+        self.assertEqual(ui_build.upgrade_of(ui, "middle", 3009), 3170)
+        self.assertIsNone(ui_build.upgrade_of(ui, "bottom", 3009))
+        self.assertEqual(ui_build.shop_boots(ui, [3170, 3009, 3010]), [3009, 3010])
+
+
+class IconoConBordeDeLaPaleta(unittest.TestCase):
+    """El icono de un campeón con un borde de la paleta (par claro/oscuro) tiene que salir: antes fallaba en silencio y se quedaba el recuadro con las tres letras."""
+
+    def test_el_borde_en_par_no_rompe_el_icono(self):
+        import os, tempfile, ui_kit
+        from PIL import Image
+        import customtkinter as ctk
+        try:
+            root = ctk.CTk()
+        except Exception:
+            self.skipTest("sin pantalla")
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "icons"))
+        Image.new("RGBA", (120, 120), (200, 30, 30, 255)).save(os.path.join(d, "icons", "Prueba.png"))
+        old = ui_kit.CACHE
+        ui_kit.CACHE = d
+        try:
+            k = ui_kit.Kit(root, dict(core.DEFAULT_CONF), {1: {"name": "Prueba", "icon": "Prueba", "tags": []}}, lambda ev: None)
+            self.assertIsNotNone(k.icon(1, 48, k.acc))                      # el par de la paleta
+            self.assertIsNotNone(k.icon(1, 48, k.hexm(k.acc)))              # y uno ya resuelto
+        finally:
+            ui_kit.CACHE = old
+            root.destroy()
+
+
+class GloboDeObjetos(unittest.TestCase):
+    """Todos los objetos enseñan el mismo globo: oro, estadísticas y qué hacen sus pasivas y activas."""
+    SANGRIA = ("<mainText><stats><attention>40</attention> de daño de ataque<br><attention>550</attention> de vida</stats><br><br><passive>Tiranía</passive><br>Obtienes un 2.5% de tu "
+               "<healing>vida adicional</healing> en forma de <scaleAD>daño de ataque</scaleAD>. Otra frase que no cabe.<br><br><passive>Retribución</passive><br>"
+               "Obtienes hasta un 10% de daño.</mainText>")
+
+    def test_resumen_de_la_descripcion_oficial(self):
+        import items
+        stats, ef = items.summary(self.SANGRIA)
+        self.assertEqual(stats, ["40 de daño de ataque", "550 de vida"])
+        self.assertEqual([n for n, _b in ef], ["Tiranía", "Retribución"])
+        self.assertEqual(ef[0][1], "Obtienes un 2.5% de tu vida adicional en forma de daño de ataque.")      # la primera frase, sin etiquetas
+
+    def test_sin_pasivas_ni_estadisticas_no_rompe(self):
+        import items
+        self.assertEqual(items.summary(""), ([], []))
+        self.assertEqual(items.summary("<mainText><stats></stats><br><br><active>Utilizar</active><br>Restaura 120 de vida.</mainText>"), ([], [("Utilizar", "Restaura 120 de vida.")]))
+        stats, ef = items.summary("<mainText>Un objeto sin etiquetas especiales.</mainText>")
+        self.assertEqual(ef, [("", "Un objeto sin etiquetas especiales.")])
+
+    def test_el_globo_es_igual_con_o_sin_frase_corta(self):
+        import items, itemtext
+        s, p = items.summary(self.SANGRIA)
+        con = {1: {"n": "Sangría", "g": 3300, "t": [], "d": "", "s": s, "p": p}, 2: {"n": "Sangría", "g": 3300, "t": [], "d": "Una frase corta antigua.", "s": s, "p": p}}
+        self.assertEqual(itemtext.tip(con, 1), itemtext.tip(con, 2))          # la frase corta ya no decide qué se ve
+        tip = itemtext.tip(con, 1).split(chr(10))
+        self.assertEqual(tip[0], "Sangría  ·  3300 de oro")
+        self.assertEqual(tip[1], "40 de daño de ataque  ·  550 de vida")
+        self.assertTrue(tip[2].startswith("Tiranía: "))
+        self.assertEqual(itemtext.tip(con, 99), "")
+
+    def test_datos_antiguos_sin_resumen_usan_la_frase_que_haya(self):
+        import itemtext
+        viejo = {1: {"n": "X", "g": 1000, "t": [], "d": "Frase antigua."}}
+        self.assertIn("Frase antigua.", itemtext.tip(viejo, 1))
+
+    def test_las_notas_de_botas_jungla_y_apoyo(self):
+        import itemtext
+        it = {1: {"n": "Botas", "g": 1000, "t": ["Boots"], "depth": 2, "into": [2], "s": [], "p": []}, 2: {"n": "Mejora", "g": 1000, "t": ["Boots"], "depth": 3, "into": []},
+              3: {"n": "Atlas", "g": 400, "t": ["Lane", "GoldPer"]}}
+        self.assertIn("mejoran a Mejora", itemtext.tip(it, 1))
+        self.assertNotIn("nivel 2", itemtext.tip(it, 2))
+        self.assertIn("Objeto de apoyo", itemtext.tip(it, 3))
+
+
 class AtajoDelGrupo(unittest.TestCase):
     """El atajo «Tu dúo» de la selección cambia de nombre cuando el grupo es de más de dos."""
 

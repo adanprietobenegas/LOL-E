@@ -1,4 +1,5 @@
 """Pestaña «Historial»: resumen con estadísticas, buscador, filtros y la lista de partidas por días (cada una se despliega)."""
+import itemtext
 import datetime, os, subprocess, time, tkinter as tk, unicodedata
 from collections import Counter
 
@@ -741,7 +742,7 @@ class HistoryView:
                         cv.image.append(iph)
                         info = ui.items.get(iid)
                         if info:
-                            ui.canvas_tip(cv, it, f"{info['n']}  ·  {info['g']} de oro" + (f"\n{info['d']}" if info["d"] else ""))
+                            ui.canvas_tip(cv, it, itemtext.tip(ui.items, iid))
                     else:
                         cv.create_rectangle(ix, iy, ix + int(24 * sx), iy + int(24 * sx), fill=ui.hexm(PAL["card"]), outline="")
             x += widths[n] + 10
@@ -782,7 +783,7 @@ class HistoryView:
                 lab.image = ph
                 info = ui.items.get(iid)
                 if info:
-                    ui.tip(lab, f"{info['n']}  ·  {info['g']} de oro" + (f"\n{info['d']}" if info["d"] else ""))
+                    ui.tip(lab, itemtext.tip(ui.items, iid))
             else:
                 px = int(size * ui.scale_px())
                 lab = tk.Frame(parent, width=px, height=px, bg=ui.hexm(PAL["card"]))

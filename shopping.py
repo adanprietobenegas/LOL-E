@@ -118,18 +118,33 @@ def remaining_cost(iid, items, inventory):
     return need(iid)
 
 
-def build_order(items_build, is_boots, is_skip=lambda i: False):
+def base_boots(iid, items):
+    """Las botas que de verdad se compran en la tienda. Si `iid` es una mejora (nivel 3 o más: se consigue con la misión, no se compra), las de nivel 2 de las
+    que viene; en cualquier otro caso, el propio objeto. La web de builds a veces lista la mejora donde el jugador solo puede comprar las normales."""
+    cur = iid
+    for _ in range(4):
+        info = items.get(cur) or {}
+        if "Boots" not in (info.get("t") or []) or (info.get("depth") or 0) <= 2:
+            return cur
+        parent = next((p for p in info.get("from") or [] if "Boots" in ((items.get(p) or {}).get("t") or [])), None)
+        if parent is None:
+            return cur
+        cur = parent
+    return cur
+
+
+def build_order(items_build, is_boots, is_skip=lambda i: False, base=lambda i: i):
     """Orden en el que se compra la build de la web: primer principal, botas, resto de principales y la primera opción de cada hueco
     siguiente. `items_build`: el diccionario «items» de builds.py ({start, core, i4, i5, i6}); `is_boots(id)` dice si es calzado; `is_skip(id)` lo que no se
     compra en la tienda (la mejora del objeto de misión del apoyo, que la web pone la primera del núcleo y dejaba las botas como objetivo desde el minuto 0)."""
     core = [i for i in (items_build.get("core") or []) if not is_boots(i) and not is_skip(i)]
-    boots = next((i for k in ("core", "i4", "i5", "i6") for i in (items_build.get(k) or []) if is_boots(i)), None)
+    boots = next((base(i) for k in ("core", "i4", "i5", "i6") for i in (items_build.get(k) or []) if is_boots(i)), None)   # siempre las que se compran (`base`)
     later = []
     for k in ("i4", "i5", "i6"):
         first = next((i for i in (items_build.get(k) or []) if not is_boots(i) and not is_skip(i)), None)
         if first and first not in core and first not in later:
             later.append(first)
-    web = [i for i in (items_build.get("core") or []) if not is_skip(i)]
+    web = [base(i) if is_boots(i) else i for i in (items_build.get("core") or []) if not is_skip(i)]
     if boots and boots in web:   # la web puso las botas en el núcleo: se respeta su sitio (antes iban siempre segundas)
         seq = web + later
     else:

@@ -82,7 +82,7 @@ def _buy_hint(ui, snap, plan):
         if not mine:
             return None
         yo, st = mine
-        order = shopping.build_order(st.get("items") or {}, lambda i: "Boots" in (ui.items.get(i) or {}).get("t", []), lambda i: shopping.is_quest(i, ui.items))
+        order = shopping.build_order(st.get("items") or {}, lambda i: "Boots" in (ui.items.get(i) or {}).get("t", []), lambda i: shopping.is_quest(i, ui.items), lambda i: shopping.base_boots(i, ui.items))
         res = shopping.next_purchase(order, yo["items"], int(snap.get("gold") or 0), ui.items, CHOICE["skip"], CHOICE["pin"],
                                      shopping.candidate_pool(ui.items, st))
         return (shopping.describe(res, ui.items), res["id"], res["affordable"], res["upcoming"], res["parked"]) if res else None

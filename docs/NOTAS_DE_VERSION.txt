@@ -7,6 +7,12 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.15   (5 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · shopping.base_boots + build_order(base) + ui_build.shop_boots/upgrade_of + randomizer (solo botas de nivel 2) + ui_mayhem. itemtext.py (globo único) con items.summary (SCHEMA 6,
+    campos s y p) en ui_build, ui_analysis, ui_history, ui_pool y ui_mayhem. ui_kit.icon resuelve el borde de la paleta (par claro/oscuro) que hacía fallar el icono.
+
 VERSIÓN 1.36.14   (5 de diciembre de 2026)
 ---------------------------------------------------------------------
 

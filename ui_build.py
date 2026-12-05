@@ -7,6 +7,7 @@ import builds
 import opgg_builds
 import lol_advisor as core
 import runes as runemod
+import itemtext
 import shopping
 import ui_opp
 from ui_kit import PAL, ctl, ON_FILL
@@ -164,20 +165,18 @@ def tier3(ui, iid):
     return None
 
 
+def shop_boots(ui, ids):
+    """Las botas tal y como se compran: la mejora (nivel 3, de misión) que a veces trae la web se cambia por las de nivel 2 de las que viene, sin repetir."""
+    return list(dict.fromkeys(shopping.base_boots(i, ui.items) for i in ids))
+
+
+def upgrade_of(ui, lane, iid):
+    """La mejora de unas botas, solo en la línea cuya misión las mejora (central, ver ROLE_QUEST). En las demás se enseñan solo las que se compran."""
+    return tier3(ui, iid) if lane == "middle" else None
+
+
 def item_tip(ui, iid):
-    info = ui.items.get(iid)
-    if not info:
-        return ""
-    extra = ""
-    t = info.get("t", [])
-    if "Boots" in t:
-        n3 = tier3(ui, iid)
-        extra = "\nBotas de nivel 2" + (f": mejoran a {ui.items[n3]['n']} ({ui.items[n3]['g']} de oro)" if n3 else "")
-    elif "Jungle" in t and info.get("depth") is None:
-        extra = "\nObjeto de jungla: evoluciona al completar su misión"
-    elif "GoldPer" in t and "Lane" in t:
-        extra = "\nObjeto de apoyo: evoluciona al completar su misión"
-    return f"{info['n']}  ·  {info['g']} de oro" + (f"\n{info['d']}" if info["d"] else "") + extra
+    return itemtext.tip(ui.items, iid)   # el mismo globo en todas las pantallas (ver itemtext.py)
 
 
 # Misión de rol (parche 26.1, fuentes públicas secundarias: conviene confirmarlo en las notas oficiales del parche)
@@ -256,7 +255,7 @@ def other_source(ui, parent, d, champs, cid, width, lane, again):
         for n, r in enumerate(o["boots"][:3]):
             cell = ui.frame(b)
             cell.pack(side="left", padx=(0, 16))
-            _item(ui, cell, r["id"])
+            _item(ui, cell, shopping.base_boots(r["id"], ui.items))   # las que se compran, aunque op.gg cuente la mejora
             ui.lbl(cell, f"{r['pr']:.0f} % · {r['wr']:.1f} %".replace(".", ","), 9, "dim").pack(side="left")
     if o.get("starters"):
         b = _row(ui, parent, "Inicio")
@@ -279,7 +278,7 @@ def variants(ui, parent, d, champs, cid, width, lane=None, again=None):
     """Builds completas para elegir según cómo vaya la partida, y las opciones de cada hueco con su porcentaje."""
     it, st = d.get("items") or {}, d.get("stats") or {}
     core = [i for i in (it.get("core") or []) if not is_boots(ui, i)]
-    boots = next((i for k in ("core", "i4", "i5", "i6") for i in (it.get(k) or []) if is_boots(ui, i)), None)
+    boots = next((shopping.base_boots(i, ui.items) for k in ("core", "i4", "i5", "i6") for i in (it.get(k) or []) if is_boots(ui, i)), None)
     opts = {k: [o for o in (st.get(k) or []) if not is_boots(ui, o["id"])] for k in ("i4", "i5", "i6")}
     notes = {o["id"]: pct_txt(o) for k in opts for o in opts[k]}
 
@@ -388,13 +387,13 @@ def build_blocks(ui, d, cid, lane, ens):
     blocks = []
     if it.get("start"):
         blocks.append(("Inicio", list(it["start"])))
-    boots = list(dict.fromkeys(i for k in ("core", "i4", "i5", "i6") for i in (it.get(k) or []) if is_boots(ui, i)))
+    boots = shop_boots(ui, [i for k in ("core", "i4", "i5", "i6") for i in (it.get(k) or []) if is_boots(ui, i)])
     if boots:
-        blocks.append(("Botas", [x for i in boots[:2] for x in (i, tier3(ui, i)) if x]))
+        blocks.append(("Botas", [x for i in boots[:2] for x in (i, upgrade_of(ui, lane, i)) if x]))
     elif lane:
         ost = opgg_builds.peek(opgg_builds.request(CACHE_DIR, ui.champs[cid], lane))
         if ost[0] == "ok" and ost[1].get("boots"):
-            blocks.append(("Botas", [x for r in ost[1]["boots"][:2] for x in (r["id"], tier3(ui, r["id"])) if x]))
+            blocks.append(("Botas", [x for i in shop_boots(ui, [r["id"] for r in ost[1]["boots"][:2]]) for x in (i, upgrade_of(ui, lane, i)) if x]))
     mainl = nb(it.get("core") or [])
     if mainl:
         blocks.append(("Principales (en este orden)", mainl))
@@ -826,8 +825,7 @@ def render(ui, parent, d, champs, cid, enemy, width, lane=None, again=None, in_g
         skills_row()
     # objetos: las botas van aparte (en la Grieta tienen su propia mejora y, en tirador, su propia ranura)
     it = d.get("items") or {}
-    boots = [i for k in ("core", "i4", "i5", "i6") for i in (it.get(k) or []) if is_boots(ui, i)]
-    boots = list(dict.fromkeys(boots))
+    boots = shop_boots(ui, [i for k in ("core", "i4", "i5", "i6") for i in (it.get(k) or []) if is_boots(ui, i)])
     def start_row(host):
         if it.get("start"):
             b = _row(ui, host, "Inicio")
@@ -842,11 +840,12 @@ def render(ui, parent, d, champs, cid, enemy, width, lane=None, again=None, in_g
             if n:
                 ui.lbl(b, "o", 10, "dim").pack(side="left", padx=2)
             _item(ui, b, i)
-            n3 = tier3(ui, i)
+            n3 = upgrade_of(ui, lane, i)
             if n3:
                 ui.lbl(b, "→", 12, "dim").pack(side="left", padx=(2, 0))
                 _item(ui, b, n3)
-        ui.lbl(b, "  nivel 2 → nivel 3", 9, "dim").pack(side="left")
+        if any(upgrade_of(ui, lane, i) for i in boots[:2]):
+            ui.lbl(b, "  la misión de tu línea las mejora gratis", 9, "dim").pack(side="left")
     elif lane and again is not None:
         # Lolalytics no puso botas entre los objetos de esta build (pasa en algunos campeones de jungla): se toman las más usadas de op.gg
         okey = opgg_builds.request(CACHE_DIR, champs[cid], lane)
@@ -856,11 +855,11 @@ def render(ui, parent, d, champs, cid, enemy, width, lane=None, again=None, in_g
             ui.lbl(b, "Consultando op.gg…", 10, "dim").pack(side="left")
             again()
         elif ost[0] == "ok" and ost[1].get("boots"):
-            for n, r in enumerate(ost[1]["boots"][:2]):
+            for n, bid in enumerate(shop_boots(ui, [r["id"] for r in ost[1]["boots"][:2]])):
                 if n:
                     ui.lbl(b, "o", 10, "dim").pack(side="left", padx=2)
-                _item(ui, b, r["id"])
-                n3 = tier3(ui, r["id"])
+                _item(ui, b, bid)
+                n3 = upgrade_of(ui, lane, bid)
                 if n3:
                     ui.lbl(b, "→", 12, "dim").pack(side="left", padx=(2, 0))
                     _item(ui, b, n3)
