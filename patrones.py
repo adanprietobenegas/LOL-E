@@ -77,6 +77,34 @@ def find(analyses, keys=GENERAL):
     return best[1] if best else None
 
 
+MIN_STYLE = 10   # partidas analizadas para hablar de tu estilo en positivo
+
+
+def strengths(analyses):
+    """Frases de lo que se te da bien de forma sostenida (en positivo), con muestra mínima: [texto]. Solo la Grieta. Dos cosas: llegar por delante al minuto 10
+    (oro de +300 o más frente a tu rival en el 60 % o más de tus partidas) y casi no morir antes del minuto 10 (como mucho una muerte en el 80 % o más)."""
+    rows = [a for a in analyses if a.get("queue") in QUEUES and a.get("players") and str(a.get("me")) in a["players"]]
+    out = []
+    ahead, seen = 0, 0
+    for a in rows:
+        try:
+            opp = analysis.default_opp(a)
+            if analysis.me(a).get("role") in ("SUPPORT", "UTILITY") or not opp or not analysis.player(a, opp):
+                continue
+            g10 = ((analysis.checkpoints(a, opp).get(10) or {}).get("gold"))
+            if g10:
+                seen += 1
+                ahead += (g10[0] - g10[1]) >= 300
+        except Exception:
+            continue
+    if seen >= MIN_STYLE and ahead / seen >= 0.6:
+        out.append(f"Tus inicios son tu punto fuerte: llegaste por delante en oro al minuto 10 en {ahead} de tus {seen} partidas.")
+    few = sum(1 for a in rows if sum(1 for k in a.get("kills") or [] if k.get("victim") == a["me"] and k.get("t", 99) < 10) <= 1)
+    if len(rows) >= MIN_STYLE and few / len(rows) >= 0.8:
+        out.append(f"Rara vez mueres antes del minuto 10: como mucho una vez en {few} de tus {len(rows)} partidas.")
+    return out
+
+
 def sentence(p):
     """La frase para el jugador."""
     if not p:

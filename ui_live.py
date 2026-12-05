@@ -82,7 +82,7 @@ def _buy_hint(ui, snap, plan):
         if not mine:
             return None
         yo, st = mine
-        order = shopping.build_order(st.get("items") or {}, lambda i: "Boots" in (ui.items.get(i) or {}).get("t", []))
+        order = shopping.build_order(st.get("items") or {}, lambda i: "Boots" in (ui.items.get(i) or {}).get("t", []), lambda i: shopping.is_quest(i, ui.items))
         res = shopping.next_purchase(order, yo["items"], int(snap.get("gold") or 0), ui.items, CHOICE["skip"], CHOICE["pin"],
                                      shopping.candidate_pool(ui.items, st))
         return (shopping.describe(res, ui.items), res["id"], res["affordable"], res["upcoming"], res["parked"]) if res else None
@@ -118,6 +118,7 @@ class BarRow:
         dim = ui.hexm(PAL["dim"])
         self.left_bar = self.cv.create_rectangle(0, S(20), 0, S(27), fill=NEUTRAL, outline="")
         self.right_bar = self.cv.create_rectangle(0, S(20), S(width), S(27), fill=NEUTRAL, outline="")
+        self.cv.create_line(S(width / 2), S(18), S(width / 2), S(29), fill=ui.hexm(PAL["dim"]), width=1)   # la marca del 50 %: se ve de un vistazo quién va por delante
         self.t_left = self.cv.create_text(0, S(8), text="", anchor="w", fill=ui.hexm(PAL["fg"]), font=ui.tkf(12, True, False))
         self.t_right = self.cv.create_text(S(width), S(8), text="", anchor="e", fill=ui.hexm(PAL["fg"]), font=ui.tkf(12, True, False))
         self.t_title = self.cv.create_text(S(width / 2), S(8), text=title, anchor="center", fill=dim, font=ui.tkf(10, False, False))
@@ -274,8 +275,17 @@ class Duel:
         self.name.pack(side="left")
         self.note = ui.lbl(head, "", 11, "dim", True, anchor="w")
         self.note.pack(side="left", padx=(12, 0))
-        bars = ui.frame(self.box)
-        bars.pack(fill="x")
+        strip = ui.frame(self.box)   # la franja: tres diferencias con su color, en una sola fila (las barras tres veces repetidas ocupaban medio panel)
+        strip.pack(fill="x", pady=(2, 0))
+        self.cells = []
+        for title in ("Nivel", "Súbditos", "Oro en objetos"):
+            cell = ui.frame(strip)
+            cell.pack(side="left", padx=(0, 22))
+            ui.lbl(cell, title, 10, "dim").pack(side="left", padx=(0, 6))
+            val = ui.lbl(cell, "", 13, "fg", True)
+            val.pack(side="left")
+            self.cells.append(val)
+        bars = ui.frame(self.box)   # las barras ya no se enseñan: se siguen creando para no tocar el resto del cálculo, pero sin colocar
         per = 3 if side_by_side and width >= 600 else 2 if side_by_side else 1   # cuántas barras caben en una fila
         w = max(180, (width - 16 * (per - 1)) // per)
         made, row = [], None
@@ -308,9 +318,14 @@ class Duel:
         note = live.duel_note(yo, rival)
         self.note.configure(text=note, fg=ui.hexm(PAL["good" if note.startswith("Vas") else "bad"]))
         good, bad = ui.hexm(PAL["good"]), ui.hexm(PAL["bad"])
-        self.level.update(yo["level"], rival["level"], str, good, bad)
-        self.cs.update(yo["cs"], rival["cs"], str, good, bad)
-        self.gold.update(yo["value"], rival["value"], live.money, good, bad, not rival["value"], "sin ver")
+        dim = ui.hexm(PAL["dim"])
+        for cell, mine, theirs, fmt in ((self.cells[0], yo["level"], rival["level"], str), (self.cells[1], yo["cs"], rival["cs"], str),
+                                        (self.cells[2], yo["value"], rival["value"], live.money)):
+            d = mine - theirs
+            if cell is self.cells[2] and not rival["value"]:
+                cell.configure(text="sin ver", fg=dim)
+            else:
+                cell.configure(text=("=" if d == 0 else ("+" if d > 0 else "−") + fmt(abs(d))), fg=dim if d == 0 else good if d > 0 else bad)
         if not self.shown:
             self.box.pack(fill="x", pady=(8, 0))
             self.shown = True
@@ -439,6 +454,10 @@ class LiveView:
         self.threat_key = None
         self.reading = ui.lbl(slots[3], "", 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 110))
         self.timer = ui.lbl(slots[4], "", 11, "fg", True, anchor="w", justify="left", wraplength=max(240, width - 110))
+        first = bars if (compact and W >= 480) else self.bar_kills.cv   # lo que hay que hacer (compra y avisos) va antes que los marcadores
+        for i in (0, 4):
+            slots[i].pack_forget()
+            slots[i].pack(fill="x", before=first)
         self.glance = None
         self.reading_on = self.timer_on = False
         self.summary = ""

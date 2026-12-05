@@ -463,6 +463,11 @@ class HistoryView:
             pat = None
         if pat:
             lines.append((pat, "warn"))
+        try:   # en positivo: lo que se te da bien de forma sostenida
+            for good in patrones.strengths(patrones.load(core.CACHE)):
+                lines.append((good, "good"))
+        except Exception:
+            core.log_exc("Tus puntos fuertes")
         try:   # dónde mueres, si una zona (río o jungla) concentra buena parte
             dsent = patrones.death_sentence(patrones.death_map(patrones.load(core.CACHE)))
         except Exception:

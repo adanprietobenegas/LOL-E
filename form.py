@@ -118,6 +118,36 @@ def next_goal(t):
     return "Para la siguiente partida: " + GOALS.get(r["key"], "vuelve a {prev}").format(prev=r["prev_txt"]) + " (tu media anterior)."
 
 
+def strengths(t):
+    """«A tu favor»: lo que ha mejorado de verdad (tono bueno), aunque otra cosa haya empeorado y mande la frase de arriba. '' si nada ha mejorado."""
+    good = [r for r in (t or {}).get("rows", []) if r["tone"] == "good"]
+    if not good:
+        return ""
+    return "A tu favor: " + ", ".join(f"{r['label'].lower()} ({'▲' if r['change'] > 0 else '▼'} {abs(r['change']) * 100:.0f} %)" for r in sorted(good, key=lambda r: -abs(r["change"]))) + "."
+
+
+MIN_STRONG = 10
+
+
+def champion_strength(games):
+    """El campeón de confianza: uno con 10 o más partidas de la Grieta cuya victoria supera de forma clara (más allá del azar) a la del resto de tus partidas (10 o más).
+    (campeón, (partidas, victorias), (partidas del resto, victorias del resto)) o None. Con el de más diferencia si hay varios."""
+    import sesion
+    ok = [g for g in games or [] if usable(g) and g.get("c")]
+    best = None
+    for cid in {g["c"] for g in ok}:
+        mine = [g for g in ok if g["c"] == cid]
+        rest = [g for g in ok if g["c"] != cid]
+        if len(mine) < MIN_STRONG or len(rest) < MIN_STRONG:
+            continue
+        a, b = (len(mine), sum(1 for g in mine if g.get("w"))), (len(rest), sum(1 for g in rest if g.get("w")))
+        gap = a[1] / a[0] - b[1] / b[0]
+        if gap >= 0.2 and sesion.clearly_higher(a, b):   # además de ganar al azar, una diferencia grande: se prueba cada campeón, y con varios aparecerían falsos positivos
+            if best is None or gap > best[0]:
+                best = (gap, cid, a, b)
+    return best[1:] if best else None
+
+
 def headline(t):
     """La frase de arriba: lo que más ha cambiado a peor (si lo hay), si no lo que más ha mejorado, si no «sin cambios claros». '' sin datos."""
     if not t:

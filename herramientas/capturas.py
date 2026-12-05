@@ -119,13 +119,25 @@ _log = l.log_exc
 l.log_exc = g.core.log_exc = lambda where, exc_info=None: (print("ERROR registrado:", where, repr(sys.exc_info()[1]), flush=True), errs.append(where))
 
 
+PARTY = ['fake1']   # los compañeros de grupo de la escena (una escena puede cambiarlo: dúo, trío o equipo entero)
+
+
+def grupo_de(party, fn):
+    """Corre una escena con otro grupo y deja siempre el grupo normal (un fallo en la escena no contagia a las siguientes)."""
+    PARTY[:] = party
+    try:
+        return fn()
+    finally:
+        PARTY[:] = ["fake1"]
+
+
 def push(s, mode=None, mine=0):
     s = copy.deepcopy(s)
     if mine:
         s["myTeam"][0]["championId"] = mine
         s["actions"] = [[{"actorCellId": 0, "type": "pick", "isInProgress": False, "completed": True, "championId": mine}]]
     r = l.advise(s, champs, P, conf, mode) if mode else l.advise(s, champs, P, conf)
-    r["party"], r["mates"] = ["fake1"], {"fake0": [5, 3], "fake1": [2, 0]}
+    r["party"], r["mates"] = list(PARTY), {"fake0": [5, 3], "fake1": [2, 0]}
     ui.show(s, r)
 
 
@@ -296,6 +308,7 @@ PASOS = [
     ("08b_historial_rival", lambda: (P.__setitem__("matchups", P.get("matchups") or {}), ejemplo_rival(), setattr(ui.kit, "epoch", ui.kit.epoch + 1), push(ses, mine=86)), 5000),
     ("08c_duo", lambda: (ejemplo_duo(), setattr(ui.kit, "epoch", ui.kit.epoch + 1), push({**ses, "timer": {**ses["timer"], "phase": "PLANNING"}, "actions": []}), ui.players(team)), 5000),
     ("08c2_duo_eligiendo", lambda: (ejemplo_duo(), setattr(ui.kit, "epoch", ui.kit.epoch + 1), push(ses), ui.players(team)), 5000),
+    ("08c4_grupo_de_cinco", lambda: grupo_de(["fake0", "fake1", "fake2", "fake3"], lambda: (ejemplo_duo(), setattr(ui.kit, "epoch", ui.kit.epoch + 1), push({**ses, "timer": {**ses["timer"], "phase": "PLANNING"}, "actions": []}), ui.players(team))), 5000),
     ("08c3_baneos_con_duo", lambda: (ejemplo_duo(), P.__setitem__("oppr", {("TOP", 122): (4, 3), ("TOP", 121): (3, 3)}), P.__setitem__("opp", {122: (4, 3), 121: (3, 3)}),
                                      setattr(ui.kit, "epoch", ui.kit.epoch + 1), push({**ses, "timer": {**ses["timer"], "phase": "PLANNING"}, "actions": []}), ui.players(team)), 5000),
     ("08d_duo_bloqueado", lambda: (push(ses, mine=86), ui.players(team), ui.root.after(2500, lambda: ui.jump.go(ui.sec["duo"]))), 5000),
@@ -413,6 +426,9 @@ def grab(name):
 def paginas(name, seguir, n=0):
     """Captura la página visible y baja una pantalla (con algo de solape) hasta el final."""
     cv = ui.body._parent_canvas
+    if n == 0 and not name.startswith("10e"):   # la primera captura de cada escena es siempre la parte de arriba (la 10e prueba justo lo contrario)
+        cv.yview_moveto(0)
+        ui.root.update_idletasks()
     grab(name + ("" if n == 0 else f"_p{n + 1}"))
     a, b = cv.yview()
     if name.startswith("16") and n < 6:   # Ajustes: se pagina el panel, no el cuerpo

@@ -275,6 +275,12 @@ class GUI:
     def band_click(self):
         self.set_page("Asesor" if self.page == "partida" or self.band_back else "Partida")
 
+    def en_reposo(self):
+        """Sin cola, selección ni partida: el único momento en que se puede enseñar una pista sin tapar nada que importe."""
+        if time.time() - (self.ctx.get("live_at") or 0) < 90:   # hay lecturas recientes de una partida (aunque el cliente se haya desconectado)
+            return False
+        return self.advisor != "select" and self.ctx.get("phase") not in self.PHASE_ES
+
     def update_band(self):
         """Estado del modo en vivo: tiñe la barra lateral y muestra (o esconde) la banda de arriba con la fase, el campeón y el botón de ir y volver."""
         phase = self.ctx.get("phase")
@@ -292,7 +298,7 @@ class GUI:
             elif phase in ("InProgress", "GameStart", "Reconnect") and self.ctx.get("live") and self.ctx.get("live_at"):
                 age = time.time() - self.ctx["live_at"]
                 if age <= 30:   # sin lecturas hace rato (cliente caído o juego cerrado) no se sigue contando como si estuviera vivo; y no se adelanta más de una lectura
-                    t = int(self.ctx["live"]["t"] + min(age, 12))
+                    t = int(self.ctx["live"]["t"])   # la misma hora que la tira de «En vivo» (antes se adelantaba hasta 12 s y los dos relojes no coincidían)
                     clock = f"{t // 60}:{t % 60:02d}"
                     import live as live_mod
                     st = live_mod.game_state(self.ctx["live"])   # cómo va la partida, también desde otras pantallas
@@ -1219,6 +1225,30 @@ class GUI:
         self.footer.pack(fill="x", padx=24, pady=(2, 12))
         self.update_link()
 
+    RECENT_GAME = 4500   # segundos desde que empezó una partida para que «Tu última partida» pase delante del perfil (dura ~25 min: acabó hace menos de ~50)
+
+    def order_idle(self):
+        """Tras jugar, «Tu última partida» va justo debajo de la oferta del tour y delante del perfil: es lo que se quiere ver al volver a Inicio. Pasada una hora, el orden normal."""
+        try:
+            now = time.time()
+            if now - getattr(self, "_idle_chk", 0) < 20 and hasattr(self, "_idle_recent"):
+                return
+            self._idle_chk = now
+            last = self.idle_secs[2].last_game()
+            recent = bool(last and now - (last[0].get("t") or 0) / 1000 < self.RECENT_GAME)
+            if recent == getattr(self, "_idle_recent", None):
+                return
+            self._idle_recent = recent
+            secs = list(self.idle_secs)
+            if recent:
+                secs[1], secs[2] = secs[2], secs[1]
+            for sec in secs:
+                sec.box.pack_forget()
+            for sec in secs:
+                sec.box.pack(fill="x")
+        except Exception:
+            core.log_exc("Orden de Inicio")
+
     def build_views(self):
         k = self.kit
         self.idle_view, self.select_view = k.frame(self.body), k.frame(self.body)
@@ -1226,6 +1256,7 @@ class GUI:
         # (la fila de rango y racha ya no se muestra en la selección: ahí no ayuda a decidir)
         self.turn = TurnCard(k, self.select_view)
         self.draft = DraftCard(k, self.select_view)   # el orden de creación es el orden en pantalla
+        self.__dict__.pop("_idle_recent", None)   # las secciones de Inicio son nuevas: hay que volver a ordenarlas
         self._order_kind = None   # secciones nuevas (al cambiar tema o tamaño): hay que volver a colocarlas
         self.jump = JumpBar(k, self.jump_host, self)
         self.game_jump = k.frame(self.jump_host)   # la barra «Ir a» de «Tu partida» durante la partida (la pinta GameView)
@@ -1341,15 +1372,16 @@ class GUI:
         elif self.view == "select" and ctx["r"]:
             self.refresh_select(ctx, force)
         elif self.view == "idle":
+            self.order_idle()
             for s in self.idle_secs:
                 s.refresh(ctx, force)
         self.update_footer()
 
     ORDERS = {   # orden de los bloques de la selección según lo que hay que hacer ahora
         "ban": ["turn", "draft", "ideas", "duo", "aram", "recs", "counter", "risers", "plan", "mypick", "lobby", "enemies", "bans"],
-        "pick": ["turn", "draft", "duo", "aram", "counter", "risers", "recs", "plan", "mypick", "ideas", "lobby", "enemies", "bans"],
-        "myturn": ["turn", "draft", "aram", "counter", "risers", "recs", "duo", "plan", "mypick", "ideas", "lobby", "enemies", "bans"],
-        "locked": ["turn", "draft", "plan", "mypick", "duo", "aram", "recs", "counter", "risers", "lobby", "enemies", "bans", "ideas"],
+        "pick": ["turn", "draft", "aram", "counter", "risers", "recs", "duo", "plan", "mypick", "ideas", "lobby", "enemies", "bans"],
+        "myturn": ["turn", "recs", "draft", "aram", "counter", "risers", "duo", "plan", "mypick", "ideas", "lobby", "enemies", "bans"],
+        "locked": ["turn", "draft", "mypick", "plan", "duo", "aram", "recs", "counter", "risers", "lobby", "enemies", "bans", "ideas"],
     }
 
     def order_select(self, ctx):

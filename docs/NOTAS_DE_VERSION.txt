@@ -7,6 +7,11 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.12   (5 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · pistas.py solo en reposo y con `en_vista`; shopping.build_order(is_skip) y botas básicas (next_purchase); gui.ORDERS (recs tras el turno, mypick antes de plan); SelectRisers.fit; duo.party_kind/party_rows y DuoCard.group (grupos de 3-5); aciertos nuevos en analysis.advice; form.strengths/champion_strength; gui.order_idle; LiveView compra y avisos arriba. 368 pruebas; sin ver en real.
+
 VERSIÓN 1.36.11   (5 de diciembre de 2026)
 ---------------------------------------------------------------------
 

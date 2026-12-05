@@ -45,7 +45,7 @@ def badges(p, x, party, mates):
     """[(texto, color)] con lo más destacado de un jugador, por orden de importancia."""
     out = []
     if x["puuid"] in party:
-        out.append(("Dúo contigo", "info"))
+        out.append(("Dúo contigo" if len(party) == 1 else "Tu grupo", "info"))
     if mates and mates[0]:
         g, w = mates
         out.append((f"Juntos {w}V {g - w}D", "good" if w * 2 >= g else "bad"))

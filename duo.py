@@ -87,6 +87,22 @@ def detail(cache_dir, puuid, role="", their_champ=0):
             "pairs": _pairs(mine_rows), "with_theirs": now}
 
 
+def party_kind(n_mates):
+    """Qué es tu grupo según los compañeros que tienes en él (sin contarte): «solo», «duo» (1), «trio» (2), «group» (3) o «full» (4: tu equipo entero va en grupo)."""
+    return {0: "solo", 1: "duo", 2: "trio", 3: "group"}.get(n_mates, "full" if n_mates >= 4 else "solo")
+
+
+def party_title(n_mates):
+    return {"duo": "TU DÚO", "trio": "TU TRÍO", "group": "TU GRUPO", "full": "TU EQUIPO ES UN GRUPO"}.get(party_kind(n_mates), "")
+
+
+def party_rows(cache_dir, puuids):
+    """Una fila por compañero de grupo: [{puuid, stats}] con los que más partidas juntos tienen primero (stats None si habéis jugado menos de 3 juntos)."""
+    rows = [{"puuid": pu, "stats": stats(cache_dir, pu)} for pu in puuids]
+    rows.sort(key=lambda r: -(r["stats"] or {}).get("n", 0))
+    return rows
+
+
 def lines(cache_dir, puuid, who, champ_name):
     """Frases para la pantalla ([] si no hay bastante historial juntos). `who`: su nombre; `champ_name(id)`: nombre de un campeón."""
     s = stats(cache_dir, puuid)

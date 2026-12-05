@@ -10,6 +10,16 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.36.12", "fecha": "5 de diciembre de 2026", "titulo": "Pistas sin estorbar y compras de apoyo", "items": [
+        ("arreglo", 'Las pistas de la primera vez solo salen en reposo (nunca en cola, selección ni partida) y solo si el elemento se ve en la página actual.'),
+        ("arreglo", 'La siguiente compra de un apoyo ya no se queda en las botas: la mejora del objeto de misión no encabeza la build y unas botas básicas no frenan el objeto que ya estás construyendo.'),
+        ("mejora", 'En tu turno de elegir, las recomendaciones salen justo debajo del turno, sin desplazarte. Con el campeón bloqueado, los botones de enviar objetos, runas y hechizos suben antes de «Tu plan».'),
+        ("nuevo", 'Grupos de 3 a 5 en Flexible: una tarjeta compacta con una fila por compañero (campeón que lleva, partidas juntos y vuestra mejor pareja). Con los cinco en grupo lo dice.'),
+        ("nuevo", 'Más aciertos reconocidos: sin morir antes del minuto 15, ganks tempranos y presencia en objetivos de la jungla, jugar para tu tirador (apoyo), mejor visión de la partida, farmeo constante y oro gastado a tiempo.'),
+        ("nuevo", '«Tu forma reciente» enseña también lo que ha mejorado aunque otra cosa haya empeorado («A tu favor») y tu campeón de confianza, solo si su diferencia supera el azar.'),
+        ("mejora", 'Tras jugar, Inicio enseña «Tu última partida» antes que el perfil, y en «En vivo» la siguiente compra y los avisos van arriba del marcador.'),
+        ("arreglo", '«Suben este parche» en la selección ya no corta los nombres: enseña los que caben.'),
+    ]},
     {"v": "1.36.11", "fecha": "5 de diciembre de 2026", "titulo": "Avisos de ventana y de compra", "items": [
         ("nuevo", 'En partida, «En vivo» avisa cuando hay dos o más rivales muertos con reaparición larga: es una ventana para presionar torre u objetivo.'),
         ("nuevo", 'Si un objetivo sale en uno o dos minutos y ya te llega el oro de tu siguiente compra, te sugiere volver a base antes.'),

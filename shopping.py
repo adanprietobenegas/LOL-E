@@ -118,17 +118,22 @@ def remaining_cost(iid, items, inventory):
     return need(iid)
 
 
-def build_order(items_build, is_boots):
+def build_order(items_build, is_boots, is_skip=lambda i: False):
     """Orden en el que se compra la build de la web: primer principal, botas, resto de principales y la primera opción de cada hueco
-    siguiente. `items_build`: el diccionario «items» de builds.py ({start, core, i4, i5, i6}); `is_boots(id)` dice si es calzado."""
-    core = [i for i in (items_build.get("core") or []) if not is_boots(i)]
+    siguiente. `items_build`: el diccionario «items» de builds.py ({start, core, i4, i5, i6}); `is_boots(id)` dice si es calzado; `is_skip(id)` lo que no se
+    compra en la tienda (la mejora del objeto de misión del apoyo, que la web pone la primera del núcleo y dejaba las botas como objetivo desde el minuto 0)."""
+    core = [i for i in (items_build.get("core") or []) if not is_boots(i) and not is_skip(i)]
     boots = next((i for k in ("core", "i4", "i5", "i6") for i in (items_build.get(k) or []) if is_boots(i)), None)
     later = []
     for k in ("i4", "i5", "i6"):
-        first = next((i for i in (items_build.get(k) or []) if not is_boots(i)), None)
+        first = next((i for i in (items_build.get(k) or []) if not is_boots(i) and not is_skip(i)), None)
         if first and first not in core and first not in later:
             later.append(first)
-    seq = core[:1] + ([boots] if boots else []) + core[1:] + later
+    web = [i for i in (items_build.get("core") or []) if not is_skip(i)]
+    if boots and boots in web:   # la web puso las botas en el núcleo: se respeta su sitio (antes iban siempre segundas)
+        seq = web + later
+    else:
+        seq = core[:1] + ([boots] if boots else []) + core[1:] + later
     return list(dict.fromkeys(seq))
 
 
@@ -179,11 +184,11 @@ def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=()):
     loose = [i for i in inv if i not in planned]   # un objeto de la build ya terminado no cuenta como «vas a por» el que lo contiene
     invested = lambda i: int(items[i].get("g") or 0) - remaining_cost(i, items, loose)
     target, why = (pinned, "pin") if pinned else (pending[0] if pending else 0, "")
-    if not pinned and (not target or invested(target) <= 0):
+    if not pinned and (not target or invested(target) <= 0 or "Boots" in items[target].get("t", [])):   # las botas básicas (300) no atan: con más oro en otro objeto se sigue ese
         others = [i for i in dict.fromkeys(pending + list(open_(options))) if i not in skip and i != target]
         going = lambda i: invested(i) >= FOLLOW and int(items[i].get("g") or 0) > remaining_cost(i, items, [x for x in loose if x not in PARKED])
         best = max(filter(going, others), key=invested, default=0)
-        if best:
+        if best and (not target or invested(best) > invested(target)):   # solo si llevas más oro en el otro que en el objetivo del orden (unas botas básicas de 300 no lo frenan)
             target, why = best, "follow"
     if not target:
         return None

@@ -1936,6 +1936,22 @@ class CambiarDeObjeto(unittest.TestCase):
         self.assertEqual(self.compra([11, 20])["id"], 1)                   # llevando algo del primero, no se cambia solo
         self.assertEqual(self.compra([11])["id"], 1)
 
+    def test_unas_botas_basicas_no_frenan_el_objeto_que_ya_construyes(self):
+        import shopping
+        cat = {**self.ITEMS, 1001: {"n": "Botas", "g": 300, "t": ["Boots"], "depth": 1, "into": [3009]}, 3009: {"n": "Botas de rapidez", "g": 1000, "t": ["Boots"], "depth": 2, "from": [1001]},
+               50: {"n": "m1", "g": 900, "t": []}, 51: {"n": "m2", "g": 800, "t": []}, 4: {"n": "Mandato", "g": 2300, "t": [], "from": [50, 51]}}
+        r = shopping.next_purchase([3009, 4], [1001, 50, 51], 0, cat, options=[4])
+        self.assertEqual((r["id"], r["why"]), (4, "follow"))
+        r = shopping.next_purchase([3009, 4], [1001], 0, cat, options=[4])        # sin nada del otro, siguen las botas
+        self.assertEqual(r["id"], 3009)
+
+    def test_la_mejora_de_mision_no_encabeza_el_orden(self):
+        import shopping
+        boots = lambda i: i == 3009
+        quest = lambda i: i == 3869
+        self.assertEqual(shopping.build_order({"core": [3869, 3009, 4005]}, boots, quest), [3009, 4005])
+        self.assertEqual(shopping.build_order({"core": [3869, 3009, 4005]}, boots), [3869, 3009, 4005])
+
     def test_una_pieza_aparcada_no_manda_pero_se_recuerda(self):
         import shopping
         cat = {**self.ITEMS, 3076: {"n": "Chaleco", "g": 800, "t": [], "into": [3075]}, 40: {"n": "Cinturón", "g": 400, "t": []},
@@ -2315,7 +2331,7 @@ class PickSinConfirmar(unittest.TestCase):
         for k, v in gui.GUI.ORDERS.items():                                                   # cada fase coloca los mismos trece bloques, sin repetir ni perder ninguno
             self.assertEqual((k, set(v), len(v)), (k, base, 13))
         self.assertEqual(gui.GUI.ORDERS["ban"][2], "ideas")                                   # en los bans, primero las ideas de baneo
-        self.assertEqual(gui.GUI.ORDERS["locked"][2:4], ["plan", "mypick"])                                # con el campeón bloqueado, su build
+        self.assertEqual(gui.GUI.ORDERS["locked"][2:4], ["mypick", "plan"])                                # con el campeón bloqueado, su build
 
     def test_estados(self):
         import lol_advisor as l
@@ -3355,11 +3371,27 @@ class VistoEnLaPartidaDel29(unittest.TestCase):
         ideas, threats, skipped = s.ban_lists(r, {})
         self.assertEqual((len(ideas), [x[0] for x in threats], s.skipped_text(skipped)), (1, ["Kayle", "Singed"], ""))
 
+    def test_tipo_de_grupo(self):
+        import duo
+        self.assertEqual([duo.party_kind(n) for n in range(6)], ["solo", "duo", "trio", "group", "full", "full"])
+        self.assertEqual(duo.party_title(4), "TU EQUIPO ES UN GRUPO")
+        self.assertEqual(duo.party_title(0), "")
+
+    def test_filas_del_grupo_ordenadas_por_partidas_juntos(self):
+        import duo
+        orig = duo.stats
+        try:
+            duo.stats = lambda cache, pu: {"a": None, "b": {"n": 9}, "c": {"n": 4}}[pu]
+            self.assertEqual([r["puuid"] for r in duo.party_rows("x", ["a", "c", "b"])], ["b", "c", "a"])
+        finally:
+            duo.stats = orig
+
     def test_la_tarjeta_del_duo_solo_con_una_persona(self):
         import ui_sections as s
         m = lambda party, enemies=(): s.DuoCard.mates(None, {"r": {"mode": {"kind": "sr"}, "party": party, "enemy_cells": [{"puuid": e} for e in enemies]}})
         self.assertEqual(m(["a"]), ["a"])
-        self.assertEqual(m(["a", "b"]), [])
+        self.assertEqual(m(["a", "b"]), ["a", "b"])                             # Flexible de 3: dos compañeros
+        self.assertEqual(len(m(["a", "b", "c", "d"])), 4)                         # equipo entero en grupo
         self.assertEqual(m([]), [])
         self.assertEqual(m(["a", "b"], ["b"]), ["a"])                           # quien está en el otro equipo (personalizada) no cuenta
 
@@ -4442,13 +4474,103 @@ class OroSinGastar(unittest.TestCase):
         self.assertFalse(any("sin gastar" in x for x in self.titles(a)))
 
 
+class AciertosDeEstilo(unittest.TestCase):
+    def test_a_tu_favor_y_campeon_de_confianza(self):
+        import form
+        t = {"rows": [{"tone": "good", "label": "Visión por minuto", "change": 0.2}, {"tone": "bad", "label": "Muertes por partida", "change": 0.3},
+                      {"tone": "good", "label": "Daño por minuto", "change": 0.4}]}
+        self.assertEqual(form.strengths(t), "A tu favor: daño por minuto (▲ 40 %), visión por minuto (▲ 20 %).")
+        self.assertEqual(form.strengths({"rows": [{"tone": "bad", "label": "x", "change": 0.2}]}), "")
+        g = lambda c, w: {"q": 420, "c": c, "d": 1800, "w": w, "k": 1}
+        juegos = [g(1, True)] * 14 + [g(1, False)] * 1 + [g(2, True)] * 6 + [g(2, False)] * 14
+        self.assertEqual(form.champion_strength(juegos)[0], 1)
+        self.assertIsNone(form.champion_strength([g(1, True)] * 6 + [g(2, False)] * 20))         # pocas partidas con el campeón
+        self.assertIsNone(form.champion_strength([g(1, True)] * 6 + [g(1, False)] * 4 + [g(2, True)] * 5 + [g(2, False)] * 5))   # diferencia dentro del azar
+
+
+class AciertosDeLaPartida(OroSinGastar):
+    def adv(self, a):
+        return self.titles(a)
+
+    def test_sin_morir_antes_del_15(self):
+        a = self.mk([0] * 25, deaths=(18.0,))
+        a["dur"] = 1500
+        self.assertIn("Sin morir antes del minuto 15", self.adv(a))
+        a2 = self.mk([0] * 25, deaths=(8.0,))
+        a2["dur"] = 1500
+        self.assertNotIn("Sin morir antes del minuto 15", self.adv(a2))
+        a3 = self.mk([0] * 25, deaths=(18.0,))
+        a3["dur"] = 900                                     # partida corta
+        self.assertNotIn("Sin morir antes del minuto 15", self.adv(a3))
+
+    def test_gastaste_el_oro_a_tiempo(self):
+        a = self.mk([200] * 25)
+        a["dur"] = 1500
+        self.assertIn("Gastaste el oro a tiempo", self.adv(a))
+        b = self.mk([200] * 5 + [1500] * 20)
+        b["dur"] = 1500
+        self.assertNotIn("Gastaste el oro a tiempo", self.adv(b))
+
+    def test_ganks_tempranos_de_jungla(self):
+        a = self.mk([0] * 25, role="JUNGLE")
+        a["dur"] = 1500
+        a["players"]["3"] = dict(a["players"]["2"], pid=3, team=100, role="MIDDLE")
+        a["kills"] = [{"t": 5.0, "killer": 3, "victim": 2, "assists": [1]}, {"t": 7.0, "killer": 1, "victim": 2, "assists": []}]
+        self.assertIn("Ganks tempranos que funcionaron", self.adv(a))
+        a["kills"] = [{"t": 5.0, "killer": 3, "victim": 2, "assists": [1]}]
+        self.assertNotIn("Ganks tempranos que funcionaron", self.adv(a))
+
+    def test_experiencia_recuperacion_y_dano(self):
+        a = self.mk([0] * 25)
+        a["dur"] = 1500
+        a["players"]["1"]["xp_s"] = [0] * 10 + [1000] * 15
+        a["players"]["1"]["gold_s"] = [0] * 25
+        a["players"]["2"]["gold_s"] = [0] * 25
+        self.assertIn("Ventaja de experiencia en el minuto 10", self.adv(a))
+        b = self.mk([0] * 25)
+        b["dur"] = 1500
+        b["players"]["1"]["gold_s"] = [-1000 if i < 12 else 500 for i in range(25)]
+        b["players"]["2"]["gold_s"] = [0] * 25   # el rival (pid 2) tiene 0: -1000 en el 10, +500 en el 20
+        self.assertIn("Recuperaste tu línea", self.adv(b))
+        c = self.mk([0] * 25)
+        c["dur"] = 1500
+        c["players"]["1"].update(dmg=30000, gold=9000)
+        for pid in ("3", "4", "5"):
+            c["players"][pid] = dict(c["players"]["1"], pid=int(pid), dmg=10000, gold=9000, role="TOP")
+        self.assertIn("Mucho daño para tu oro", self.adv(c))
+
+    def test_puntos_fuertes_de_estilo(self):
+        import patrones
+        base = OroSinGastar().mk([0] * 15)
+        def game(gold_me):
+            a = __import__("copy").deepcopy(base)
+            a["players"]["1"]["gold_s"] = [gold_me] * 15
+            for p in a["players"].values():
+                p["lvl"] = 10
+            a["players"]["2"]["gold_s"] = [0] * 15
+            return a
+        buenas = [game(800) for _ in range(10)]
+        self.assertTrue(any("inicios" in x for x in patrones.strengths(buenas)))
+        self.assertTrue(any("Rara vez mueres" in x for x in patrones.strengths(buenas)))
+        self.assertEqual(patrones.strengths(buenas[:9]), [])                            # poca muestra
+        self.assertFalse(any("inicios" in x for x in patrones.strengths([game(0) for _ in range(10)])))
+
+    def test_la_mejor_vision(self):
+        a = self.mk([0] * 25)
+        a["dur"] = 1500
+        a["players"]["1"]["vision"] = 50
+        self.assertIn("La mejor visión de la partida", self.adv(a))
+        a["players"]["1"]["vision"] = 20
+        self.assertNotIn("La mejor visión de la partida", self.adv(a))
+
+
 class PistasDeLaPrimeraVez(unittest.TestCase):
     def test_toca_la_primera_no_vista_y_con_espera(self):
         import pistas
-        vis = {"recs.hero", "inicio.perfil", "no.existe"}
+        vis = {"inicio.grafica", "inicio.perfil", "no.existe"}
         self.assertEqual(pistas.toca({}, vis, 100.0), "inicio.perfil")                        # sigue el orden
-        self.assertEqual(pistas.toca({"pistas_vistas": ["inicio.perfil"]}, vis, 100.0), "recs.hero")
-        self.assertIsNone(pistas.toca({"pistas_vistas": ["inicio.perfil", "recs.hero"]}, vis, 100.0))
+        self.assertEqual(pistas.toca({"pistas_vistas": ["inicio.perfil"]}, vis, 100.0), "inicio.grafica")
+        self.assertIsNone(pistas.toca({"pistas_vistas": ["inicio.perfil", "inicio.grafica"]}, vis, 100.0))
         self.assertIsNone(pistas.toca({"pistas": False}, vis, 100.0))                         # el interruptor manda
         self.assertIsNone(pistas.toca({}, vis, 101.0, last=100.0))                            # espera entre pistas
         self.assertIsNone(pistas.toca({}, set(), 100.0))                                      # nada en pantalla
@@ -4456,9 +4578,9 @@ class PistasDeLaPrimeraVez(unittest.TestCase):
     def test_marcar_y_reiniciar(self):
         import pistas
         c = {}
-        pistas.marcar(c, "recs.hero")
-        pistas.marcar(c, "recs.hero")
-        self.assertEqual(c["pistas_vistas"], ["recs.hero"])
+        pistas.marcar(c, "inicio.grafica")
+        pistas.marcar(c, "inicio.grafica")
+        self.assertEqual(c["pistas_vistas"], ["inicio.grafica"])
         pistas.reiniciar(c)
         self.assertEqual(c["pistas_vistas"], [])
 

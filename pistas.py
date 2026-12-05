@@ -6,7 +6,7 @@ Solo se muestran dentro de la ventana de LOL-E, nunca en otra ventana, y nunca m
 """
 import tour
 
-ORDEN = ("inicio.perfil", "recs.hero", "build.runas", "vivo.objetivos", "vivo.objeto", "analisis.cabecera", "hist.patron")   # los que más ayudan la primera vez
+ORDEN = ("inicio.perfil", "inicio.grafica", "hist.resumen", "analisis.cabecera", "hist.patron", "inicio.sesion")   # solo pantallas de reposo: en la selección y en la partida no hay tiempo ni sitio para una tarjeta encima
 ESPERA = 4.0   # segundos mínimos entre una pista y la siguiente
 
 
@@ -42,6 +42,20 @@ def reiniciar(conf):
     conf["pistas_vistas"] = []
 
 
+def en_vista(ui, tid):
+    """¿El elemento se ve ahora de verdad? Existe, está en una página que se ve (`winfo_viewable` mira también a sus padres) y cae dentro del cuerpo de la ventana (no
+    desplazado fuera por el lienzo)."""
+    w = tour.find(ui, tid)
+    try:
+        if w is None or not w.winfo_viewable():
+            return False
+        b = getattr(ui.body, "_parent_canvas", ui.body)   # el lienzo visible (el marco interior mide todo el contenido y se mueve con el desplazamiento)
+        x, y = w.winfo_rootx(), w.winfo_rooty()
+        return b.winfo_rootx() <= x < b.winfo_rootx() + b.winfo_width() and b.winfo_rooty() <= y < b.winfo_rooty() + b.winfo_height()
+    except Exception:
+        return False
+
+
 class Pistas:
     """La pista en pantalla: borde ámbar alrededor del elemento, «AQUÍ» y una tarjeta con «Entendido»."""
 
@@ -56,12 +70,12 @@ class Pistas:
         """Llamar a menudo desde el hilo de la ventana. Enseña una pista nueva si toca; si la que se ve ya no está en pantalla, la quita sin darla por vista."""
         ui = self.ui
         if self.tid:
-            if tour.find(ui, self.tid) is None:
+            if not en_vista(ui, self.tid) or not ui.en_reposo():
                 self.quitar()
             return
-        if ui.hidden():
+        if ui.hidden() or not ui.en_reposo():
             return
-        visibles = {t for t in tour.REGISTRADOS if tour.find(ui, t) is not None}
+        visibles = {t for t in ORDEN if en_vista(ui, t)}
         tid = toca(ui.conf, visibles, now, self.last)
         if tid:
             self.mostrar(tid)

@@ -378,6 +378,50 @@ def advice(a, opp, champs=None):
         add("good", "Moriste mucho menos que tu rival", "Jugaste seguro.", f"Muertes: {m['d']} frente a {o['d']} de {name(opp)}.", 35)
     elif o and m["d"] >= o["d"] + 5:
         add("bad", "Moriste bastante más que tu rival", "Muertes de más son oro y experiencia para él.", f"Muertes: {m['d']} frente a {o['d']} de {name(opp)}.", 72)
+    # --- aciertos: lo que hiciste bien (peso bajo: no tapan los fallos, pero la partida no es solo lo malo)
+    long_game = (a.get("dur") or 0) >= 1200
+    if long_game and deaths and not any(k["t"] < 15 for k in deaths):
+        add("good", "Sin morir antes del minuto 15", "Llegar vivo a mitad de partida mantiene tu oro, tu experiencia y tu presión.", f"Tu primera muerte fue en el minuto {min(k['t'] for k in deaths):.0f}.", 42)
+    ours_kill = lambda k: (player(a, k["killer"]) or {}).get("team") == a["team"]
+    if role == "JUNGLE":
+        early = [k for k in a["kills"] if k["t"] < 10 and ours_kill(k) and (k["killer"] == m["pid"] or m["pid"] in k["assists"])]
+        lost = [k for k in a["kills"] if k["t"] < 10 and k["victim"] == m["pid"]]
+        if len(early) >= 2 and len(lost) <= 1:
+            add("good", "Ganks tempranos que funcionaron", "Presionar líneas antes del 10 abre el mapa a tu equipo.", f"Participaste en {len(early)} asesinatos antes del minuto 10.", 55)
+        ours_obj = [x for x in a["objectives"] if x["team"] == a["team"]]
+        if len(ours_obj) >= 3 and sum(1 for x in ours_obj if m["pid"] == x["killer"] or m["pid"] in x["assists"]) >= len(ours_obj) * 0.8:
+            add("good", "Siempre en los objetivos", "Como jungla, estar en ellos es lo que se espera de ti.", f"Estuviste en {sum(1 for x in ours_obj if m['pid'] == x['killer'] or m['pid'] in x['assists'])} de los {len(ours_obj)} objetivos de tu equipo.", 52)
+    if role == "SUPPORT":
+        adc = next((p for p in mates(a) if p.get("role") == "BOTTOM" and p["pid"] != m["pid"]), None)
+        if adc:
+            ks = [k for k in a["kills"] if k["killer"] == adc["pid"]]
+            helped = sum(1 for k in ks if m["pid"] in k["assists"])
+            if len(ks) >= 4 and helped >= len(ks) * 0.7:
+                add("good", "Jugaste para tu tirador", "Estar en sus asesinatos es la mejor forma de ganar la línea.", f"Asististe en {helped} de los {len(ks)} asesinatos de tu tirador.", 48)
+    mins_played = max(1.0, (a.get("dur") or 0) / 60)
+    if long_game and m.get("vision") and m["vision"] == max(p["vision"] for p in a["players"].values()) and m["vision"] / mins_played >= 1.5:
+        add("good", "La mejor visión de la partida", "Dar visión a tu equipo gana peleas antes de que empiecen.", f"Puntuación de visión {m['vision']}, la más alta de los diez jugadores.", 50)
+    if role in ("TOP", "MIDDLE", "BOTTOM") and (at(a, m["cs_s"], 20) or 0) >= 140 and not any(x["title"] == "Farmeo por encima de tu rival" for x in out):
+        add("good", "Farmeo constante", "Siete súbditos por minuto mantienen tus objetos al día.", f"{at(a, m['cs_s'], 20)} súbditos en el minuto 20.", 40)
+    cg_ = m.get("cg_s") or []
+    if role != "SUPPORT" and cg_ and len(cg_) == len(mins) and len(cg_) >= 15 and not any(x["tone"] == "bad" and ("sin gastar" in x["title"] or "de oro encima" in x["title"]) for x in out)             and not any(mins[i] >= 5 and cg_[i] >= 1300 for i in range(len(cg_))):
+        add("good", "Gastaste el oro a tiempo", "Volver a base cuando toca convierte el oro en poder.", "Ningún minuto con más de 1.300 de oro sin gastar.", 38)
+
+    if o and role in ("TOP", "MIDDLE", "BOTTOM", "JUNGLE"):
+        gd, xd = diff(a, "gold_s", m["pid"], opp), diff(a, "xp_s", m["pid"], opp)
+        g10_, x10_ = at(a, gd, 10), at(a, xd, 10)
+        if x10_ is not None and g10_ is not None and x10_ >= 400 and -600 < g10_ < 600:
+            add("good", "Ventaja de experiencia en el minuto 10", "Ir por delante en nivel te da puntos de habilidad antes que a tu rival.", f"Experiencia {_sg(x10_)} frente a {name(opp)} en el minuto 10.", 44)
+        g20_ = at(a, gd, 20)
+        if g10_ is not None and g20_ is not None and g10_ <= -600 and g20_ >= 300:
+            add("good", f"Recuperaste tu {'jungla' if role == 'JUNGLE' else 'línea'}", "Empezar por detrás y darle la vuelta dice mucho de cómo juegas.", f"Oro frente a {name(opp)}: {_sg(g10_)} en el minuto 10 y {_sg(g20_)} en el 20.", 50)
+    if role in ("TOP", "MIDDLE", "BOTTOM"):
+        tdmg_, tgold_ = sum(p["dmg"] for p in mates(a)), sum(p["gold"] for p in mates(a))
+        tank_ = "Tank" in ((champs or {}).get(m.get("champ"), {}).get("tags") or [])
+        if tdmg_ and tgold_ and not tank_ and m["gold"] / tgold_ >= 0.18 and (m["dmg"] / tdmg_) >= 1.3 * (m["gold"] / tgold_):
+            add("good", "Mucho daño para tu oro", "Sacaste más partido a tus objetos que el resto de tu equipo.",
+                f"El {m['dmg'] / tdmg_ * 100:.0f} % del daño de tu equipo con el {m['gold'] / tgold_ * 100:.0f} % del oro.", 46)
+
     # --- equipo
     tg = team_gold_diff(a)
     if tg:

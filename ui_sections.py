@@ -565,6 +565,17 @@ class FormCard(Section):
         goal = form.next_goal(t)
         if goal:
             ui.lbl(c, goal, 11, ui.acc, True, anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(8, 0))
+        favor = form.strengths(t)
+        if favor and any(r["tone"] == "bad" for r in t["rows"]):   # si nada ha empeorado, la frase de arriba ya habla de lo bueno
+            ui.lbl(c, favor, 11, "good", True, anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(4, 0))
+        try:
+            strong = form.champion_strength(history_cached())
+        except Exception:
+            strong = None
+        if strong and strong[0] in ui.champs:
+            cid, (n1, w1), (n2, w2) = strong
+            ui.lbl(c, f"Tu campeón de confianza: {name(cid, ui.champs)}, {w1} de {n1} ganadas frente a {w2} de {n2} con el resto.", 11, "good", True, anchor="w", justify="left",
+                   wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(4, 0))
         w, n = t["wins"]
         pw, pn = t["prev_wins"]
         ui.lbl(c, f"Victorias: {w} de {n} (antes {pw} de {pn}). Se compara tu media de las últimas {n} partidas con la de las {pn} anteriores, solo de la Grieta y de más de 15 minutos.",
@@ -582,7 +593,12 @@ class SelectRisers(PatchRisers):
     def key(self, ctx):
         r = ctx.get("r") or {}
         self._lane = self.LANE_OF.get(r.get("role") or "") if (r.get("mode") or {}).get("kind") == "sr" else None
-        return super().key(ctx) if self._lane else ("no",)
+        return (super().key(ctx), self.fit(ctx)) if self._lane else ("no",)
+
+    @staticmethod
+    def fit(ctx):
+        """Cuántos campeones caben en la línea sin cortar nombres: unos 150 px cada uno, tras el título y el enlace."""
+        return max(2, int((ctx["width"] - 300) // 150))
 
     def build(self, ctx):
         ui = self.ui
@@ -597,7 +613,7 @@ class SelectRisers(PatchRisers):
         line = ui.frame(c)
         line.pack(fill="x")
         ui.lbl(line, f"SUBEN ESTE PARCHE · {parche_stats.LANE_ES[self._lane].upper()}", 10, "dim", True).pack(side="left", padx=(0, 14))
-        for r in rows:
+        for r in rows[:self.fit(ctx)]:
             cell = ui.frame(line)
             cell.pack(side="left", padx=(0, 12))
             ui.champ(cell, r["cid"], 30, False, ui.hexm(PAL["good"])).pack(side="left", padx=(0, 5))
@@ -1246,7 +1262,7 @@ class DuoCard(Section):
             return []
         theirs = {e.get("puuid") for e in r.get("enemy_cells") or []}   # en clasificatoria el cliente puede no dar el identificador de tus aliados
         mates = sorted(set(r.get("party") or ()) - theirs)
-        return mates if len(mates) == 1 else []   # con más gente no es un dúo: varias tarjetas no ayudan a elegir y tapan las recomendaciones
+        return mates[:4]   # dúo (2 en SoloQ), y en Flexible de 2, 3 o 5: un dúo tiene su tarjeta completa; con más gente, una tarjeta compacta con una fila por persona
 
     @staticmethod
     def champ_of(ctx, puuid):
@@ -1268,13 +1284,58 @@ class DuoCard(Section):
         return not (r.get("turn") == "ban" or planning or r.get("mine_locked"))
 
     def build(self, ctx):
-        for pu in self.mates(ctx):
+        mates = self.mates(ctx)
+        if len(mates) > 1:
+            try:
+                self.group(ctx, mates)
+            except Exception:
+                core.log_exc("Historial con tu grupo")
+            mates = []
+        for pu in mates:
             try:
                 self.one(ctx, pu)
             except Exception:
                 core.log_exc("Historial con tu dúo")
         if not self.box.winfo_children():
             self.box.configure(height=1)
+
+    def group(self, ctx, mates):
+        """Grupo de 3 a 5 (Flexible): una sola tarjeta compacta, una fila por compañero (campeón que lleva, partidas juntas y su victoria). Con el equipo entero en grupo, lo dice."""
+        import duo
+        ui, r = self.ui, ctx["r"]
+        if r.get("mine_locked"):
+            return   # con el campeón ya elegido no hay nada que decidir: ocupa sitio delante de tu build
+        players_ = ctx.get("players") or {}
+        cname = lambda c: name(c, ui.champs)
+        wrap = max(260, int(ctx["width"]) - 110)
+        c = ui.card(self.box)
+        kind = duo.party_kind(len(mates))
+        ui.lbl(c, duo.party_title(len(mates)) + f" · {len(mates) + 1} PERSONAS", 10, "dim", True, anchor="w").pack(anchor="w")
+        if kind == "full":
+            ui.lbl(c, "Vais los cinco juntos: no hay nadie desconocido en tu equipo; las decisiones de línea y de campeón son vuestras.", 11, "fg",
+                   anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(4, 0))
+        memo = getattr(self, "_rows_memo", None)
+        if memo and memo[0] == tuple(mates) and time.time() - memo[1] < 30:   # leer el historial por cada compañero en cada repintado (también al redimensionar) se nota
+            rows = memo[2]
+        else:
+            rows = duo.party_rows(core.CACHE, mates)
+            self._rows_memo = (tuple(mates), time.time(), rows)
+        for row in rows:
+            pu, st = row["puuid"], row["stats"]
+            who = (players_.get(pu) or {}).get("name") or players.NAMES.get(pu) or "compañero"
+            line = ui.frame(c)
+            line.pack(fill="x", pady=(6, 0))
+            cid = self.champ_of(ctx, pu)
+            if cid and cid in ui.champs:
+                ui.champ(line, cid, 28, False).pack(side="left", padx=(0, 8))
+            if st:
+                txt = f"{who}: {st['wins']} de {st['n']} juntos ({round(100 * st['wins'] / st['n'])} %)"
+                if st["combo"]:
+                    mine, theirs, w, g = st["combo"]
+                    txt += f"  ·  mejor: tú {cname(mine)} y {cname(theirs)} ({w} de {g})"
+            else:
+                txt = f"{who}: menos de 3 partidas juntos"
+            ui.lbl(line, txt, 10, "fg" if st else "dim", anchor="w", justify="left", wraplength=wrap - 40).pack(side="left")
 
     def one(self, ctx, pu):
         import duo
