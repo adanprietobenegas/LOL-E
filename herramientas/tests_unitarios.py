@@ -4657,7 +4657,8 @@ class VentanasSencillasDeTk(unittest.TestCase):
         try:
             u = uso.Uso(os.path.join(tempfile.mkdtemp(), "u.json"))
             uso.sumar(u.data, "partida", "partida", secs=60, veces=1)
-            ui = types.SimpleNamespace(root=root, uso=u, tab_names={"partida": "Partida"}, status=lambda m: None, hexm=lambda c: ui_kit.hexc(c, True))
+            ui = types.SimpleNamespace(root=root, uso=u, tab_names={"partida": "Partida"}, status=lambda m: None,
+                                     kit=types.SimpleNamespace(hexm=lambda c: ui_kit.hexc(c, True)))   # como la ventana real: hexm vive en el kit, no en la ventana
             v = VentanaUso(ui)
             v.abrir()
             root.update()

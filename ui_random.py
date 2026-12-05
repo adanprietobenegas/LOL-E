@@ -15,8 +15,9 @@ import runesend
 from ui_build import _chain, rune_icons
 from ui_kit import PAL
 from ui_sections import Section
-from ui_views import small_btn
+from ui_views import CLASSES, small_btn
 
+CLASES_ES = {v: k for k, v in CLASSES.items() if v}   # Marksman → Tirador
 PARTS = [("champion", "Campeón"), ("runes", "Runas"), ("spells", "Hechizos"), ("items", "Objetos"), ("skills", "Habilidades")]
 LANE_SEG = ["Cualquiera", "Superior", "Jungla", "Central", "Tirador", "Apoyo"]
 LANE_OF = {"Superior": "TOP", "Jungla": "JUNGLE", "Central": "MIDDLE", "Tirador": "BOTTOM", "Apoyo": "SUPPORT"}
@@ -40,7 +41,8 @@ class RandomCard(Section):
     # ---- estado ----
     def key(self, ctx):
         self.ctx = ctx
-        return (self.rev, self.open)
+        cid = self.cid
+        return (self.rev, self.open, bool(cid and self.ui.icon(cid, 48, self.ui.acc)))   # al llegar el icono que faltaba, la tarjeta se repinta
 
     def save(self):
         try:
@@ -133,7 +135,7 @@ class RandomCard(Section):
             txt = ui.frame(row)
             txt.pack(side="left")
             ui.lbl(txt, champs[cid]["name"], 16, "fg", True, True).pack(anchor="w")
-            ui.lbl(txt, ", ".join(champs[cid].get("tags") or []), 10, "dim").pack(anchor="w")
+            ui.lbl(txt, ", ".join(CLASES_ES.get(t, t) for t in champs[cid].get("tags") or []), 10, "dim").pack(anchor="w")
         elif self.opts["champion"] and not cid:
             ui.lbl(body, "No hay ningún campeón con esos filtros: prueba con otra línea o sin «Solo los que tengo».", 10, "warn").pack(anchor="w")
         if r.get("spells"):
@@ -161,7 +163,7 @@ class RandomCard(Section):
             _chain(ui, line, ([b["boots"]] if b.get("boots") else []) + list(b["items"]))
         if cid and (r.get("runes") or r.get("build")):
             self.send_row(body, cid, r)
-        ui.lbl(body, "Es solo una propuesta al azar: no mira la partida ni la meta. Elige tú el campeón en el cliente.", 9, "dim", anchor="w").pack(anchor="w", pady=(8, 0))
+        ui.lbl(body, "Es solo una propuesta al azar: no mira la partida ni el meta. Elige tú el campeón en el cliente.", 9, "dim", anchor="w").pack(anchor="w", pady=(8, 0))
 
     def send_row(self, body, cid, r):
         ui = self.ui

@@ -12,7 +12,7 @@ class VentanaUso:
         self.ui, self.win = ui, None
 
     def c(self, color):
-        return self.ui.hexm(color)
+        return (getattr(self.ui, "kit", None) or self.ui).hexm(color)   # el color se resuelve en el kit de la interfaz (la ventana principal no lo tiene)
 
     def nombres(self):
         return dict(getattr(self.ui, "tab_names", {}) or {})

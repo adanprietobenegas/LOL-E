@@ -7,6 +7,12 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.36.14   (5 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · ui_uso/ui_vistazo: el color se resuelve con ui.kit.hexm (la ventana principal no lo tiene; las pruebas imitan ahora la ventana real). ui_random: clave con el
+    icono (repinta al llegar), CLASES_ES, «ni el meta».
+
 VERSIÓN 1.36.13   (5 de diciembre de 2026)
 ---------------------------------------------------------------------
 

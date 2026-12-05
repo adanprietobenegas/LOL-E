@@ -25,7 +25,7 @@ class Vistazo:
 
     def c(self, color):
         """Color en el tema actual: la paleta trae (claro, oscuro) y las ventanas sencillas de Tk piden uno solo."""
-        return self.ui.hexm(color)
+        return (getattr(self.ui, "kit", None) or self.ui).hexm(color)   # el color se resuelve en el kit de la interfaz (la ventana principal no lo tiene)
 
     def abierta(self):
         return self.win is not None and self.win.winfo_exists()
