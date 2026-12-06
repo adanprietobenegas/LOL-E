@@ -576,7 +576,7 @@ class MatchupView:
                     return f"Contra él: {ww}V {gg - ww}D", ("good" if ww * 2 >= gg else "bad")
         if g:
             w = ((info.get("stats") or {}).get(r["cid"]) or (info.get("stats") or {}).get(str(r["cid"])) or [0, 0])[1]
-            return f"Lo has jugado: {partidas(g)} · {round(w / g * 100)} %", "info"
+            return f"Jugado: {partidas(g)} · {round(w / g * 100)} %", "info"
         return ("No lo tienes", "warn") if owned and r["cid"] not in owned else ("No lo has jugado", "dim")
 
     def render(self, ctx, enemy, lane, rows):
@@ -789,8 +789,6 @@ class DataView:
         self.col.pack(fill="x", padx=max(0, (width - 52 - 900) // 2))  # en pantallas grandes, una columna central
         self.sliders, self.labels, self.lock_hosts = {}, {}, []
         ui = self.ui
-        ui.lbl(self.col, "Datos y fuentes", 16, "fg", True, anchor="w").pack(anchor="w", padx=10, pady=(0, 2))
-        ui.lbl(self.col, "De dónde sale cada cosa y cómo se calcula tu afinidad.", 10, "dim", anchor="w").pack(anchor="w", padx=10, pady=(0, 8))
         self.sources_card()
         self.formula_card(ctx)
         self.params_card()

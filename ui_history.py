@@ -11,7 +11,7 @@ import patrones
 import sesion
 import wrapped
 import lol_advisor as core
-from ui_kit import PAL, ROLES_ES, ON_FILL
+from ui_kit import PAL, ROLES_ES, ON_FILL, mix
 from ui_views import small_btn, mini_bar
 
 STEP = 20
@@ -263,7 +263,7 @@ class HistoryView:
             ui.tip(lab, ayuda.glossary(label))
         ui.lbl(inner, value, 17, color, True, True, anchor="w").pack(anchor="w", pady=(2, 0))
         if sub:
-            ui.lbl(inner, sub, 10, "dim", anchor="w", wraplength=170, justify="left").pack(anchor="w")
+            ui.lbl(inner, sub, 10, "dim", anchor="w", wraplength=max(110, (self.width - 120) // 5 - 30) if self.level >= 1 else 170, justify="left").pack(anchor="w")
 
     def render_summary(self, games):
         ui = self.ui
@@ -512,8 +512,8 @@ class HistoryView:
         ui = self.ui
         self.ui.clear(self.list_host)
         if not games:
-            ui.lbl(self.list_host, "Ninguna partida cumple los filtros." if self.all else "Cuando juegues, tus partidas aparecerán aquí.",
-                   11, "dim").pack(anchor="w", pady=8)
+            ui.empty(self.list_host, "Prueba a quitar algún filtro." if self.all else "Cuando juegues, tus partidas aparecerán aquí.",
+                     "Ninguna partida cumple los filtros" if self.all else "Todavía no hay partidas", "BOTTOM")
             return
         self.wrap = ui.frame(self.list_host)
         self.wrap.pack(fill="x" if self.level == 0 else None)  # sin «fill» queda centrada: la información de cada fila va junta
@@ -689,7 +689,12 @@ class HistoryView:
         cv.pack(fill="x" if lv == 0 else None)
         color = "dim" if e.get("rm") else "good" if e["w"] else "bad"
         # el resultado se ve a primera vista, sin mirar al chip de la derecha: franja gruesa a la izquierda y aro en la foto
-        ui.rrect(cv, 0, 0, cw - 1, int(H * sx) - 1, int(10 * sx), fill=ui.hexm(PAL["card2"]), outline="")
+        self._rowi = getattr(self, "_rowi", 0) + 1
+        base = ui.hexm(PAL["card2"]) if self._rowi % 2 else mix(ui.hexm(PAL["card2"]), ui.hexm(PAL["card"]), .45)   # filas alternas: se lee mejor una lista larga
+        lit = mix(ui.hexm(PAL["card2"]), ui.hexm(PAL["fg"]), .09)   # y la fila bajo el ratón se ilumina
+        bg_item = ui.rrect(cv, 0, 0, cw - 1, int(H * sx) - 1, int(10 * sx), fill=base, outline="")
+        cv.bind("<Enter>", lambda _e, i=bg_item, c=lit: cv.itemconfigure(i, fill=c), add="+")
+        cv.bind("<Leave>", lambda _e, i=bg_item, c=base: cv.itemconfigure(i, fill=c), add="+")
         ui.rrect(cv, int(2 * sx), int(6 * sx), int(8 * sx), int(H * sx) - int(7 * sx), int(3 * sx), fill=ui.hexm(PAL[color]), outline="")
         f12b, f10, f12 = ui.tkf(12, True, False), ui.tkf(10, False, False), ui.tkf(12, False, False)
         fg, dim = ui.hexm(PAL["fg"]), ui.hexm(PAL["dim"])

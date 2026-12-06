@@ -335,7 +335,7 @@ class PatchView:
         self.pills = {}
         ui.clear(self.box)
         outer = ui.frame(self.box)
-        outer.pack(fill="x", padx=8)
+        outer.pack(fill="x", padx=0)
         self.header(outer)
         self.content = ui.frame(outer)
         self.content.pack(fill="x")
@@ -570,7 +570,7 @@ class PatchView:
             return
         bg = self.hexm("card2")
         outer = tk.Frame(self.content, bg=ui.bg(self.content))
-        outer.pack(fill="x", padx=8, pady=(0, 8))
+        outer.pack(fill="x", padx=0, pady=(0, 8))
         card = tk.Frame(outer, bg=bg, highlightthickness=1, highlightbackground=self.hexm(ui.edge_color()))
         card.pack(fill="x")
         tk.Frame(card, width=4, bg=self.hexm(ui.acc)).pack(side="left", fill="y")
@@ -626,7 +626,7 @@ class PatchView:
             return
         bg = self.hexm("card2")
         outer = tk.Frame(self.content, bg=ui.bg(self.content))
-        outer.pack(fill="x", padx=8, pady=(0, 8))
+        outer.pack(fill="x", padx=0, pady=(0, 8))
         card = tk.Frame(outer, bg=bg, highlightthickness=1, highlightbackground=self.hexm(ui.edge_color()))
         card.pack(fill="x")
         inner = tk.Frame(card, bg=bg)
@@ -697,7 +697,7 @@ class PatchView:
         if not tiles:
             return
         row = tk.Frame(self.content, bg=ui.bg(self.content))
-        row.pack(fill="x", padx=8, pady=(0, 6))
+        row.pack(fill="x", padx=0, pady=(0, 6))
         per = len(tiles) if self.width >= 720 else 2
         for i, (n, label, sub, key) in enumerate(tiles):
             row.columnconfigure(i % per, weight=1, uniform="tiles")
@@ -790,7 +790,7 @@ class PatchView:
                 jobs.append((s, gs, intro_ok))
         if not anything:
             c = ui.frame(host)
-            c.pack(fill="x", padx=8, pady=12)
+            c.pack(fill="x", padx=0, pady=12)
             self.label(c, "Nada coincide con esos filtros." if (self.query or self.verdict != "all" or self.only_mine) else "No hay cambios en esta categoría.", 11, "dim").pack(anchor="w")
             return
         steps = []
@@ -834,7 +834,7 @@ class PatchView:
     def group(self, host, s, g, entries, bullets, tok):
         ui = self.ui
         wrap = ui.frame(host)
-        wrap.pack(fill="x", padx=8)
+        wrap.pack(fill="x", padx=0)
         if g["title"] and (len(s["groups"]) > 1 or s["kind"] in ("aram", "classic", "arena")):
             self.label(wrap, f"{g['title']}  ·  {len(entries) or len(bullets)}", 10, "dim", True).pack(anchor="w", padx=6, pady=(10, 4))
         if entries:
@@ -861,7 +861,7 @@ class PatchView:
             if len(entries) > lim:
                 more = tk.Label(wrap, text=f"Mostrar {min(LIMIT, len(entries) - lim)} más  ({len(entries) - lim} sin ver) ▾", font=ui.tkf(10, True, False),
                                 fg=self.hexm(ui.acc), bg=ui.bg(wrap), cursor="hand2")
-                more.pack(anchor="w", padx=8, pady=(4, 6))
+                more.pack(anchor="w", padx=0, pady=(4, 6))
                 more.bind("<Button-1>", lambda e, k=key, n=lim: self.show_more(k, n))
         ui.root.after(40, lambda: self.settle(False))
         ui.root.after(400, self.settle)
@@ -1105,7 +1105,7 @@ class PatchView:
         rk = parche_stats.rankings(rows, lane=lane, only=only, n=6, scale=rel)
         wid = max(280, (self.width - 150) / (2 if self.width >= 900 else 1))
         grid = ui.frame(host)
-        grid.pack(fill="x", padx=8)
+        grid.pack(fill="x", padx=0)
         cards = [
             ("SUBEN EN VICTORIAS", rk["wr_up"], "wr", "good", "Solo cambios que superan el margen de error"),
             ("BAJAN EN VICTORIAS", rk["wr_dn"], "wr", "bad", "Solo cambios que superan el margen de error"),
@@ -1131,7 +1131,7 @@ class PatchView:
                 fmt = lambda d: f"{int(d[8:10])}/{int(d[5:7])}"
                 wid2 = max(280, self.width - 150)
                 one = ui.frame(host)
-                one.pack(fill="x", padx=8)
+                one.pack(fill="x", padx=0)
                 self.stat_card(one, "EVOLUCIÓN DENTRO DEL PARCHE", mv, "wr", None, f"Victorias del {fmt(d0)} al {fmt(d1)}: solo cambios que superan el margen de error", wid2)
         # cambios de línea
         if prev:
@@ -1191,7 +1191,7 @@ class PatchView:
         ui = self.ui
         bg = self.hexm("card2")
         outer = tk.Frame(host, bg=ui.bg(host))
-        outer.pack(fill="x", padx=8, pady=(0, 8))
+        outer.pack(fill="x", padx=0, pady=(0, 8))
         card = tk.Frame(outer, bg=bg, highlightthickness=1, highlightbackground=self.hexm(ui.edge_color()))
         card.pack(fill="x")
         inner = tk.Frame(card, bg=bg)
@@ -1228,7 +1228,7 @@ class PatchView:
             return
         bg = self.hexm("card2")
         outer = tk.Frame(host, bg=ui.bg(host))
-        outer.pack(fill="x", padx=8, pady=(0, 8))
+        outer.pack(fill="x", padx=0, pady=(0, 8))
         card = tk.Frame(outer, bg=bg, highlightthickness=1, highlightbackground=self.hexm(ui.edge_color()))
         card.pack(fill="x")
         inner = tk.Frame(card, bg=bg)

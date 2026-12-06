@@ -5,8 +5,11 @@ Cada rival muestra el % de victorias de tu campeón contra él en tu línea (Lol
 El rival de línea de los rivales NO lo da el cliente en todas las colas: por eso se puede corregir a mano, también durante la partida."""
 import threading, time
 
+import customtkinter as ctk
+
 import lol_advisor as core
 import matchups
+from ui_kit import PAL
 
 _ROWS = {}  # (campeón, línea) -> filas | "cargando" | ("error", texto, hora)
 RETRY = 60  # segundos hasta volver a intentar tras un error de red
@@ -138,8 +141,11 @@ def strip(ui, parent, cid, lane, width=520, on_pick=None, enemy=0, folded=False)
         mine = core.name(cid, ui.champs)
         w = wr_vs(ui, rows, enemy) if enemy else None
         if w:   # tu rival de línea ahora mismo, con tu porcentaje contra él
-            ui.lbl(box, f"Con {mine} contra {core.name(enemy, ui.champs)}: {w[0]:.1f} % de victorias".replace(".", ",") + f" ({w[1]:,} partidas)".replace(",", "."),
-                   11, "good" if w[0] >= 52 else "bad" if w[0] < 48 else "fg", True, anchor="w").pack(anchor="w", pady=(6, 0))
+            tone = "good" if w[0] >= 52 else "bad" if w[0] < 48 else "fg"
+            pill = ctk.CTkFrame(box, fg_color=PAL["card2"], corner_radius=8, border_width=1, border_color=PAL["edge"])   # tarjeta propia: es el dato que decide
+            pill.pack(fill="x", pady=(8, 2))
+            ui.lbl(pill, f"Con {mine} contra {core.name(enemy, ui.champs)}: {w[0]:.1f} % de victorias".replace(".", ",") + f" ({w[1]:,} partidas)".replace(",", "."),
+                   11, tone, True, anchor="w").pack(anchor="w", padx=12, pady=8)
         if folded and (worst or best):
             link = ui.lbl(box, ("▾ " if state["open"] else "▸ ") + f"Con quién ganas más y menos con {mine}", 10, "info", True, anchor="w")
             link.pack(anchor="w", pady=(6, 0))

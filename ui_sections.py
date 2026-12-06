@@ -89,7 +89,7 @@ class ProfileCard(Section):
         ui = self.ui
         info = ctx["info"] or {}
         pr = info.get("profile") or {}
-        c = ui.card(self.box)
+        c = ui.card(self.box, hero=True)
         ui.reg("inicio.perfil", c)
         top = ui.frame(c)
         top.pack(fill="x")
@@ -1715,7 +1715,7 @@ class Recs(Section):
                 self.refresh(ctx, True)
             more.bind("<Button-1>", open_it)
             return
-        c = ui.card(self.box)
+        c = ui.card(self.box, hero=True)   # la tarjeta principal de la selección lleva borde de acento
         head = ui.frame(c)
         head.pack(fill="x", pady=(0, 8))
         ctk.CTkFrame(head, width=3, height=14, corner_radius=2, fg_color=ui.acc).pack(side="left", padx=(0, 8))

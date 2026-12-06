@@ -30,9 +30,11 @@ def icon(kind, color, size=22, dot=None):
         d.line([p(.12, .50), p(.50, .15), p(.88, .50)], fill=c, width=w, joint="curve")
         d.line([p(.22, .46), p(.22, .84), p(.78, .84), p(.78, .46)], fill=c, width=w, joint="curve")
         d.rectangle((S * .43, S * .56, S * .57, S * .84), outline=c, width=w)
-    elif kind == "live":
-        d.ellipse((S * .10, S * .10, S * .90, S * .90), outline=c, width=w)
-        d.ellipse((S * .33, S * .33, S * .67, S * .67), fill=c)
+    elif kind == "live":   # mira: aro, punto y cuatro muescas
+        d.ellipse((S * .20, S * .20, S * .80, S * .80), outline=c, width=w)
+        d.ellipse((S * .42, S * .42, S * .58, S * .58), fill=c)
+        for a0, a1 in (((.50, .06), (.50, .26)), ((.50, .74), (.50, .94)), ((.06, .50), (.26, .50)), ((.74, .50), (.94, .50))):
+            d.line([p(*a0), p(*a1)], fill=c, width=w)
     elif kind == "swords":
         d.line([p(.16, .84), p(.80, .20)], fill=c, width=w)
         d.line([p(.84, .84), p(.20, .20)], fill=c, width=w)
@@ -50,9 +52,10 @@ def icon(kind, color, size=22, dot=None):
         d.line([p(.60, .10), p(.60, .30), p(.80, .30)], fill=c, width=w, joint="curve")
         for y in (.50, .64, .78):
             d.line([p(.34, y), p(.68, y)], fill=c, width=w)
-    else:   # list
-        for y in (.26, .50, .74):
-            d.line([p(.14, y), p(.86, y)], fill=c, width=w)
+    else:   # historial: reloj con la flecha de volver atrás
+        d.arc((S * .16, S * .16, S * .88, S * .88), start=-60, end=250, fill=c, width=w)
+        d.line([p(.52, .32), p(.52, .52), p(.66, .60)], fill=c, width=w, joint="curve")
+        d.polygon([p(.04, .40), p(.30, .38), p(.17, .62)], fill=c)
     if dot:   # punto de aviso arriba a la derecha (un parche nuevo sin mirar)
         d.ellipse((S * .62, S * .02, S * .98, S * .38), fill=tuple(dot) + (255,))
     return im.resize((size * 2, size * 2), Image.LANCZOS)
@@ -64,13 +67,18 @@ class RailNav:
         self.expanded, self.live, self.selecting = False, False, False
         self.badges = set()   # claves con punto de aviso
         self.cache = {}
-        self.frame = kit.frame(parent)
-        self.btns = {}
+        self.frame = ctk.CTkFrame(parent, fg_color=PAL["well"], corner_radius=12, border_width=1, border_color=PAL["edge"])   # la barra tiene fondo y filete propios
+        self.btns, self.stripes = {}, {}
         for key, kind, label, live_label in ITEMS:
-            b = ctk.CTkButton(self.frame, text="", width=44, height=40, corner_radius=10, font=kit.font(13), fg_color="transparent", compound="left",
-                              hover_color=PAL["card2"], text_color=PAL["dim"], border_width=1, border_color=PAL["bg"], anchor="center",
+            row = ctk.CTkFrame(self.frame, fg_color="transparent")
+            row.pack(pady=2, padx=(3, 6))
+            stripe = ctk.CTkFrame(row, width=3, height=26, corner_radius=2, fg_color="transparent")   # franja de acento en la opción activa
+            stripe.pack(side="left", padx=(0, 3))
+            self.stripes[key] = stripe
+            b = ctk.CTkButton(row, text="", width=44, height=40, corner_radius=10, font=kit.font(13), fg_color="transparent", compound="left",
+                              hover_color=PAL["card2"], text_color=PAL["dim"], border_width=1, border_color=PAL["well"], anchor="center",
                               command=lambda n=key: self.cmd(n))
-            b.pack(pady=2)
+            b.pack(side="left")
             kit.tip(b, label)
             self.btns[key] = b
         self.paint()
@@ -118,4 +126,5 @@ class RailNav:
             tone = "warn" if hot else "fg" if on else "dim"
             b.configure(text=f"  {name}" if self.expanded else "", image=self.image(kind, tone, key in self.badges), width=164 if self.expanded else 44,
                         anchor="w" if self.expanded else "center", fg_color=PAL["card2"] if on else "transparent", text_color=PAL[tone],
-                        border_color=(PAL["warn"] if hot else k.acc) if on else PAL["bg"])
+                        border_color=PAL["border"] if on else PAL["well"])
+            self.stripes[key].configure(fg_color=(PAL["warn"] if hot else k.acc) if on else "transparent")

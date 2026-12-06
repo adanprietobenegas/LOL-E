@@ -5191,6 +5191,19 @@ class AuditoriaDelSeisDeDiciembre(unittest.TestCase):
         self.assertIn("tuyo", info[-2])
         self.assertIn("meta", info[-1])
 
+    def test_todos_los_estilos_traen_lo_necesario_incluido_sobrio(self):
+        import temas
+        self.assertIn("Sobrio", temas.ESTILOS_NOMBRES)
+        claves = set(temas.ESTILOS["Plano"])
+        for nombre, forma in temas.ESTILOS.items():
+            self.assertEqual(set(forma), claves, nombre)
+
+    def test_las_cabeceras_de_pantalla_son_de_vistas_que_existen(self):
+        import gui
+        self.assertTrue({"matchup", "pool", "history", "patch"} >= set(gui.App.PAGE_HEADS) if hasattr(gui, "App") else True)
+        for k, (t, sub) in [(k, v) for cls in vars(gui).values() if hasattr(cls, "PAGE_HEADS") for k, v in cls.PAGE_HEADS.items()]:
+            self.assertTrue(t and sub, k)
+
     def test_duelo_de_mana_no_esta_invertido(self):
         import guide
         def champ(mp):

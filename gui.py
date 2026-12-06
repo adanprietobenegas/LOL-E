@@ -1229,9 +1229,15 @@ class GUI:
         self.mid = k.frame(self.main)   # la barra lateral a la izquierda y el cuerpo a su lado
         self.mid.pack(fill="both", expand=True)
         self.tab_seg = RailNav(k, self.mid, self.set_page, tabs.get(self.page, ""))
-        self.tab_seg.frame.pack(side="left", fill="y", padx=(12, 0), pady=(10, 0))
+        self.tab_seg.frame.pack(side="left", fill="y", padx=(12, 0), pady=(10, 10))
         self.right = k.frame(self.mid)   # a la derecha del carril: la barra «Ir a» (fija, solo en la selección) y debajo el cuerpo con desplazamiento
         self.right.pack(side="left", fill="both", expand=True)
+        self.head_host = k.frame(self.right)   # cabecera de sección: título grande y una línea que dice para qué sirve
+        self.head_title = k.clbl(self.head_host, "", 20, "fg", True, True, anchor="w", height=26)
+        self.head_title.pack(anchor="w", padx=(10, 0), pady=(0, 0))
+        self.head_sub = k.clbl(self.head_host, "", 11, "dim", anchor="w")
+        self.head_sub.pack(anchor="w", padx=(10, 0), pady=(0, 2))
+        self.head_shown = False
         self.jump_host = k.frame(self.right)
         self.body = ctk.CTkScrollableFrame(self.right, fg_color="transparent", corner_radius=0, scrollbar_button_color=PAL["edge"],
                                            scrollbar_button_hover_color=PAL["border"])
@@ -1312,6 +1318,7 @@ class GUI:
         {"idle": self.idle_view, "select": self.select_view, "matchup": self.matchup_view.box,
          "history": self.history_view.box, "pool": self.pool_view.box, "data": self.data_view.box, "game": self.game_view.box, "patch": self.patch_view.box}[name].pack(fill="x")
         self.view = name
+        self.page_header()
         try:   # la barra «Ir a» solo existe en la selección
             if name in ("select", "game"):
                 self.jump.box.pack_forget()
@@ -1336,6 +1343,28 @@ class GUI:
         self.refresh_current()
         if prev is not None and prev != self.view and self.view != "select" and self.kit.anim_on():   # al empezar la selección corre prisa: sin cortinilla
             self.wipe()
+
+    PAGE_HEADS = {"matchup": ("Enfrentamiento", "Elige a tu rival de línea y mira qué campeón le gana."),
+                  "pool": ("Campeones", "Tu repertorio: lo que dominas, lo que te va bien y lo que te conviene practicar."),
+                  "history": ("Historial", "Tus partidas guardadas, con resultado, KDA y lo que se puede aprender de cada una."),
+                  "patch": ("Parche", "Qué cambia en el parche y a quién le sienta bien."),
+                  "data": ("Datos y fuentes", "De dónde sale cada cosa y cómo se calcula tu afinidad.")}
+
+    def page_header(self):
+        """Título grande y subtítulo sobre la pantalla (solo en las pantallas de consulta; en selección y partida el tiempo importa y la cabecera ya es el estado)."""
+        try:
+            head = self.PAGE_HEADS.get(self.view)
+            if head:
+                self.head_title.configure(text=head[0])
+                self.head_sub.configure(text=head[1])
+                if not self.head_shown:
+                    self.head_host.pack(side="top", fill="x", padx=(6, 12), pady=(8, 0), before=self.body._parent_frame)
+                    self.head_shown = True
+            elif self.head_shown:
+                self.head_host.pack_forget()
+                self.head_shown = False
+        except Exception:
+            core.log_exc("Cabecera de pantalla")
 
     def wipe(self, n=8):
         """Transición entre pantallas: una cortina del color del fondo se retira de arriba abajo y descubre el contenido."""

@@ -331,12 +331,14 @@ LOOKS_NOMBRES = list(LOOKS)
 # Tokens de forma de los 3 estilos. radio: factor que se aplica a TODAS las esquinas redondeadas; bw: grosor del borde de las tarjetas;
 # sombra: (dx, dy) en px; filo: línea clara arriba (Cristal).
 ESTILOS = {
-    "Plano":   {"radio": 1.0,  "bw": 1, "sombra": (0, 3), "borde": "edge",  "filo": False, "sombra_color": "shadow", "doble": False, "titulo": "barra", "fuentes": (None, None),
+    "Plano":   {"radio": 1.0,  "bw": 1, "sombra": (0, 4), "borde": "edge",  "filo": False, "sombra_color": "shadow", "doble": False, "titulo": "barra", "fuentes": (None, None),
                 "nota": "Tarjetas redondeadas con sombra suave: el aspecto de siempre."},
     "Brutal":  {"radio": 0.25, "bw": 2, "sombra": (4, 4), "borde": "texto", "filo": False, "sombra_color": "acento", "doble": False, "titulo": "barra", "fuentes": (None, None),
                 "nota": "Esquinas casi rectas, borde grueso y sombra dura desplazada."},
     "Cristal": {"radio": 1.3,  "bw": 1, "sombra": (0, 2), "borde": "claro", "filo": True,  "sombra_color": "shadow", "doble": False, "titulo": "barra", "fuentes": (None, None),
                 "nota": "Superficies más claras, bordes luminosos y filo de luz arriba (aproximación: sin desenfoque real)."},
+    "Sobrio":  {"radio": 0.7,  "bw": 1, "sombra": (0, 2), "borde": "edge",  "filo": False, "sombra_color": "shadow", "doble": False, "titulo": "barra", "fuentes": (None, None),
+                "nota": "Esquinas contenidas, borde fino y casi sin sombra: lo más sobrio y compacto."},
 }
 ESTILOS_NOMBRES = list(ESTILOS)
 

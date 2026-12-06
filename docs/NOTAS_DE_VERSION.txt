@@ -7,6 +7,13 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.37.1   (6 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · ui_rail: fondo propio, franja de acento y iconos nuevos (mira, reloj). gui.PAGE_HEADS/page_header: cabeceras de pantalla.
+  · ui_kit: card(hero=True), empty(), sombra visible; temas: estilo «Sobrio». ui_history/ui_aram: filas alternas y resalte.
+  · ui_opp: tarjeta de «Con X contra Y». Ajustes menores en ui_analysis, ui_patch, ui_views.
+
 VERSIÓN 1.37.0   (6 de diciembre de 2026)
 ---------------------------------------------------------------------
 

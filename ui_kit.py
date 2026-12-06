@@ -15,7 +15,7 @@ from lol_advisor import CACHE, name, why_kind
 PAL = {
     # Capas de menor a mayor luz (oscuro): fondo < pozo < tarjeta < panel interior < borde. Pasos más anchos que antes para que cada nivel se distinga.
     "bg": ("#e1e7ef", "#050d1a"), "card": ("#ffffff", "#14233b"), "card2": ("#edf1f7", "#1f3252"),
-    "well": ("#e3e9f1", "#081222"), "shadow": ("#bcc7d6", "#02050b"), "edge": ("#d3dbe7", "#3a5473"),
+    "well": ("#e3e9f1", "#081222"), "shadow": ("#aab6c8", "#000000"), "edge": ("#d3dbe7", "#3a5473"),
     "border": ("#c3cedb", "#33496a"), "fg": ("#142033", "#f0eadb"), "dim": ("#4a5a6e", "#b0bdcd"),
     "good": ("#15803d", "#3ddc84"), "bad": ("#dc2626", "#ff5a5f"), "info": ("#2563eb", "#58a6ff"),
     "warn": ("#9a4a06", "#ff9f43"), "chip": ("#dfe6ef", "#233650"),
@@ -323,7 +323,7 @@ class Kit:
             return tuple(mix(PAL["card"][i], PAL["fg"][i], .32) for i in (0, 1))
         return PAL["edge"]
 
-    def card(self, parent, title=None, pad=6):
+    def card(self, parent, title=None, pad=6, hero=False):
         # «sombra»: un marco más oscuro (o gris en claro) asoma por debajo de la tarjeta (en Brutal, también a la derecha y con el color del acento)
         import temas
         st = temas.style()
@@ -331,7 +331,7 @@ class Kit:
         big = st["radio"] > 1.1   # esquinas muy redondas: el marco de sombra dejaba muescas en las esquinas; sin sombra de color, solo el hueco
         sh = ctk.CTkFrame(parent, fg_color="transparent" if big else (self.acc if st["sombra_color"] == "acento" else PAL["shadow"]), corner_radius=10, border_width=0)   # mismo radio que la tarjeta: sin esquinas con fuga de color
         sh.pack(fill="x", padx=8, pady=pad)
-        f = ctk.CTkFrame(sh, fg_color=PAL["card"], corner_radius=10, border_width=st["bw"], border_color=self.edge_color())
+        f = ctk.CTkFrame(sh, fg_color=PAL["card"], corner_radius=10, border_width=max(st["bw"], 2) if hero else st["bw"], border_color=self.acc if hero else self.edge_color())
         f.pack(fill="x", padx=(0, dx), pady=(0, dy))
         if st["filo"]:   # luz arriba: línea clara de 1 px a todo el ancho, como el reflejo del borde del vidrio
             ctk.CTkFrame(f, height=1, corner_radius=0, fg_color=tuple(mix(PAL["card"][i], PAL["fg"][i], .55) for i in (0, 1))).pack(fill="x", padx=8, pady=(2, 0))
@@ -572,6 +572,19 @@ class Kit:
                 btn.configure(fg_color=hover if goal else base)
         btn.bind("<Enter>", lambda e: go(1.0), add="+")
         btn.bind("<Leave>", lambda e: go(0.0), add="+")
+
+    def empty(self, parent, text, title="", role="MIDDLE"):
+        """Estado vacío con un dibujo de línea (el mapa de una línea, sin acento) y una frase que dice qué hacer."""
+        box = self.frame(parent)
+        box.pack(fill="x", pady=14)
+        try:
+            ctk.CTkLabel(box, image=self.role_icon(role, 64), text="").pack()
+        except Exception:
+            pass
+        if title:
+            self.lbl(box, title, 13, "fg", True, True).pack(pady=(6, 0))
+        self.lbl(box, text, 10, "dim", justify="center", wraplength=420).pack(pady=(4, 0))
+        return box
 
     def role_icon(self, role, size, t=1.0):
         key = ("role", role, size, self.conf["accent"], t)

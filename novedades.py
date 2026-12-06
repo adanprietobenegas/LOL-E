@@ -10,6 +10,15 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.37.1", "fecha": "6 de diciembre de 2026", "titulo": "Una app con más carácter: barra lateral, cabeceras y tarjetas destacadas", "items": [
+        ("mejora", 'Barra lateral con fondo propio y una franja de acento en la pantalla activa; iconos nuevos para «Partida» (una mira) e «Historial» (un reloj).'),
+        ("mejora", 'Cada pantalla de consulta (Enfrentamiento, Campeones, Historial, Parche y Datos) abre con un título grande y una línea que dice para qué sirve.'),
+        ("mejora", 'Las tarjetas tienen sombra visible, y la principal de Inicio y de la selección lleva borde de acento.'),
+        ("mejora", 'Las listas del historial y del ranking de la partida alternan de color y resaltan la fila bajo el ratón.'),
+        ("nuevo", 'Nuevo estilo de tarjeta «Sobrio» en Ajustes: esquinas contenidas, borde fino y casi sin sombra.'),
+        ("mejora", 'Los estados vacíos llevan un dibujo y una frase que dice qué hacer, y «Con X contra Y» tiene tarjeta propia en la build.'),
+        ("arreglo", 'Fichas del análisis sin palabras sueltas ni huecos, fichas del historial sin texto cortado, tarjetas de Parche alineadas y filtros de Enfrentamiento con sus etiquetas completas.'),
+    ]},
     {"v": "1.37.0", "fecha": "6 de diciembre de 2026", "titulo": "Cómo se decidió la partida, estilo de recomendación y un aspecto más claro", "items": [
         ("nuevo", 'En el análisis de una partida, «Cómo se decidió»: un relato corto con el vuelco de oro, la pelea que lo causó, los objetivos épicos y la primera torre o inhibidor.'),
         ("nuevo", 'Ajuste «Estilo de recomendación»: inclina la puntuación hacia lo tuyo (maestría y victorias) o hacia el meta del parche. En 0 se usan los pesos del preajuste.'),
@@ -206,12 +215,12 @@ NOTES = [
     ]},
     {"v": "1.31.0", "fecha": "26 de noviembre de 2026", "titulo": "Envía tus runas al cliente", "items": [
         ("nuevo", "En la selección, bajo las runas, el botón «Enviar runas al cliente» las escribe en una página llamada «LOL-E · (tu campeón)» y la deja seleccionada. Si ya tienes una página que empiece por «LOL-E», la actualiza; si no y te queda hueco, la crea."),
-        ("nuevo", "LOL-E nunca borra páginas de runas. Si no te queda ningún hueco, te lo dice: borra una en el cliente o ponle de nombre «LOL-E» a la que quieras ceder. Los hechizos no se envían."),
+        ("nuevo", "LOL-E nunca borra páginas de runas. Si no te queda ningún hueco, te lo dice: borra una en el cliente o ponle de nombre «LOL-E» a la que quieras ceder. En esta versión los hechizos no se enviaban (hoy sí: «Enviar hechizos»)."),
         ("arreglo", "En «Análisis», al mirar una partida antigua, el menú ya no muestra el nombre de otra."),
         ("arreglo", "En la demostración guiada, los botones de envío ya no pueden escribir en tu cliente."),
     ]},
     {"v": "1.30.0", "fecha": "26 de noviembre de 2026", "titulo": "Mejoras tras la primera partida clasificatoria", "items": [
-        ("mejora", "Bajo las runas aparecen sus nombres (principal, secundaria y fragmentos), para ponerlas en el cliente sin pasar el ratón por cada icono. El botón se llama ahora «Enviar objetos al cliente»: las runas y los hechizos no se envían."),
+        ("mejora", "Bajo las runas aparecen sus nombres (principal, secundaria y fragmentos), para ponerlas en el cliente sin pasar el ratón por cada icono. El botón se llama ahora «Enviar objetos al cliente»: en esta versión no se enviaban las runas ni los hechizos (hoy se envían ambos)."),
         ("mejora", "En los baneos, si en tus partidas destacan menos de tres rivales, la lista se completa con lo que más está ganando en tu línea este parche, marcado aparte."),
         ("mejora", "En el análisis, la conclusión de la partida aparece justo debajo del resultado."),
         ("mejora", "Con tu campeón ya bloqueado, las recomendaciones quedan plegadas y se abren con un clic. Durante la selección, la primera pestaña se llama «Selección»."),

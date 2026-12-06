@@ -104,6 +104,30 @@ def awards(an, host, a):
         ui.lbl(txt, fmt(fn(best)), 11, "warn" if best["pid"] == a["me"] else "dim", True, anchor="w").pack(anchor="w")
 
 
+def hover_row(row, base):
+    """La fila bajo el ratón se ilumina (y vuelve a su color cuando el puntero sale de toda la fila, no al pasar a un hijo)."""
+    def inside():
+        try:
+            x, y = row.winfo_pointerxy()
+            return row.winfo_rootx() <= x < row.winfo_rootx() + row.winfo_width() and row.winfo_rooty() <= y < row.winfo_rooty() + row.winfo_height()
+        except Exception:
+            return False
+
+    def enter(_e=None):
+        row.configure(fg_color=PAL["border"])
+
+    def leave(_e=None):
+        if not inside():
+            row.configure(fg_color=base)
+
+    def walk(w):
+        w.bind("<Enter>", enter, add="+")
+        w.bind("<Leave>", leave, add="+")
+        for c in w.winfo_children():
+            walk(c)
+    walk(row)
+
+
 def ranking(an, host, a):
     """Los 10 jugadores ordenados por la cifra elegida; tu fila, más grande."""
     ui = an.ui
@@ -150,7 +174,8 @@ def rows(an, host, a):
     for i, p in enumerate(pool, 1):
         me = p["pid"] == a["me"]
         mine_team = p["team"] == a["team"]
-        row = ctk.CTkFrame(host, fg_color=PAL["card2"] if me else "transparent", corner_radius=10,
+        base = PAL["card2"] if me else PAL["well"] if i % 2 == 0 else "transparent"   # filas alternas
+        row = ctk.CTkFrame(host, fg_color=base, corner_radius=10,
                            border_width=1 if me else 0, border_color=an.hx(an.ui.acc) if me else PAL["card2"])
         row.pack(fill="x", pady=2)
         inner = ui.frame(row)
@@ -165,3 +190,4 @@ def rows(an, host, a):
         ui.lbl(head, f"{p['k']} / {p['d']} / {p['a']}", 10, "dim", anchor="e").pack(side="right")
         ui.bar(mid, [(max(0.02, fn(p) / top), "good" if mine_team else "bad")], 6 if me else 5).pack(fill="x", pady=(4, 0))
         ui.lbl(inner, fmt(fn(p)), 13 if me else 11, "warn" if me else "fg", True, width=80, anchor="e").pack(side="right", padx=(8, 0))
+        hover_row(row, base)

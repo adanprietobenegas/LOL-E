@@ -141,7 +141,7 @@ class AnalysisView:
         ui, gv = self.ui, self.gv
         gv.load_games()
         if not gv.games:
-            ui.lbl(host, "Todavía no hay partidas guardadas. Juega una con LoL abierto y aparecerá aquí.", 11, "dim").pack(anchor="w")
+            ui.empty(host, "Juega una con LoL abierto y aparecerá aquí con su análisis.", "Todavía no hay partidas guardadas", "JUNGLE")
             return
         ids = [g["id"] for g in gv.games]
         if gv.gid not in ids:
@@ -583,12 +583,13 @@ class AnalysisView:
         for i, (lb, val, sub, col) in enumerate(cards):
             c = ctk.CTkFrame(row, fg_color=PAL["card2"], corner_radius=10)
             if ncols:
-                c.grid(row=i // ncols, column=i % ncols, sticky="nsew", padx=(0 if i % ncols == 0 else 8, 0), pady=(0, 8))
+                c.grid(row=i // ncols, column=i % ncols, sticky="nsew", padx=(0 if i % ncols == 0 else 8, 0), pady=(0, 8),
+                       columnspan=(ncols - i % ncols) if i == len(cards) - 1 else 1)   # la última, si queda sola en su fila, ocupa lo que falta
             else:
                 c.pack(side="left", expand=True, fill="x", padx=(0 if i == 0 else 8, 0))
             ui.lbl(c, lb, 10, "dim").pack(anchor="w", padx=12, pady=(8, 0))
             ui.lbl(c, val, 15, col, True, True).pack(anchor="w", padx=12)
-            ui.lbl(c, sub, 8, "dim", anchor="w", wraplength=max(56, (self.gv.width - 120) // (ncols or 5) - 24), justify="left").pack(anchor="w", padx=12, pady=(0, 8))
+            ui.lbl(c, sub, 10, "dim", anchor="w", wraplength=max(56, (self.gv.width - 120) // (ncols or 5) - 14), justify="left").pack(anchor="w", padx=12, pady=(0, 8))
 
     # ------------------------------------------------------------ gráficos
     def charts(self, host, a, opp):
