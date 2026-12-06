@@ -61,7 +61,7 @@ def plan_block(ui, host, plan, ctx, games, width):
             cell = ui.frame(row)
             cell.pack(side="left", padx=(0, 12))
             chip(ui, cell, aid, 36).pack()
-            ui.lbl(cell, f"×{k}", 9, "dim").pack()
+            ui.lbl(cell, f"×{k}", 10, "dim").pack()
         names = ", ".join(f"{augments.info(a)['n']} ({augments.info(a)['r'].lower() or '—'})" for a, _ in top[:5])
         ui.lbl(host, names, 10, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(2, 0))
     else:
@@ -69,11 +69,11 @@ def plan_block(ui, host, plan, ctx, games, width):
                anchor="w", justify="left", wraplength=wrap).pack(anchor="w")
     live = ctx.get("live_aug")
     if live:
-        ui.lbl(host, "DETECTADAS EN LA PARTIDA", 9, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
+        ui.lbl(host, "DETECTADAS EN LA PARTIDA", 10, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
         ui.lbl(host, "  ·  ".join(str(x) for x in live)[:500], 10, "fg", anchor="w", justify="left", wraplength=wrap).pack(anchor="w")
     ui.lbl(host, "En cada ronda todos eligen dentro de la misma categoría (Plata, Oro o Prismática); según las guías se puede relanzar una vez cada opción y, según Riot, "
                  "las mejoras se eligen estando muerto (niveles 3, 7, 11 y 15). LOL-E no muestra porcentajes de victoria de mejoras: Riot no permite que "
-                 "las aplicaciones los enseñen.", 9, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(12, 0))
+                 "las aplicaciones los enseñen.", 10, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(12, 0))
 
 
 def analysis_block(ui, parent, a, width):
@@ -83,7 +83,7 @@ def analysis_block(ui, parent, a, width):
         return
     ids = [x for p in players for x in p["aug"]]
     augments.fetch_icons(ids, ui.conf, lambda: ui.notify("game_data"))
-    ui.lbl(parent, "MEJORAS ELEGIDAS", 9, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
+    ui.lbl(parent, "MEJORAS ELEGIDAS", 10, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
     for team_mine in (True, False):
         for p in sorted((p for p in players if (p["team"] == a["team"]) == team_mine), key=lambda p: p["pid"]):
             row = ui.frame(parent)
@@ -93,7 +93,7 @@ def analysis_block(ui, parent, a, width):
             ui.lbl(row, nm + (" (tú)" if p["pid"] == a["me"] else ""), 10, "fg", p["pid"] == a["me"], width=110, anchor="w").pack(side="left", padx=8)
             for aid in p["aug"]:
                 chip(ui, row, aid, 26).pack(side="left", padx=2)
-    ui.lbl(parent, "Pasa el ratón sobre un icono para ver su nombre y categoría.", 9, "dim", anchor="w").pack(anchor="w", pady=(4, 0))
+    ui.lbl(parent, "Pasa el ratón sobre un icono para ver su nombre y categoría.", 10, "dim", anchor="w").pack(anchor="w", pady=(4, 0))
 
 
 # ---------------------------------------------------------------- build sugerida de ARAM / Mayhem
@@ -153,12 +153,12 @@ def build_block(ui, host, cid, mode_id, width):
             if ids:
                 r = ui.frame(box)
                 r.pack(fill="x", pady=4)
-                ui.lbl(r, label, 9, "dim", True, width=84, anchor="w").pack(side="left")
+                ui.lbl(r, label, 10, "dim", True, width=84, anchor="w").pack(side="left")
                 _items(ui, r, ids).pack(side="left")
         def build_row(host, i, b):
             r = ui.frame(host)
             r.pack(fill="x", pady=4)
-            ui.lbl(r, f"BUILD {i}", 9, "dim", True, width=84, anchor="w").pack(side="left")
+            ui.lbl(r, f"BUILD {i}", 10, "dim", True, width=84, anchor="w").pack(side="left")
             _items(ui, r, b, 34).pack(side="left")
 
         builds_ = d["builds"]
@@ -183,7 +183,7 @@ def build_block(ui, host, cid, mode_id, width):
         if d.get("skills"):
             r = ui.frame(box)
             r.pack(fill="x", pady=4)
-            ui.lbl(r, "HABILIDADES", 9, "dim", True, width=84, anchor="w").pack(side="left")
+            ui.lbl(r, "HABILIDADES", 10, "dim", True, width=84, anchor="w").pack(side="left")
             ui.lbl(r, "  ›  ".join(d["skills"][:9]), 11, ui.acc, True).pack(side="left")
         if mayhem and d.get("augments"):
             if augments.ensure_catalog(ui.conf, lambda: ui.notify("game_data")):
@@ -207,10 +207,10 @@ def build_block(ui, host, cid, mode_id, width):
                        wraplength=max(220, wrap - 100) if narrow else max(200, wrap - 200)).pack(side="top" if narrow else "left", anchor="w", padx=(84 if narrow else 8, 0))
             rest = [n for n in d["augments"] if n not in known]
             if rest:
-                ui.lbl(box, "Mejoras de op.gg que no encuentro en tu cliente (sin icono): " + ", ".join(rest), 9, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(2, 0))
+                ui.lbl(box, "Mejoras de op.gg que no encuentro en tu cliente (sin icono): " + ", ".join(rest), 10, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(2, 0))
         note = ("Orden y listas de op.gg; en Mayhem no publica porcentajes. LOL-E tampoco muestra victorias por mejora (norma de Riot). "
                 "Como cada ronda es de una sola categoría, mira la fila de esa categoría; si no hay ninguna de tu lista, elige por lo que haga tu build.") if mayhem else "Orden y listas de op.gg."
-        ui.lbl(box, note, 9, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(8, 0))
+        ui.lbl(box, note, 10, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(8, 0))
     paint()
 
 class AramBuild(Section):

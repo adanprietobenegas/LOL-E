@@ -5,6 +5,7 @@ ayuda a ver en qué hay acuerdo. La página se descarga con PowerShell (oculto) 
 de op.gg. Se guarda un día. Si la web cambia, la función devuelve None y la aplicación sigue con Lolalytics.
 """
 import json, os, re, subprocess, threading, time
+import safeio
 
 import lol_advisor as core
 import matchups
@@ -126,7 +127,7 @@ def load(cache_dir, champ, lane, force=False):
     except Exception:   # sin foto previa válida: se sigue sin tendencia
         pass
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump({"ts": time.time(), "data": data}, open(path, "w", encoding="utf-8"))
+    safeio.write(path, {"ts": time.time(), "data": data})
     return data
 
 

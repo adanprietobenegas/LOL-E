@@ -160,7 +160,7 @@ class MatchupView:
             line = ui.frame(r)
             line.pack(fill="x", pady=2)
             for label, values, key, wd in pair:
-                ui.lbl(line, label, 10, "dim", width=60, anchor="w").pack(side="left")
+                ui.lbl(line, label, 10, "dim", width=88, anchor="w").pack(side="left")
                 m = ui.menu(line, values, self.filt[key], lambda v, k=key: self.set_filt(k, v), wd)
                 m.pack(side="left", padx=(0, 12))
                 self.f_menus[key] = m
@@ -234,7 +234,7 @@ class MatchupView:
             return
         recent = [c for c in ui.conf.get("recent_rivals", []) if c in ui.champs][:8]
         if recent:
-            ui.lbl(self.sugg, "RECIENTES", 9, "dim", True).pack(anchor="w", pady=(2, 4))
+            ui.lbl(self.sugg, "RECIENTES", 10, "dim", True).pack(anchor="w", pady=(2, 4))
             row = ui.frame(self.sugg)
             row.pack(anchor="w")
             for cid in recent:
@@ -433,7 +433,7 @@ class MatchupView:
                 row.pack(anchor="w")
                 for ln in alts:
                     small_btn(ui, row, f"Ver en {ln.lower()}", lambda v=ln: self.set_lane(v), 120).pack(side="left", padx=(0, 8))
-            ui.lbl(self.host, "Con datos propios: si ya te has enfrentado a este campeón, tus partidas aparecen en «Tu rival» (arriba).", 9, "dim",
+            ui.lbl(self.host, "Con datos propios: si ya te has enfrentado a este campeón, tus partidas aparecen en «Tu rival» (arriba).", 10, "dim",
                    anchor="w", justify="left", wraplength=wl).pack(anchor="w", pady=(8, 0))
             return
         if key not in self.data:
@@ -457,7 +457,7 @@ class MatchupView:
         btns.pack(side="right")
         mid = ui.frame(inner)
         mid.pack(side="left", padx=12)
-        ui.lbl(mid, "TU RIVAL" + ("  ·  el de tu línea" if not self.enemy else ""), 9, "dim", True, anchor="w").pack(anchor="w")
+        ui.lbl(mid, "TU RIVAL" + ("  ·  el de tu línea" if not self.enemy else ""), 10, "dim", True, anchor="w").pack(anchor="w")
         ui.lbl(mid, ui.champs[enemy]["name"], 16, "fg", True, True, anchor="w").pack(anchor="w")
         ui.lbl(mid, matchups.LANE_NAMES[lane] if lane else "línea sin elegir", 10, "dim", anchor="w").pack(anchor="w")
         opp = ((self.gui.ctx.get("info") or {}).get("opp") or {})
@@ -476,9 +476,9 @@ class MatchupView:
             if det:
                 txt = "  ·  ".join(f"{ui.champs[c]['name']} {w}V {gg - w}D" for c, gg, w in det[:3] if c in ui.champs)
                 if txt:
-                    ui.lbl(mid, "Con " + txt, 9, "dim", anchor="w", justify="left", wraplength=180 if narrow else 600).pack(anchor="w")
+                    ui.lbl(mid, "Con " + txt, 10, "dim", anchor="w", justify="left", wraplength=180 if narrow else 600).pack(anchor="w")
             if g < 5:
-                ui.lbl(mid, "Pocas partidas: es solo una pista.", 9, "dim", anchor="w").pack(anchor="w")
+                ui.lbl(mid, "Pocas partidas: es solo una pista.", 10, "dim", anchor="w").pack(anchor="w")
         if self.enemy:
             small_btn(ui, btns, "Quitar", self.clear_enemy, 64).pack(side="right")
         if lane:
@@ -634,7 +634,7 @@ class MatchupView:
             ui.lbl(inner, ui.champs[r["cid"]]["name"], 14, "fg", True, True).pack(pady=(8, 0))
             ok = r["wr"] >= 50
             ui.lbl(inner, f"{pct_es(r['wr'])} %", 22, "good" if ok else "bad", True, True).pack()
-            ui.lbl(inner, f"{'+' if r['delta'] >= 0 else '−'}{pct_es(abs(r['delta']))} sobre su media · {r['games']} {'partida' if r['games'] == 1 else 'partidas'}", 9, "dim").pack()
+            ui.lbl(inner, f"{'+' if r['delta'] >= 0 else '−'}{pct_es(abs(r['delta']))} sobre su media · {r['games']} {'partida' if r['games'] == 1 else 'partidas'}", 10, "dim").pack()
             tag, color = self.tag_of(r, g, owned)
             ui.chip(inner, tag, col(color) if color != "dim" else "dim").pack(pady=(8, 0))
             self.small_chip(inner, r, dict(pady=(4, 0)))
@@ -728,7 +728,7 @@ class MatchupView:
         mid = ui.frame(top)
         mid.pack(side="left", padx=12)
         ui.lbl(mid, ui.champs[r["cid"]]["name"], 13, "fg", True, anchor="w").pack(anchor="w")
-        ui.lbl(mid, f"{'+' if r['delta'] >= 0 else '−'}{pct_es(abs(r['delta']))} sobre su media · {r['games']} {'partida' if r['games'] == 1 else 'partidas'}", 9, "dim",
+        ui.lbl(mid, f"{'+' if r['delta'] >= 0 else '−'}{pct_es(abs(r['delta']))} sobre su media · {r['games']} {'partida' if r['games'] == 1 else 'partidas'}", 10, "dim",
                anchor="w").pack(anchor="w")
         ui.lbl(top, f"{pct_es(r['wr'])} %", 15, "good" if ok else "bad", True, True).pack(side="right")
         ui.bar(inner, [(min(max(r["wr"], 0), 100) / 100, "good" if ok else "bad")], 5).pack(fill="x", pady=(8, 8))
@@ -788,6 +788,9 @@ class DataView:
         self.col = self.ui.frame(self.box)
         self.col.pack(fill="x", padx=max(0, (width - 52 - 900) // 2))  # en pantallas grandes, una columna central
         self.sliders, self.labels, self.lock_hosts = {}, {}, []
+        ui = self.ui
+        ui.lbl(self.col, "Datos y fuentes", 16, "fg", True, anchor="w").pack(anchor="w", padx=10, pady=(0, 2))
+        ui.lbl(self.col, "De dónde sale cada cosa y cómo se calcula tu afinidad.", 10, "dim", anchor="w").pack(anchor="w", padx=10, pady=(0, 8))
         self.sources_card()
         self.formula_card(ctx)
         self.params_card()
@@ -814,7 +817,7 @@ class DataView:
     def sources_card(self):
         ui = self.ui
         act = sum(1 for src in params.SOURCES if self.status_of(src[0])[0])
-        ui.fold(self.col, "De dónde sale la información", self.sources_fill, f"{act} de {len(params.SOURCES)} fuentes activas", "dat_src", False)
+        ui.fold(self.col, "De dónde sale la información", self.sources_fill, f"{act} de {len(params.SOURCES)} fuentes activas", "dat_src", True)
 
     def sources_fill(self, c):
         ui = self.ui

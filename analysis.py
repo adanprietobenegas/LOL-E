@@ -8,7 +8,7 @@ cada jugador se deduce de lo que hizo de verdad: el jungla lleva Smite (y más m
 los minutos 3 y 9 (arriba a la izquierda = superior, abajo a la derecha = tirador/apoyo, centro = central). Todo son restas y umbrales
 sencillos; cada consejo enseña el dato en que se basa.
 """
-import json, os, statistics
+import json, os, statistics, threading
 
 import safeio
 
@@ -142,7 +142,8 @@ def mates(a):
     return [p for p in a["players"].values() if p["team"] == a["team"]]
 
 
-ARAM_QUEUES = {450, 2400}
+ARAM_QUEUES = {450, 720, 2400}   # 720: ARAM Clash (la misma lista que lol_advisor)
+ARENA_QUEUES = {1700, 1710, 1740, 1750}
 
 
 def default_opp(a):
@@ -302,6 +303,8 @@ def advice(a, opp, champs=None):
     """Consejos [{tone, title, detail, data, w}] ordenados por importancia. tone: good | bad | info."""
     if a.get("queue") in ARAM_QUEUES:
         return advice_aram(a, champs)
+    if (a.get("dur") or 0) < 300 or a.get("queue") in ARENA_QUEUES:   # un remake (menos de 5 min) no enseña nada; Arena no tiene líneas ni objetivos de la Grieta
+        return []
     name = lambda pid: (champs or {}).get((player(a, pid) or {}).get("champ"), {}).get("name", "tu rival")
     m, role = me(a), me(a)["role"]
     o = player(a, opp) if opp else None
@@ -350,12 +353,13 @@ def advice(a, opp, champs=None):
     if deaths:
         costly = []
         for k in deaths:  # muerte seguida (en 45 s) de un objetivo o una torre del rival
-            evs = [x for x in a["objectives"] if x.get("team") != a["team"]] + [{"t": t_["t"], "what": "torre"} for t_ in a["towers"] if t_["owner"] == a["team"]]
+            evs = ([x for x in a["objectives"] if x.get("team") not in (None, a["team"]) and x.get("type") != "HORDE"]   # las larvas salen de tres en tres y un matador desconocido no es del rival
+                   + [{"t": t_["t"], "what": "torre"} for t_ in a["towers"] if t_["owner"] == a["team"] and "TOWER" in str(t_.get("kind", "")).upper()])
             for ev in evs:
                 if 0 <= ev["t"] - k["t"] <= 0.75:
                     costly.append((k["t"], ev["what"]))
                     break
-        if len(costly) >= 2:
+        if len(costly) >= 3:   # con dos, casi cualquier partida lo cumple por casualidad
             add("bad", "Muertes que costaron objetivos", "Morir justo antes de un objetivo lo regala. Si no tienes visión o tu equipo no está, espera.",
                 "El rival consiguió un objetivo menos de 45 s después de tus muertes en estos minutos: " + ", ".join(f"{t:.0f} ({w})" for t, w in costly[:5]) + ".", 85)
     cg, mins_ = m.get("cg_s") or [], a.get("minutes") or []
@@ -426,6 +430,8 @@ def advice(a, opp, champs=None):
     tg = team_gold_diff(a)
     if tg:
         i15 = min(range(len(mins)), key=lambda i: abs(mins[i] - 15))
+        if abs(mins[i15] - 15) > 1.2:   # en una partida que no llegó al minuto 15 no hay dato de ese minuto
+            i15 = None
         best, worst, end = max(tg), min(tg), tg[-1]
         ib, iw = tg.index(best), tg.index(worst)
         if best >= 2500 and end < best - 2000:
@@ -433,11 +439,11 @@ def advice(a, opp, champs=None):
                 f"Llegasteis a {_sg(best)} de oro en el minuto {mins[ib]:.0f} y acabasteis en {_sg(end)}.", 88)
         elif worst <= -2500 and end > worst + 2000:
             add("good", "Remontada", "Aguantasteis y le disteis la vuelta a la partida.", f"Ibais {_sg(worst)} de oro en el minuto {mins[iw]:.0f} y acabasteis en {_sg(end)}.", 55)
-        elif abs(tg[i15]) >= 2000:
+        elif i15 is not None and abs(tg[i15]) >= 2000:
             add("good" if tg[i15] > 0 else "bad", "Estado de la partida en el minuto 15", "Quien llega por delante a mitad de partida suele marcar el ritmo.",
                 f"Diferencia de oro de equipo en el minuto 15: {_sg(tg[i15])}.", 45)
     ours = [x for x in a["objectives"] if x["team"] == a["team"]]
-    theirs = [x for x in a["objectives"] if x["team"] != a["team"]]
+    theirs = [x for x in a["objectives"] if x["team"] not in (None, a["team"])]
     if a["objectives"]:
         joined = sum(1 for x in ours if m["pid"] == x["killer"] or m["pid"] in x["assists"])
         by = {}
@@ -588,6 +594,8 @@ def average_rows(cmp):
 def headline(a, items):
     """Una frase con la conclusión de la partida, a partir de los mismos datos que los consejos (no añade juicio propio).
     En una derrota manda lo que más pesó; en una victoria, lo mejor. Vacía si no hay nada destacable."""
+    if (a or {}).get("dur") is not None and (a.get("dur") or 0) < 300:
+        return ""
     bad = [x["title"] for x in items or [] if x.get("tone") == "bad"][:2]
     good = [x["title"] for x in items or [] if x.get("tone") == "good"][:2]
     if not bad and not good:
@@ -739,7 +747,15 @@ def _lp_path(cache_dir):
     return os.path.join(cache_dir, "lp.json")
 
 
+_LP_LOCK = threading.Lock()   # leer-modificar-escribir de lp.json (el hilo principal y el de recuperación de partidas)
+
+
 def save_lp(cache_dir, gid, data):
+    with _LP_LOCK:
+        _save_lp(cache_dir, gid, data)
+
+
+def _save_lp(cache_dir, gid, data):
     cur, st = safeio.read(_lp_path(cache_dir))   # dañado: se aparta, no se pisa; bloqueado ahora: no se guarda (lp.json no se puede reconstruir)
     if st == "unreadable":
         return

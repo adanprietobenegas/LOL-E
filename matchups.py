@@ -4,6 +4,7 @@ Fuente: la página pública de «counters» de Lolalytics. Una descarga por riva
 Si la web cambia o falla, la pestaña lo dice y el resto de la aplicación sigue igual.
 """
 import html as _html
+import safeio
 import json, os, re, time, urllib.error, urllib.request
 
 LANES = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support"}
@@ -85,7 +86,7 @@ def load(cache_dir, champ, lane, force=False):
     if not rows:  # un campeón nuevo puede tener pocos enfrentamientos con datos: con alguno basta
         raise RuntimeError("Lolalytics no tiene todavía enfrentamientos de este campeón en esa línea. Prueba otra línea.")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump({"ts": time.time(), "rows": rows}, open(path, "w", encoding="utf-8"))
+    safeio.write(path, {"ts": time.time(), "rows": rows})
     return rows
 
 

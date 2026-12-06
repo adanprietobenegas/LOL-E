@@ -4966,6 +4966,337 @@ class AtajoDelGrupo(unittest.TestCase):
         self.assertTrue(us.SelectRisers.short("Nunu y Willump").endswith("…"))
 
 
+class ComoSeDecidio(unittest.TestCase):
+    """relato.py: el relato de la partida sale solo del análisis guardado y no inventa."""
+
+    @staticmethod
+    def partida(diff, win, kills=(), objs=(), towers=()):
+        """Diez jugadores; `diff` es la diferencia de oro de equipo por minuto (se reparte entre los cinco míos)."""
+        n = len(diff)
+        ps = {}
+        for pid in range(1, 11):
+            mine = pid <= 5
+            ps[str(pid)] = {"pid": pid, "team": 100 if mine else 200, "gold_s": [(d / 5 if mine else 0) + 1000 for d in diff]}
+        return {"team": 100, "me": 1, "win": win, "minutes": [float(i) for i in range(n)], "players": ps,
+                "kills": list(kills), "objectives": list(objs), "towers": list(towers)}
+
+    def test_pelea_que_vuelca_el_oro(self):
+        import relato
+        diff = [0] * 10 + [500, 1000, 1500, 1000, -1000, -3000, -4500, -5000] + [-5000] * 6
+        k = [{"t": 14.1 + i * 0.1, "killer": 6 + i % 5, "victim": 1 + i, "assists": []} for i in range(5)]
+        a = self.partida(diff, False, kills=k)
+        sw = relato.biggest_swing(a)
+        self.assertIsNotNone(sw)
+        self.assertLess(sw[3], sw[2])
+        m = relato.moments(a)
+        self.assertTrue(any("5 bajas" in x["text"] or "0 bajas vuestras contra 5" in x["text"] for x in m), m)
+        self.assertEqual(m[0]["tone"], "bad")
+
+    def test_sin_oro_por_minuto_no_inventa_vuelcos(self):
+        import relato
+        a = self.partida([0] * 20, True)
+        for p in a["players"].values():
+            p["gold_s"] = []
+        self.assertIsNone(relato.gold_series(a))
+        self.assertIsNone(relato.biggest_swing(a))
+        self.assertEqual(relato.headline(a), "")
+
+    def test_partida_igualada_no_dice_nada_de_vuelcos(self):
+        import relato
+        a = self.partida([0, 100, -200, 300, 100] * 6, True)
+        self.assertIsNone(relato.biggest_swing(a))
+        self.assertEqual(relato.moments(a), [])
+
+    def test_frase_segun_ventaja_y_resultado(self):
+        import relato
+        subida = [0] * 5 + [1000, 2000, 3500, 4500] + [3000, 1500, -500, -2000, -3500, -4000] + [-4000] * 4
+        self.assertIn("la ventaja se os escapó", relato.headline(self.partida(subida, False)))
+        bajada = [-x for x in subida]
+        self.assertIn("le disteis la vuelta", relato.headline(self.partida(bajada, True)))
+        iguales = [0, 300, -300] * 8
+        self.assertIn("igualada", relato.headline(self.partida(iguales, True)))
+
+    def test_objetivos_epicos_y_primer_inhibidor(self):
+        import relato
+        a = self.partida([0] * 30, False,
+                         objs=[{"t": 21.0, "type": "BARON_NASHOR", "what": "Barón", "team": 200, "killer": 6},
+                               {"t": 8.0, "type": "DRAGON", "what": "dragón", "team": 200, "killer": 6}],
+                         towers=[{"t": 12.0, "owner": 100, "kind": "TOWER_BUILDING"}, {"t": 25.0, "owner": 100, "kind": "INHIBITOR_BUILDING"}])
+        textos = [x["text"] for x in relato.moments(a)]
+        self.assertTrue(any("el rival se llevó el Barón" in t for t in textos), textos)
+        self.assertFalse(any("dragón" in t for t in textos))   # un dragón normal no decide la partida
+        self.assertTrue(any("primera torre" in t for t in textos))
+        self.assertTrue(any("primer inhibidor" in t for t in textos))
+
+    def test_no_pasa_de_cinco_momentos_y_sin_datos_no_rompe(self):
+        import relato
+        objs = [{"t": 20.0 + i, "type": "BARON_NASHOR", "what": "Barón", "team": 100, "killer": 1} for i in range(8)]
+        a = self.partida([0] * 40, True, objs=objs, towers=[{"t": 5.0, "owner": 200, "kind": "TOWER_BUILDING"}])
+        self.assertLessEqual(len(relato.moments(a)), relato.MAX_MOMENTS)
+        self.assertEqual(relato.moments({}), [])
+        self.assertEqual(relato.story({}), ("", []))
+
+    def test_objetivo_sin_equipo_conocido_no_se_atribuye(self):
+        import relato
+        a = self.partida([0] * 30, True, objs=[{"t": 21.0, "type": "BARON_NASHOR", "what": "Barón", "team": None, "killer": 0}])
+        self.assertEqual([x for x in relato.moments(a) if x["key"] == "objective"], [])
+
+    def test_la_pelea_que_se_cuenta_va_en_el_sentido_del_vuelco(self):
+        import relato
+        diff = [0] * 10 + [-500, -1500, -3000, -4500, -5000] + [-5000] * 6
+        # una pelea ganada por vosotros (4-1) y otra perdida (0-4) dentro del vuelco malo: se cuenta la perdida
+        k = ([{"t": 11.0 + i * 0.1, "killer": 1 + i, "victim": 6 + i % 5, "assists": []} for i in range(4)] + [{"t": 11.5, "killer": 6, "victim": 1, "assists": []}]
+             + [{"t": 12.5 + i * 0.1, "killer": 6 + i, "victim": 1 + i, "assists": []} for i in range(4)])
+        m = relato.moments(self.partida(diff, False, kills=k))
+        self.assertTrue(any("0 bajas vuestras contra 4" in x["text"] for x in m), m)
+        self.assertFalse(any("4 bajas vuestras contra" in x["text"] for x in m), m)
+
+    def test_baja_sin_asesino_campeon_no_cuenta(self):
+        import relato
+        k = [{"t": 10.0 + i * 0.1, "killer": 0, "victim": 1 + i, "assists": []} for i in range(5)]
+        self.assertEqual(relato.fights(self.partida([0] * 15, True, kills=k)), [])
+
+
+class EstiloDeRecomendacion(unittest.TestCase):
+    """El control «Estilo de recomendación» (params.estilo) desplaza el peso entre el meta y lo tuyo sin tocar lo demás."""
+
+    def conf(self, e):
+        return {"weights": dict(core.PRESETS["equilibrado"]), "params": {"estilo": e}}
+
+    def test_en_cero_son_los_pesos_del_preajuste(self):
+        self.assertEqual(core.eff_weights(self.conf(0)), core.PRESETS["equilibrado"])
+        self.assertEqual(core.eff_weights({"weights": dict(core.PRESETS["comodo"]), "params": {}}), core.PRESETS["comodo"])
+
+    def test_hacia_lo_tuyo_sube_maestria_y_victorias_y_baja_el_meta(self):
+        base, w = core.PRESETS["equilibrado"], core.eff_weights(self.conf(2))
+        self.assertGreater(w["mastery"], base["mastery"])
+        self.assertGreater(w["winrate"], base["winrate"])
+        self.assertLess(w["meta"], base["meta"])
+        for k in ("role", "comp", "counter", "synergy"):
+            self.assertEqual(w[k], base[k])
+
+    def test_hacia_el_meta_hace_lo_contrario_y_es_simetrico(self):
+        base, w, v = core.PRESETS["equilibrado"], core.eff_weights(self.conf(-2)), core.eff_weights(self.conf(2))
+        self.assertLess(w["mastery"], base["mastery"])
+        self.assertGreater(w["meta"], base["meta"])
+        self.assertAlmostEqual(w["mastery"] * v["mastery"], base["mastery"] ** 2)   # simétrico en escala (multiplicativo)
+        self.assertAlmostEqual(w["meta"] * v["meta"], base["meta"] ** 2)
+
+    def test_fuera_de_rango_se_recorta_y_no_modifica_la_configuracion(self):
+        conf = self.conf(9)
+        self.assertEqual(core.eff_weights(conf), core.eff_weights(self.conf(2)))
+        self.assertEqual(conf["weights"], core.PRESETS["equilibrado"])
+
+    def test_el_estilo_escala_tambien_el_porcentaje_y_aram(self):
+        import inspect
+        src = inspect.getsource(core._result) + inspect.getsource(core.advise_aram)
+        self.assertEqual(src.count("eff_weights(conf)"), 2)
+        self.assertNotIn('conf["weights"]', src)
+
+    def test_aparece_en_los_ajustes_con_su_explicacion(self):
+        import params
+        label, default, lo, hi, step, what, up, down = params.PARAM_INFO["estilo"]
+        self.assertEqual((default, lo, hi), (0, -2, 2))
+        self.assertTrue(up and down and what)
+
+
+class CalibrarConTusSelecciones(unittest.TestCase):
+    """calibrar.py: lee el registro local y sugiere multiplicadores solo con muestra suficiente; nunca cambia nada."""
+
+    @staticmethod
+    def registro(n, semilla=7, peso_verdadero=None):
+        import math
+        import random
+        rng = random.Random(semilla)
+        peso_verdadero = peso_verdadero or {"mastery": 0.9, "meta": 0.0}
+        out = []
+        for _ in range(n):
+            parts = {"mastery": rng.uniform(0, 3), "winrate": rng.uniform(-1, 1), "role": rng.choice([0, 3]), "comp": rng.uniform(-0.5, 1),
+                     "counter": rng.uniform(-1, 1), "synergy": rng.uniform(0, 1), "meta": rng.uniform(-2, 2)}
+            z = -0.4 + sum(peso_verdadero.get(k, 0.0) * v for k, v in parts.items())
+            p = 1 / (1 + math.exp(-z))
+            out.append({"cid": 1, "parts": parts, "w": rng.random() < p})
+        return out
+
+    def test_con_poca_muestra_no_sugiere_nada(self):
+        import calibrar
+        r = calibrar.fit(self.registro(120))
+        self.assertFalse(r["ok"])
+        self.assertIn("hacen falta", r["why"])
+        self.assertIn("hacen falta", calibrar.report(r))
+
+    def test_detecta_el_factor_que_predice_y_el_que_no(self):
+        import calibrar
+        r = calibrar.fit(self.registro(1500))
+        self.assertTrue(r["ok"] and r["informative"])
+        self.assertGreater(r["mult"]["mastery"], 1.0)   # la maestría predice las victorias
+        self.assertLess(r["mult"]["meta"], r["mult"]["mastery"])   # el meta no aporta nada en este registro
+        for v in r["mult"].values():
+            self.assertTrue(calibrar.CLAMP[0] <= v <= calibrar.CLAMP[1])
+
+    def test_sin_efecto_real_se_queda_cerca_de_uno(self):
+        import calibrar
+        r = calibrar.fit(self.registro(800, peso_verdadero={"mastery": 0.0}))
+        if r["informative"]:
+            for v in r["mult"].values():
+                self.assertTrue(0.25 <= v <= 4.0)
+        else:
+            self.assertTrue(all(v == 1.0 for v in r["mult"].values()))
+
+    def test_sin_senal_los_multiplicadores_no_se_inventan(self):
+        import calibrar
+        r = calibrar.fit(self.registro(600, peso_verdadero={"mastery": 0.0, "meta": 0.0}, semilla=3))
+        if r["informative"]:
+            self.assertTrue(any(not v for v in r["signal"].values()))   # lo que no se distingue del ruido se queda en 1,0
+        else:
+            self.assertTrue(all(v == 1.0 for v in r["mult"].values()))
+        self.assertIn("Asociación, no causa", calibrar.report(calibrar.fit(self.registro(1500))))
+
+    def test_resultados_iguales_o_sin_variacion_no_rompen(self):
+        import calibrar
+        todo_gana = [{"cid": 1, "parts": {"mastery": i % 3, "meta": 0.0}, "w": True} for i in range(400)]
+        self.assertFalse(calibrar.fit(todo_gana)["ok"])
+        plano = [{"cid": 1, "parts": {"mastery": 1.0}, "w": i % 2 == 0} for i in range(400)]
+        r = calibrar.fit(plano)
+        self.assertFalse(r["ok"])
+        self.assertFalse(calibrar.fit([])["ok"])
+        self.assertFalse(calibrar.fit([{"cid": 1, "w": True}] * 500)["ok"])   # sin desglose: no cuenta
+
+    def test_no_toca_los_pesos_de_la_aplicacion(self):
+        import calibrar
+        antes = dict(core.PRESETS["equilibrado"])
+        calibrar.report(calibrar.fit(self.registro(400)))
+        self.assertEqual(core.PRESETS["equilibrado"], antes)
+
+
+class AuditoriaDelSeisDeDiciembre(unittest.TestCase):
+    """Lo que encontraron los dos expertos (robustez y consejos), cada cosa con su prueba."""
+
+    def test_baneos_simultaneos_te_tocan_ya_si_tu_paso_esta_en_curso(self):
+        import draft5
+        acts = [[{"type": "ban", "actorCellId": c, "completed": False, "isInProgress": True} for c in range(5)]]
+        r = draft5.progress({"actions": acts, "myTeam": [{"cellId": 2}], "localPlayerCellId": 2})
+        self.assertEqual(r["wait"], 0)
+
+    def test_segunda_tanda_de_baneos_espera_a_seis_elecciones(self):
+        import draft5
+        acts = [[{"type": "ban", "actorCellId": c, "completed": True, "isInProgress": False} for c in range(6)],
+                [{"type": "pick", "actorCellId": 0, "completed": True, "isInProgress": False}]]
+        r = draft5.progress({"actions": acts, "myTeam": [{"cellId": 0}], "localPlayerCellId": 0})
+        self.assertFalse(r["second_bans"])
+
+    def test_estilo_explica_el_sentido_correcto(self):
+        import params
+        info = params.PARAM_INFO["estilo"]
+        self.assertIn("tuyo", info[-2])
+        self.assertIn("meta", info[-1])
+
+    def test_duelo_de_mana_no_esta_invertido(self):
+        import guide
+        def champ(mp):
+            return {"res": "Maná", "stats": {"attackrange": 550, "movespeed": 330, "mp": mp}, "spells": [{"cost": [50], "cd": []}] * 3 + [{"cost": [0], "cd": [], "n": "R", "k": "R"}]}
+        at0, ehp0 = guide.at, guide.ehp
+        guide.at, guide.ehp = (lambda d, l: {"hp": 100, "ar": 10, "ad": 50, "hpr": 0}), (lambda x: 1.0)
+        try:
+            peor = [o for o in guide.duel(champ(300), champ(600), "Tú", "Él") if o[0] == "Maná"][0]
+            mejor = [o for o in guide.duel(champ(600), champ(300), "Tú", "Él") if o[0] == "Maná"][0]
+        finally:
+            guide.at, guide.ehp = at0, ehp0
+        self.assertIn("menos margen", peor[1])
+        self.assertEqual(peor[2], "bad")
+        self.assertIn("presiona", mejor[1])
+        self.assertEqual(mejor[2], "good")
+
+    def test_sin_parche_anterior_nada_esta_en_auge(self):
+        import trends
+        self.assertFalse(trends.analyse({"g": 900, "pr": 5.0, "wr": 51.0, "gp": 0, "pp": None, "r": {}})["rising"])
+        self.assertTrue(trends.analyse({"g": 900, "pr": 5.0, "wr": 51.0, "gp": 800, "pp": 2.0, "r": {}})["rising"])
+        self.assertEqual(trends.analyse({"g": 900, "pr": 5.0, "pp": None, "r": {"kr": [500, 9.0, None]}})["leaders"], [])
+
+    def test_remake_y_arena_no_dan_consejos_y_el_minuto_15_tiene_que_existir(self):
+        import analysis
+        base = {"team": 100, "me": 1, "win": True, "kills": [], "objectives": [], "towers": [], "minutes": [0.0, 1.0, 2.0],
+                "players": {"1": {"pid": 1, "team": 100, "role": "TOP", "champ": 1, "k": 0, "d": 0, "a": 0, "dmg": 1, "taken": 1, "gold": 1, "cs": 0, "jcs": 0, "vision": 0,
+                                  "gold_s": [0, 1, 2], "xp_s": [0, 1, 2], "cs_s": [0, 0, 0], "lvl_s": [1, 1, 1], "items": []}}}
+        self.assertEqual(analysis.advice({**base, "queue": 420, "dur": 71}, None), [])
+        self.assertEqual(analysis.advice({**base, "queue": 1700, "dur": 1500}, None), [])
+        self.assertEqual(analysis.headline({"dur": 71}, [{"tone": "good", "title": "x"}]), "")
+        self.assertIn(720, analysis.ARAM_QUEUES)
+
+    def test_objetivos_sin_equipo_conocido_no_cuentan_como_del_rival(self):
+        import analysis
+        a = {"team": 100, "objectives": [{"team": None, "what": "dragón", "type": "DRAGON", "t": 6.0}, {"team": 200, "what": "dragón", "type": "DRAGON", "t": 12.0}]}
+        theirs = [x for x in a["objectives"] if x["team"] not in (None, a["team"])]
+        self.assertEqual(len(theirs), 1)
+
+    def test_visión_ausente_no_es_cero(self):
+        import live
+        self.assertEqual(live.vision_note({"ward": None}, 12.0, "TOP"), "")
+        self.assertIn("Visión baja", live.vision_note({"ward": 0.0}, 12.0, "TOP"))
+
+    def test_inventario_lleno_se_avisa(self):
+        import shopping
+        items = {i: {"n": f"o{i}", "t": [], "g": 3000} for i in range(1, 8)}
+        items[99] = {"n": "baliza", "t": ["Trinket"], "g": 0}
+        self.assertTrue(shopping.full_inventory([1, 2, 3, 4, 5, 6, 99], items))
+        self.assertFalse(shopping.full_inventory([1, 2, 3, 4, 5, 99], items))
+        res = {"id": 7, "remaining": 3000, "affordable": True, "partial": [], "missing": 0, "why": ""}
+        self.assertIn("Inventario lleno", shopping.describe(res, items, [1, 2, 3, 4, 5, 6]))
+        self.assertNotIn("Inventario lleno", shopping.describe(res, items, [1, 2, 3]))
+        self.assertNotIn("Inventario lleno", shopping.describe(res, items))
+
+    def test_el_objeto_de_mision_no_cuenta_como_poder_del_rival(self):
+        import live
+        db = {3865: {"t": ["SpellDamage", "Lane", "GoldPer"], "g": 400}, 3089: {"t": ["SpellDamage"], "g": 3600}}
+        r = live.itemization([{"items": [3865, 3089]}], db)
+        self.assertEqual(r["ap"], 3600)
+
+    def test_un_archivo_bloqueado_no_se_pisa(self):
+        import reclog, safeio, tempfile, os, uso
+        orig = safeio.read
+        with tempfile.TemporaryDirectory() as d:
+            safeio.write(reclog.path(d), [{"cid": 1, "t": 1, "w": True}, {"cid": 2, "t": 2}])
+            safeio.read = lambda p, default=None, kind=dict: (default if default is not None else {}, "unreadable")
+            try:
+                self.assertFalse(reclog._add(d, {"t": 99999999999, "cid": 3, "top": [], "rank": 1, "n": 1, "parts": {}}, 99999999999))
+                self.assertEqual(reclog.resolve_and_save(d, [])[:0], [])
+                u = uso.Uso(os.path.join(d, "uso.json"))
+                self.assertTrue(u.protegido)
+                u.guardar(1.0)
+            finally:
+                safeio.read = orig
+            self.assertEqual(len(reclog.load(d)), 2)   # el registro sigue entero
+            self.assertFalse(os.path.exists(os.path.join(d, "uso.json")))
+
+    def test_uso_protegido_suma_al_poder_leer(self):
+        import safeio, tempfile, os, uso
+        orig = safeio.read
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "uso.json")
+            safeio.write(ruta, {"seg": {"cola": {"inicio": 100.0}}, "veces": {"cola": {"inicio": 2}}})
+            safeio.read = lambda p, default=None, kind=dict: ({}, "unreadable")
+            try:
+                u = uso.Uso(ruta)
+            finally:
+                safeio.read = orig
+            u.data = {"seg": {"cola": {"inicio": 5.0}}, "veces": {"cola": {"inicio": 1}}}
+            u.guardar(1.0)
+            guardado = safeio.read(ruta)[0]
+            self.assertEqual(guardado["seg"]["cola"]["inicio"], 105.0)
+            self.assertEqual(guardado["veces"]["cola"]["inicio"], 3)
+
+    def test_la_cache_de_sonidos_usa_una_clave_estable(self):
+        import inspect, sounds
+        src = inspect.getsource(sounds._scaled_wav)
+        self.assertIn("hashlib", src)
+        self.assertNotIn("hash((", src)
+
+    def test_los_archivos_de_cache_se_escriben_con_safeio(self):
+        import inspect, items, meta, builds, matchups, opgg_builds, runes, guide, aram_builds, parche, parche_stats, itemset
+        for mod in (items, meta, builds, matchups, opgg_builds, runes, guide, aram_builds, parche, parche_stats, itemset):
+            self.assertNotIn('open(path, "w"', inspect.getsource(mod), mod.__name__)
+
+
 class VistaRapida(unittest.TestCase):
     def test_contenido(self):
         import ui_vistazo

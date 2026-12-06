@@ -9,6 +9,7 @@ El rango se mide en una sola escala, `analysis.ladder_value` (cada división son
 import datetime
 import json
 import os
+import threading
 
 import analysis
 import safeio
@@ -88,7 +89,15 @@ def load_snapshots(path):
         return {}
 
 
+_LOCK = threading.Lock()
+
+
 def save_snapshots(path, new):
+    with _LOCK:
+        return _save_snapshots(path, new)
+
+
+def _save_snapshots(path, new):
     """Suma fotos nuevas a las guardadas (por fecha) y devuelve cuántas eran nuevas."""
     cur, st = safeio.read(path)   # dañado: se aparta; bloqueado ahora: no se pisa la historia acumulada (op.gg solo da ~10 días)
     if st == "unreadable":

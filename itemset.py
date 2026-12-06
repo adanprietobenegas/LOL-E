@@ -5,6 +5,7 @@ lista de conjuntos del jugador, así que se lee primero la lista y solo se tocan
 Nada se envía sin que el jugador pulse el botón (o active el envío automático).
 """
 import json, os, threading, time, urllib.error, urllib.request
+import safeio
 
 import lol_advisor as core
 
@@ -48,8 +49,7 @@ def write_game_file(conf, key, title, blocks):
         return None
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(game_json(title, blocks), f, ensure_ascii=False)
+        safeio.write(path, game_json(title, blocks))   # atómico: el cliente de LoL puede leerlo en cualquier momento
         return path
     except OSError:
         return None

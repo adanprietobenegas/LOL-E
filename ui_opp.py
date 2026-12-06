@@ -48,7 +48,7 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
     if not enemies:
         return None
     box = ui.frame(parent)
-    ui.lbl(box, "RIVAL DE LÍNEA", 9, "dim", True, anchor="w").pack(anchor="w")
+    ui.lbl(box, "RIVAL DE LÍNEA", 10, "dim", True, anchor="w").pack(anchor="w")
     if chosen:
         state = f"Elegido por ti: {core.name(chosen, ui.champs)}. Pulsa «Auto» para volver a la detección."
     elif auto:
@@ -73,7 +73,7 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
         else:
             ui.lbl(inner, "AUTO", 11, ui.acc, True).pack(pady=(6, 6), padx=4)
         ui.lbl(inner, title, 10, "fg", selected).pack(pady=(2, 0))
-        sub = ui.lbl(inner, "", 9, "dim")
+        sub = ui.lbl(inner, "", 10, "dim")
         sub.pack()
         ui.clickable(t, cb)
         tiles.append((label_cid, sub))
@@ -147,14 +147,14 @@ def strip(ui, parent, cid, lane, width=520, on_pick=None, enemy=0, folded=False)
         for title, group, tone in ((f"CONTRA QUIÉN GANAS MENOS CON {mine.upper()}", worst, "bad"), (f"CONTRA QUIÉN GANAS MÁS CON {mine.upper()}", best, "good")):
             if not group or not state["open"]:
                 continue
-            ui.lbl(box, title, 9, "dim", True, anchor="w").pack(anchor="w", pady=(6, 2))
+            ui.lbl(box, title, 10, "dim", True, anchor="w").pack(anchor="w", pady=(6, 2))
             line = ui.frame(box)
             line.pack(anchor="w")
             for x in group:
                 cell = ui.frame(line)
                 cell.pack(side="left", padx=(0, 10))
                 ui.champ(cell, x["cid"], 32, False, ui.hexm(tone)).pack()
-                ui.lbl(cell, core.name(x["cid"], ui.champs)[:9], 9, "dim").pack()
+                ui.lbl(cell, core.name(x["cid"], ui.champs)[:9], 10, "dim").pack()
                 ui.lbl(cell, f"{x['wr']:.1f} %".replace(".", ","), 10, tone, True).pack()
                 ui.tip(cell, f"{core.name(cid, ui.champs)} gana el {x['wr']:.1f} % contra {core.name(x['cid'], ui.champs)} en tu línea "
                              f"({x['games']:,} partidas, Lolalytics)".replace(",", "."))
@@ -162,7 +162,7 @@ def strip(ui, parent, cid, lane, width=520, on_pick=None, enemy=0, folded=False)
                     ui.clickable(cell, (lambda e=x["cid"]: on_pick(e)))
         if (worst or best) and state["open"]:
             ui.lbl(box, f"Tu tasa de victorias con {mine} contra cada rival en su línea, de todos los jugadores (Lolalytics). Rojo: te va peor; verde: te va mejor. "
-                        "Solo cuentan rivales con muestra suficiente.", 9, "dim",
+                        "Solo cuentan rivales con muestra suficiente.", 10, "dim",
                    anchor="w", justify="left", wraplength=max(240, width - 40)).pack(anchor="w", pady=(4, 0))
     paint()
     return box

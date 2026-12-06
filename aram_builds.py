@@ -5,6 +5,7 @@ guardan un día. Las páginas de Mayhem NO traen porcentajes de objetos ni de me
 mejora, así que aquí solo se enseña el orden/lista de nombres y nunca un porcentaje.
 """
 import html as htmlmod
+import safeio
 import json, os, re, subprocess, threading, time
 
 import lol_advisor as core
@@ -89,7 +90,7 @@ def load(cache_dir, champ, mode, force=False):
             return {**old, "stale": True}
         raise RuntimeError("op.gg no tiene todavía build para este campeón en este modo.")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump({"ts": time.time(), "data": data}, open(path, "w", encoding="utf-8"))
+    safeio.write(path, {"ts": time.time(), "data": data})
     return data
 
 

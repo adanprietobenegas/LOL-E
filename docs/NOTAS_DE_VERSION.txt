@@ -7,6 +7,14 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.37.0   (6 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · relato.py: «Cómo se decidió» en el análisis. Ajuste «estilo» (eff_weights). calibrar.py (solo lectura, mínimo 300 selecciones).
+  · Robustez: escrituras atómicas (safeio), bloqueos en uso/lpseries/reclog, tolerancia a config ilegible, errores de disco.
+  · Selección: rotación gratuita elegible, KIWI como ARAM, espectador en modo «other», draft5 (wait, 2.ª tanda), desempates.
+  · Aspecto: ui_kit (paleta, títulos de tarjeta 14 px, radio 10, plegables 13 px), textos de 9 px a 10 px, anillo de afinidad adaptable.
+
 VERSIÓN 1.36.16   (5 de diciembre de 2026)
 ---------------------------------------------------------------------
 

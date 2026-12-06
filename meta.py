@@ -3,6 +3,7 @@
 Una petición por línea (5 en total) y se guarda un día. Si falla, la aplicación sigue sin meta.
 """
 import json, os, time, urllib.request
+import safeio
 from concurrent.futures import ThreadPoolExecutor
 
 LANES = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support"}
@@ -58,7 +59,7 @@ def load(cache_dir, version, tier, force=False):
     except Exception:
         pass
     last_err = None
-    for patch in (f"{major}.{minor}", f"{major}.{max(0, int(minor) - 1)}"):
+    for patch in dict.fromkeys((f"{major}.{minor}", f"{major}.{max(1, int(minor) - 1)}")):   # sin «X.0»: no existe
         for t in (tier, "emerald_plus", "all"):
             try:
                 with ThreadPoolExecutor(5) as ex:
@@ -68,7 +69,7 @@ def load(cache_dir, version, tier, force=False):
                 data = {"ts": time.time(), "patch": patch, "current": f"{major}.{minor}", "tier": t, "avg": {k: v[1] for k, v in res.items()},
                         "lanes": {k: v[0] for k, v in res.items()}}
                 os.makedirs(cache_dir, exist_ok=True)
-                json.dump(data, open(path, "w", encoding="utf-8"))
+                safeio.write(path, data)
                 return _ints(data)
             except Exception as e:
                 last_err = e

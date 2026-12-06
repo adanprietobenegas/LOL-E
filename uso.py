@@ -67,12 +67,24 @@ def resumen(data, nombres=None):
     return "\n".join(lineas)
 
 
+def _sumar_en(dest, src):
+    """Suma en `dest` todos los números de `src` (mismas claves anidadas)."""
+    for k, v in (src or {}).items():
+        if isinstance(v, dict):
+            if not isinstance(dest.get(k), dict):
+                dest[k] = {}
+            _sumar_en(dest[k], v)
+        elif isinstance(v, (int, float)) and not isinstance(v, bool):
+            dest[k] = (dest.get(k) if isinstance(dest.get(k), (int, float)) else 0) + v
+
+
 class Uso:
     """Cuenta el tiempo por pantalla y momento. Se llama a `tick` cada segundo desde la ventana principal; guarda cada minuto y al cerrar."""
 
     def __init__(self, path, activo=lambda: True):
         self.path, self.activo = path, activo
-        self.data = safeio.read(path, vacio())[0]
+        self.data, st = safeio.read(path, vacio())
+        self.protegido = st == "unreadable"   # no se pudo leer ahora: no se guarda encima hasta poder leerlo (se cuenta en memoria y se suma después)
         if not isinstance(self.data.get("seg"), dict) or not isinstance(self.data.get("veces"), dict):
             self.data = vacio()
         self.ultimo, self.page, self.sucio, self.guardado = None, None, False, 0.0
@@ -97,6 +109,12 @@ class Uso:
 
     def guardar(self, now=0.0):
         try:
+            if self.protegido:
+                saved, st = safeio.read(self.path, vacio())
+                if st == "unreadable":
+                    return
+                _sumar_en(saved, self.data)   # ya se puede leer: lo contado hasta ahora se suma a lo que había
+                self.data, self.protegido = saved, False
             safeio.write(self.path, self.data)
             self.sucio, self.guardado = False, now
         except Exception:

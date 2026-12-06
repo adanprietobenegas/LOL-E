@@ -5,6 +5,7 @@ página «contra un rival» para ver la build en un enfrentamiento concreto. Se 
 None y la aplicación sigue sin la build.
 """
 import json, os, re, threading, time, urllib.request
+import safeio
 
 import matchups
 
@@ -176,7 +177,7 @@ def load(cache_dir, champ, lane, enemy=None, force=False):
                 data["tier"] = tier or "default"
                 data["vs"] = bool(enemy)
                 os.makedirs(os.path.dirname(path), exist_ok=True)
-                json.dump({"ts": time.time(), "data": data}, open(path, "w", encoding="utf-8"))
+                safeio.write(path, {"ts": time.time(), "data": data})
                 return data
         except Exception as e:
             last = e

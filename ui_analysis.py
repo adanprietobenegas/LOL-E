@@ -10,6 +10,7 @@ import customtkinter as ctk
 import analysis
 import history
 import lol_advisor as core
+import relato
 from ui_history import fecha
 from ui_kit import PAL
 
@@ -206,6 +207,9 @@ class AnalysisView:
         if a.get("queue") in (2400,) and any(p.get("aug") for p in a["players"].values()):
             import ui_mayhem
             ui.fold(host, "Mejoras elegidas", lambda p: ui_mayhem.analysis_block(ui, p, a, gv.width), "las de los 10 jugadores", "an_aug", True, padx=0)
+        line, moments = relato.story(a)
+        if line or moments:
+            ui.fold(host, "Cómo se decidió", lambda p: self.story(p, line, moments), f"{len(moments)} {'momento' if len(moments) == 1 else 'momentos'}" if moments else "", "an_story", True, padx=0)
         mine = sum(1 for e in ev if e["cat"] == "kd")
         self.cur = (a, opp, ev)
         self.folds["moments"] = ui.fold(host, "Momentos clave", lambda p: self.mount("moments", p, a, opp, ev), f"{len(ev)} {'evento' if len(ev) == 1 else 'eventos'} · {mine} {'tuyo' if mine == 1 else 'tuyos'}", "an_moments", True, padx=0)
@@ -216,6 +220,14 @@ class AnalysisView:
             ui.fold(host, f"Tú frente a {self.cname(o['champ'])}", lambda p: self.table(p, a, opp),
                     f"oro en el minuto 10: {sg(g10)}" if g10 is not None else "", "an_table", False, padx=0)
         self.folds["teams"] = ui.fold(host, "Los dos equipos", lambda p: self.mount("teams", p, a, opp, ev), f"orden: {self.sort.lower()}", "an_teams", False, padx=0)
+
+    def story(self, p, line, moments):
+        """Cómo se decidió la partida: la frase de arriba y los momentos que la inclinaron (de `relato.py`, solo con lo ya guardado)."""
+        ui = self.ui
+        if line:
+            ui.lbl(p, line, 11, "fg", True, anchor="w", justify="left", wraplength=max(240, self.gv.width - 90)).pack(anchor="w", pady=(0, 6))
+        for x in moments:
+            ui.lbl(p, "•  " + x["text"], 10, {"good": "good", "bad": "bad"}.get(x["tone"], "dim"), anchor="w", justify="left", wraplength=max(240, self.gv.width - 90)).pack(anchor="w", pady=1)
 
     def wants_summary(self):
         """El resumen corto sale en tu partida más reciente hasta que pides el análisis completo (las antiguas se abren enteras; en la demostración, también)."""
@@ -377,7 +389,7 @@ class AnalysisView:
         row.pack(fill="x", pady=(16, 8))
         ui.lbl(row, title, 10, "dim", True).pack(side="left")
         if sub:
-            ui.lbl(row, "   " + sub, 9, "dim").pack(side="left")
+            ui.lbl(row, "   " + sub, 10, "dim").pack(side="left")
 
     # ------------------------------------------------------------ cabecera: tú contra tu rival
     def headline(self, host, a, adv):
@@ -482,7 +494,7 @@ class AnalysisView:
         ui.champ(left, m["champ"], 56, False, self.hx(ui.acc)).pack(side="left", padx=(0, 12))
         t = ui.frame(left)
         t.pack(side="left")
-        ui.lbl(t, "TÚ", 9, "dim", True).pack(anchor="w")
+        ui.lbl(t, "TÚ", 10, "dim", True).pack(anchor="w")
         ui.lbl(t, self.cname(m["champ"]), 17, "fg", True, True).pack(anchor="w")
         ui.lbl(t, self.rl(a, m["role"]) or "ARAM", 10, "dim").pack(anchor="w")
         mid = ui.frame(row)
@@ -494,7 +506,7 @@ class AnalysisView:
             d = lp["d"]
             txt = f"{'+' if d > 0 else '−' if d < 0 else ''}{abs(d)} PL"
             ui.lbl(mid, txt, 13, "good" if d > 0 else "bad" if d < 0 else "dim", True).pack(pady=(2, 0))
-            ui.lbl(mid, analysis.rank_text(lp, "ahora "), 9, "dim").pack()
+            ui.lbl(mid, analysis.rank_text(lp, "ahora "), 10, "dim").pack()
         try:   # el objetivo que llevabas (sacado de tu patrón de derrotas): ¿se cumplió?
             res = self.goal_pair(a)[0]
         except Exception:
@@ -510,7 +522,7 @@ class AnalysisView:
         right.pack(side="right")
         t2 = ui.frame(right)
         t2.pack(side="left", padx=(0, 12))
-        ui.lbl(t2, "COMPARADO CON", 9, "dim", True, anchor="e").pack(anchor="e")
+        ui.lbl(t2, "COMPARADO CON", 10, "dim", True, anchor="e").pack(anchor="e")
         ui.lbl(t2, self.cname(o["champ"]), 17, "fg", True, True, anchor="e").pack(anchor="e")
         ui.lbl(t2, (self.rl(a, o["role"]) or "ARAM") + ((" · el que más daño hizo" if a.get("queue") in analysis.ARAM_QUEUES else " · rival directo") if opp == analysis.default_opp(a) else ""),
                10, "dim", anchor="e").pack(anchor="e")
@@ -523,7 +535,7 @@ class AnalysisView:
         ui.lbl(sel, "Comparar con", 10, "dim").pack(side="left", padx=(0, 8))
         ui.menu(sel, list(labels), cur, lambda v: self.set_opp(labels[v]), 240).pack(side="left")
         ui.lbl(host, ("En ARAM no hay líneas: por defecto, el rival que más daño hizo." if a.get("queue") in analysis.ARAM_QUEUES else
-                      "La línea de cada jugador se deduce de si lleva Aplastar y de dónde estuvo en los minutos 3 a 9."), 9, "dim", anchor="w",
+                      "La línea de cada jugador se deduce de si lleva Aplastar y de dónde estuvo en los minutos 3 a 9."), 10, "dim", anchor="w",
                justify="left", wraplength=max(260, gv.width - 110)).pack(anchor="w", pady=(0, 8))
 
     def set_together(self, v):
@@ -574,7 +586,7 @@ class AnalysisView:
                 c.grid(row=i // ncols, column=i % ncols, sticky="nsew", padx=(0 if i % ncols == 0 else 8, 0), pady=(0, 8))
             else:
                 c.pack(side="left", expand=True, fill="x", padx=(0 if i == 0 else 8, 0))
-            ui.lbl(c, lb, 9, "dim").pack(anchor="w", padx=12, pady=(8, 0))
+            ui.lbl(c, lb, 10, "dim").pack(anchor="w", padx=12, pady=(8, 0))
             ui.lbl(c, val, 15, col, True, True).pack(anchor="w", padx=12)
             ui.lbl(c, sub, 8, "dim", anchor="w", wraplength=max(56, (self.gv.width - 120) // (ncols or 5) - 24), justify="left").pack(anchor="w", padx=12, pady=(0, 8))
 
@@ -589,7 +601,7 @@ class AnalysisView:
             gv.chart = names[0]
         self.section(host, "EVOLUCIÓN DE LA PARTIDA")
         ui.seg(host, names, gv.chart, gv.set_chart, height=28).pack(fill="x", pady=(0, 8))
-        self.hover = ui.lbl(host, "Pasa el ratón por el gráfico para ver cada minuto.", 9, "dim", anchor="w")
+        self.hover = ui.lbl(host, "Pasa el ratón por el gráfico para ver cada minuto.", 10, "dim", anchor="w")
         self.hover.pack(anchor="w", pady=(0, 2))
         W = self.avail()
         if gv.chart == "Ruta en el mapa":
@@ -602,7 +614,7 @@ class AnalysisView:
                   "Súbditos": f"Súbditos y monstruos: tú (color) y {self.cname(o['champ']) if o else 'tu rival'} (gris).",
                   "Ruta en el mapa": "Tu posición al inicio de cada minuto; la cifra marca los minutos 0, 5, 10… Las bases están en las esquinas."}[gv.chart]
         extra = "   ▲ tus muertes   ● tus asesinatos   ◆ objetivos épicos (verde: tuyos, rojo: rivales)" if gv.chart != "Ruta en el mapa" else ""
-        ui.lbl(host, legend + extra, 9, "dim", anchor="w", justify="left", wraplength=max(260, gv.width - 110)).pack(anchor="w", pady=(2, 0))
+        ui.lbl(host, legend + extra, 10, "dim", anchor="w", justify="left", wraplength=max(260, gv.width - 110)).pack(anchor="w", pady=(2, 0))
 
     def chart(self, host, a, opp, which, W):
         ui = self.ui
@@ -861,9 +873,9 @@ class AnalysisView:
             if it["detail"]:
                 ui.lbl(inner, it["detail"], 10, "fg", anchor="w", justify="left", wraplength=max(240, self.gv.width - 150)).pack(anchor="w")
             if it["data"]:
-                ui.lbl(inner, "Dato: " + it["data"], 9, "dim", anchor="w", justify="left", wraplength=max(240, self.gv.width - 150)).pack(anchor="w", pady=(2, 0))
+                ui.lbl(inner, it["data"], 10, "dim", anchor="w", justify="left", wraplength=max(240, self.gv.width - 150)).pack(anchor="w", pady=(2, 0))
         ui.lbl(host, "Salen de restas y umbrales sencillos sobre la línea de tiempo del cliente; son orientativos y no tienen en cuenta lo que pasó fuera de los datos "
-                     "(comunicación, decisiones, composición).", 9, "dim", anchor="w", justify="left", wraplength=max(260, self.gv.width - 110)).pack(anchor="w", pady=(8, 0))
+                     "(comunicación, decisiones, composición).", 10, "dim", anchor="w", justify="left", wraplength=max(260, self.gv.width - 110)).pack(anchor="w", pady=(8, 0))
 
     # ------------------------------------------------------------ momentos clave
     PHASES = [("Inicio", 0, 14), ("Medio", 14, 25), ("Final", 25, 999)]
@@ -954,7 +966,7 @@ class AnalysisView:
         W = self.avail()
         self.timeline(host, a, ev, W, cat)
         ui.lbl(host, "● asesinato   ○ asistencia   ▼ muerte   ◆ dragón   ⬢ Barón   ◇ Heraldo   □ larvas   ▮ torre   ·   verde: tuyo o de tu equipo, rojo: rival, "
-                     "aro dorado: participaste", 9, "dim", anchor="w", justify="left", wraplength=max(260, gv.width - 110)).pack(anchor="w", pady=(0, 8))
+                     "aro dorado: participaste", 10, "dim", anchor="w", justify="left", wraplength=max(260, gv.width - 110)).pack(anchor="w", pady=(0, 8))
         shown = [e for e in ev if cat is None or e["cat"] == cat]
         for i, (name_, lo, hi) in enumerate(self.PHASES):
             part = [e for e in shown if lo <= e["t"] < hi]

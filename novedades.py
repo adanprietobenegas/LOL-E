@@ -10,6 +10,17 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.37.0", "fecha": "6 de diciembre de 2026", "titulo": "Cómo se decidió la partida, estilo de recomendación y un aspecto más claro", "items": [
+        ("nuevo", 'En el análisis de una partida, «Cómo se decidió»: un relato corto con el vuelco de oro, la pelea que lo causó, los objetivos épicos y la primera torre o inhibidor.'),
+        ("nuevo", 'Ajuste «Estilo de recomendación»: inclina la puntuación hacia lo tuyo (maestría y victorias) o hacia el meta del parche. En 0 se usan los pesos del preajuste.'),
+        ("nuevo", 'Herramienta `calibrar.py`: con 300 selecciones registradas, te dice qué factores se asocian con tus victorias. Solo lee; no cambia ningún peso.'),
+        ("mejora", 'Aspecto: títulos de tarjeta más grandes, paleta con más capas, esquinas más sobrias, textos secundarios más legibles y menos hueco bajo los títulos.'),
+        ("mejora", 'Pantalla Datos con título y la primera sección abierta; el aleatorizador ya no recorta sus selectores en ventanas estrechas; el anillo de afinidad no se corta.'),
+        ("mejora", 'Los campeones de la rotación gratuita cuentan como elegibles, y el modo ARAM con aumentos se reconoce también en cola normal.'),
+        ("arreglo", 'Draft de 5: el turno propio con baneos simultáneos y el aviso de la 2.ª tanda de baneos eran incorrectos; tu campeón marcado ya no se sugiere banear.'),
+        ("arreglo", 'Escrituras de datos atómicas y protegidas contra archivos bloqueados o disco lleno; varios fallos raros al leer el historial, el registro de uso y la configuración.'),
+        ("arreglo", 'El texto del control «Estilo» estaba invertido, y la cola de grupos de 5 deja de mostrar su fecha tope una vez pasada.'),
+    ]},
     {"v": "1.36.16", "fecha": "5 de diciembre de 2026", "titulo": "ARAM sin objetivos de la Grieta y todas las líneas de «Suben este parche»", "items": [
         ("arreglo", 'En ARAM la barra de «En vivo» solo cuenta torres e inhibidores (sin dragón, Heraldo, larvas ni Barón) y ya no sale el aviso de visión baja.'),
         ("arreglo", '«Sin línea asignada» ya no aparece en tus partidas de ARAM.'),

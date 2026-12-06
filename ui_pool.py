@@ -150,7 +150,7 @@ class PoolPanel:
             cell.pack(side="left", expand=True, fill="x", padx=12)
             ui.lbl(cell, lb, 10, "dim", anchor="w").pack(anchor="w")
             ui.lbl(cell, v, 17, "good" if lb == "Victorias" and wins / tot >= .5 else "bad" if lb == "Victorias" else "fg", True, True, anchor="w").pack(anchor="w")
-            ui.lbl(cell, sub, 9, "dim", anchor="w").pack(anchor="w")
+            ui.lbl(cell, sub, 10, "dim", anchor="w").pack(anchor="w")
 
     def set_scope(self, v):
         self.scope, self.sel, self.shown = v, None, PAGE
@@ -191,7 +191,7 @@ class PoolPanel:
             if self.show_form:
                 cols += [("Forma", 60)]
         for t, w in cols:
-            ui.lbl(head, t, 9, "dim", True, width=w, anchor="w" if t in ("", "Campeón", "Forma") else "e").pack(side="left", padx=(0, 8))
+            ui.lbl(head, t, 10, "dim", True, width=w, anchor="w" if t in ("", "Campeón", "Forma") else "e").pack(side="left", padx=(0, 8))
         for r in rows[:self.shown]:
             self.row(wrap, r, nar)
         left = len(rows) - self.shown
@@ -297,7 +297,7 @@ class PoolPanel:
         self.render_detail()
 
     def section(self, p, text):
-        self.ui.lbl(p, text, 9, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
+        self.ui.lbl(p, text, 10, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
 
     def learn_card(self):
         """«Qué aprender»: si una línea que juegas mucho depende de un solo campeón, propone un segundo de los que ya tienes (ver learn.py)."""
@@ -315,7 +315,7 @@ class PoolPanel:
         box.pack(fill="x", pady=(12, 0))
         inner = ui.frame(box)
         inner.pack(fill="x", padx=16, pady=12)
-        ui.lbl(inner, "QUÉ APRENDER", 9, "dim", True, anchor="w").pack(anchor="w")
+        ui.lbl(inner, "QUÉ APRENDER", 10, "dim", True, anchor="w").pack(anchor="w")
         for it in items:
             ui.lbl(inner, f"{ROLES_ES.get(it['role'], it['role'])}: " + learn.line(it, nm), 11, "fg", anchor="w", justify="left",
                    wraplength=min(self.ctx["width"] - 120, 740)).pack(anchor="w", pady=(8, 4))
@@ -326,7 +326,7 @@ class PoolPanel:
                 cell.pack(side="left", padx=(0, 12))
                 ui.champ(cell, cid, 30, False).pack(side="left")
                 ui.lbl(cell, f" {nm(cid)} · {es(wr)} %", 10, "good", True).pack(side="left")
-        ui.lbl(inner, "Tasas de victoria del parche en esa línea (Lolalytics) para tu rango y superiores; son orientativas.", 9, "dim", anchor="w", justify="left",
+        ui.lbl(inner, "Tasas de victoria del parche en esa línea (Lolalytics) para tu rango y superiores; son orientativas.", 10, "dim", anchor="w", justify="left",
                wraplength=min(self.ctx["width"] - 120, 740)).pack(anchor="w", pady=(8, 0))
 
     def d_summary(self, p, r):
@@ -361,7 +361,7 @@ class PoolPanel:
                     tk.Frame(row, width=1, bg=ui.hexm(PAL["border"])).pack(side="left", fill="y", pady=2)
                 c = ui.frame(row)
                 c.pack(side="left", expand=True, fill="x", padx=8)
-                ui.lbl(c, lb, 9, "dim", anchor="w").pack(anchor="w")
+                ui.lbl(c, lb, 10, "dim", anchor="w").pack(anchor="w")
                 ui.lbl(c, v, 14, "fg", True, True, anchor="w").pack(anchor="w")
                 if sub:
                     ui.lbl(c, sub, 8, "dim", anchor="w").pack(anchor="w")
@@ -427,7 +427,7 @@ class PoolPanel:
         head = ui.frame(p)
         head.pack(fill="x")
         for t, w in (("Fecha", 62), ("Modo", 84), ("K / D / A", 84), ("Duración", 52)):
-            ui.lbl(head, t, 9, "dim", True, width=w, anchor="w").pack(side="left")
+            ui.lbl(head, t, 10, "dim", True, width=w, anchor="w").pack(side="left")
         for e in games[:10]:
             row = ui.frame(p)
             row.pack(fill="x", pady=2)

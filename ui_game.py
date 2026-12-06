@@ -161,7 +161,7 @@ class GameView:
             grp = [x for x in ros if x["team"] == team]
             if not grp:
                 continue
-            ui.lbl(self.host, title, 9, "dim", True, anchor="w").pack(anchor="w", pady=(8, 0))
+            ui.lbl(self.host, title, 10, "dim", True, anchor="w").pack(anchor="w", pady=(8, 0))
             for x in grp:
                 a = {"champ": x["cid"], "role": x["role"], "puuid": x["puuid"]}
                 tag = "Tu rival de línea" if kind == "sr" and team == "enemy" and my_role and x["role"] == my_role and (not opp or x["cid"] == opp) else None
@@ -169,7 +169,7 @@ class GameView:
                     tag = "Tú"
                 Lobby.row(self, self.host, a, pl.get(x["puuid"]) if x["puuid"] else None, x["puuid"] in party, len(party),
                           False, mates.get(x["puuid"]), ring, qid, tag)
-        ui.lbl(self.host, "Rango y partidas recientes salen del cliente de cada jugador. Un rango oculto o sin partidas se marca como tal.", 9, "dim",
+        ui.lbl(self.host, "Rango y partidas recientes salen del cliente de cada jugador. Un rango oculto o sin partidas se marca como tal.", 10, "dim",
                anchor="w", justify="left", wraplength=max(260, self.width - 110)).pack(anchor="w", pady=(8, 12))
 
     def auto_tick(self, now):
@@ -449,7 +449,7 @@ class GameView:
         better = [x for x in st if x["wr"] > wr + 1.5][:3]
         ui.lbl(self.host, f"Datos de {mine['games']:,} partidas de Lolalytics (todos los jugadores).".replace(",", ".") +
                ("" if not better else "  Mejores contra él: " + ", ".join(f"{core.name(x['cid'], ui.champs)} {x['wr']:.1f} %".replace(".", ",")
-                                                                           for x in better) + "."), 9, "dim", anchor="w", justify="left",
+                                                                           for x in better) + "."), 10, "dim", anchor="w", justify="left",
                wraplength=max(260, self.width - 110)).pack(anchor="w", pady=(2, 0))
 
     def tips_block(self, plan, role):
@@ -467,9 +467,9 @@ class GameView:
         for title, text in tips:
             row = ui.frame(self.host)
             row.pack(fill="x", pady=2)
-            ui.lbl(row, title.upper(), 9, "dim", True, width=96, anchor="w").pack(side="left", anchor="n", pady=(4, 0))
+            ui.lbl(row, title.upper(), 10, "dim", True, width=96, anchor="w").pack(side="left", anchor="n", pady=(4, 0))
             ui.lbl(row, text, 11, "fg", anchor="w", justify="left", wraplength=max(240, self.width - 190)).pack(side="left", fill="x", expand=True)
-        ui.lbl(self.host, "Orientativo: sale de tus campeones y de la composición rival; no sustituye a la build del parche.", 9, "dim",
+        ui.lbl(self.host, "Orientativo: sale de tus campeones y de la composición rival; no sustituye a la build del parche.", 10, "dim",
                anchor="w").pack(anchor="w", pady=(8, 0))
 
     # ---- análisis (el dibujo vive en ui_analysis.py) ----

@@ -1,5 +1,5 @@
 """Sonidos de aviso: se sintetizan al vuelo (no hay archivos que distribuir) y se escalan al volumen elegido."""
-import math, os, struct, wave
+import hashlib, math, os, struct, wave
 
 CACHE_DIR = ""  # lo fija lol_advisor al arrancar
 
@@ -28,11 +28,13 @@ def synth_wav(path, name, volume):
             buf[a + i] += math.sin(2 * math.pi * f * t) * min(1.0, t / 0.004) * math.exp(-3.2 * t / d)
     peak = max(abs(v) for v in buf) or 1
     scale = 32767 * 0.9 * max(0.0, min(1.0, volume)) / peak
-    with wave.open(path, "wb") as w:
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with wave.open(tmp, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(struct.pack("<%dh" % n, *(int(v * scale) for v in buf)))
+    os.replace(tmp, path)
 
 
 PHASES = [  # (clave, rótulo, descripción)
@@ -59,7 +61,7 @@ def phase_cfg(conf, phase):
 def _scaled_wav(src, volume):
     """Copia de un .wav de 16 bits a otro volumen (winsound no lo tiene). Devuelve la ruta a reproducir o None."""
     step = max(1, round(volume * 20))
-    key = f"{abs(hash((src, os.path.getmtime(src)))) % 10**10}_{step}"
+    key = f"{hashlib.md5(f'{src}|{os.path.getmtime(src)}'.encode('utf-8')).hexdigest()[:12]}_{step}"   # estable entre arranques (hash() cambia en cada proceso y llenaba la carpeta)
     out = os.path.join(CACHE_DIR, "sounds", f"user_{key}.wav")
     if os.path.exists(out):
         return out
@@ -71,9 +73,11 @@ def _scaled_wav(src, volume):
     k = step / 20
     data = struct.pack("<%dh" % n, *(max(-32768, min(32767, int(v * k))) for v in struct.unpack("<%dh" % n, raw)))
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    with wave.open(out, "wb") as w:
+    tmp = f"{out}.{os.getpid()}.tmp"   # se escribe aparte y se cambia de sitio al acabar: un cierre a medias no deja un archivo truncado que se reutilice siempre
+    with wave.open(tmp, "wb") as w:
         w.setparams(params)
         w.writeframes(data)
+    os.replace(tmp, out)
     return out
 
 

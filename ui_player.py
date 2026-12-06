@@ -67,7 +67,7 @@ def build(ui, parent, p, qid, width):
     wrap = max(240, width - 60)
 
     def head(text):
-        ui.lbl(parent, text, 9, "dim", True).pack(anchor="w", pady=(12, 4))
+        ui.lbl(parent, text, 10, "dim", True).pack(anchor="w", pady=(12, 4))
 
     # ---- rangos ----
     head("RANGOS")
@@ -116,7 +116,7 @@ def build(ui, parent, p, qid, width):
             c = ui.frame(grid)
             c.grid(row=i // 3, column=i % 3, sticky="w", padx=(0, 16), pady=2)
             ui.lbl(c, v, 12, "fg", True).pack(anchor="w")
-            ui.lbl(c, lab, 9, "dim").pack(anchor="w")
+            ui.lbl(c, lab, 10, "dim").pack(anchor="w")
     # ---- campeones recientes ----
     if st.get("champs"):
         head(f"CAMPEONES MÁS JUGADOS (últimas {st['sr_n']} de Grieta)")
@@ -152,5 +152,5 @@ def build(ui, parent, p, qid, width):
         head("A TENER EN CUENTA")
         for text, color in sg:
             ui.lbl(parent, "• " + text, 10, color, anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=2)
-    ui.lbl(parent, f"Nivel de cuenta {p.get('level', '?')}  ·  datos del cliente de LoL, actualizados cada 10 minutos", 9, "dim",
+    ui.lbl(parent, f"Nivel de cuenta {p.get('level', '?')}  ·  datos del cliente de LoL, actualizados cada 10 minutos", 10, "dim",
            anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(12, 0))

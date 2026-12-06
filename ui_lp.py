@@ -41,7 +41,7 @@ class LpChart:
         ui.clear(self.box)
         head = ui.frame(self.box)
         head.pack(fill="x")
-        ui.lbl(head, "TU RANGO EN EL TIEMPO", 9, "dim", True).pack(side="left")
+        ui.lbl(head, "TU RANGO EN EL TIEMPO", 10, "dim", True).pack(side="left")
         if len(self.series["flex"]) >= 3 and len(self.series["solo"]) >= 3:
             ui.seg(head, ["Solo/Dúo", "Flexible"], "Solo/Dúo" if _STATE["queue"] == "solo" else "Flexible", self.set_queue, height=24).pack(side="right")
         if not self.series[_STATE["queue"]]:   # sin un solo punto (recién instalado): nada de gráfica vacía ni filtros que no filtran nada
@@ -62,7 +62,7 @@ class LpChart:
         self.cv.pack(anchor="w")
         self.cv.bind("<Motion>", self.hover)
         self.cv.bind("<Leave>", lambda e: self.cv.delete("hov"))
-        self.note = ui.lbl(self.box, "", 9, "dim", anchor="w", justify="left", wraplength=max(240, self.width - 40))
+        self.note = ui.lbl(self.box, "", 10, "dim", anchor="w", justify="left", wraplength=max(240, self.width - 40))
         self.note.pack(anchor="w", pady=(4, 0))
         self.draw()
         self.results(sx)
@@ -81,7 +81,7 @@ class LpChart:
         ui.lbl(self.box, text, 11, "fg", anchor="w", justify="left", wraplength=max(240, self.width - 40)).pack(anchor="w", pady=(10, 4))
         row = ui.frame(self.box)
         row.pack(anchor="w")
-        ui.lbl(row, "Últimas  ", 9, "dim").pack(side="left")
+        ui.lbl(row, "Últimas  ", 10, "dim").pack(side="left")
         ui.dots(row, r["last"]).pack(side="left")
 
     def set_queue(self, v):

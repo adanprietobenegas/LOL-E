@@ -1,4 +1,5 @@
 """Tarjeta «Draft de 5» de la selección (Clasificatorias de 5 y Clash): turno, bans dirigidos, línea probable de cada rival y resumen de equipos."""
+import time
 import tkinter as tk
 
 import draft5
@@ -39,7 +40,7 @@ class DraftCard(Section):
         self.scout(c, r, pl, champs, banned, picked, pg)
         self.lines(c, r, pl, champs)
         self.teams(c, r, pl)
-        ui.lbl(c, "Cola de grupos de 5: solo fines de semana y, según Riot, hasta el 7 de enero de 2027. Las puntuaciones de baneo son orientativas.", 9, "dim",
+        ui.lbl(c, ("Cola de grupos de 5: solo fines de semana y, según Riot, hasta el 7 de enero de 2027. " if time.strftime("%Y%m%d") <= "20270107" else "Cola de grupos de 5. ") + "Las puntuaciones de baneo son orientativas.", 10, "dim",
                anchor="w", justify="left", wraplength=max(260, ctx["width"] - 120)).pack(anchor="w", pady=(12, 0))
 
     # ---- turnos ----
@@ -68,7 +69,7 @@ class DraftCard(Section):
             elif pg["wait"]:
                 txt += (" Tu baneo" if pg.get("mine_type") == "ban" else " Tu elección") + f" llega en {pg['wait']} {'acción' if pg['wait'] == 1 else 'acciones'}."
             ui.lbl(c, txt, 11, "fg", True, anchor="w").pack(anchor="w")
-        ui.lbl(c, f"Baneos {pg['bans_done']} de {pg['bans_total']}  ·  Elecciones {pg['picks_done']} de {pg['picks_total']}   (verde: tu equipo, rojo: rival)", 9, "dim",
+        ui.lbl(c, f"Baneos {pg['bans_done']} de {pg['bans_total']}  ·  Elecciones {pg['picks_done']} de {pg['picks_total']}   (verde: tu equipo, rojo: rival)", 10, "dim",
                anchor="w").pack(anchor="w", pady=(2, 0))
 
     # ---- bans dirigidos ----
@@ -79,7 +80,7 @@ class DraftCard(Section):
         if not lst:
             return
         title = "BANEOS DIRIGIDOS · lo que más puede jugar cada rival que aún no ha elegido" + (" (2.ª tanda: ya se han visto 6 elecciones)" if pg["second_bans"] else "")
-        ui.lbl(c, title, 9, "dim", True, anchor="w", justify="left", wraplength=420).pack(anchor="w", pady=(12, 4))
+        ui.lbl(c, title, 10, "dim", True, anchor="w", justify="left", wraplength=420).pack(anchor="w", pady=(12, 4))
         for x in lst:
             row = ui.frame(c)
             row.pack(fill="x", pady=2)
@@ -94,7 +95,7 @@ class DraftCard(Section):
                 bits.append(f"maestría {x['pts'] // 1000}k")
             ui.lbl(mid, "  ·  ".join(bits) or "sin datos recientes", 10, "dim", anchor="w").pack(anchor="w")
             ui.lbl(row, f"{x['score'] * 100:.0f}", 13, "warn", True, True).pack(side="right")
-        ui.lbl(c, "Puntuación (0-100) = 50 % maestría (tope 150k) + 30 % veces jugado (tope 5) + 20 % victorias con él.", 9, "dim", anchor="w").pack(anchor="w", pady=(4, 0))
+        ui.lbl(c, "Puntuación (0-100) = 50 % maestría (tope 150k) + 30 % veces jugado (tope 5) + 20 % victorias con él.", 10, "dim", anchor="w").pack(anchor="w", pady=(4, 0))
 
     # ---- línea probable de cada rival ----
     def lines(self, c, r, pl, champs):
@@ -102,7 +103,7 @@ class DraftCard(Section):
         roles = draft5.infer_roles(r["enemy_cells"], pl, champs)
         if not roles:
             return
-        ui.lbl(c, "LÍNEA PROBABLE DE CADA RIVAL (deducida de sus líneas habituales y de su campeón)", 9, "dim", True, anchor="w", justify="left",
+        ui.lbl(c, "LÍNEA PROBABLE DE CADA RIVAL (deducida de sus líneas habituales y de su campeón)", 10, "dim", True, anchor="w", justify="left",
                wraplength=420).pack(anchor="w", pady=(12, 4))
         row = ui.frame(c)
         row.pack(anchor="w")
@@ -116,7 +117,7 @@ class DraftCard(Section):
             ui.champ(cell, e["champ"], 38, False, "#ffd166" if line == mine else "#ff5a5f").pack()
             ui.lbl(cell, ROLES_ES.get(line, line), 9, "warn" if line == mine else "dim", line == mine).pack()
             p = pl.get(e["puuid"]) or {}
-            ui.lbl(cell, (p.get("name") or e["name"] or "")[:11], 9, "dim").pack()
+            ui.lbl(cell, (p.get("name") or e["name"] or "")[:11], 10, "dim").pack()
         opp = next((e for e in r["enemy_cells"] if roles.get(e["puuid"]) == mine and e["champ"]), None)
         if mine and opp:
             ui.lbl(c, f"Tu rival de línea probable: {champs[opp['champ']]['name']} ({(pl.get(opp['puuid']) or {}).get('name') or opp['name']})", 11, "warn", True,
@@ -130,7 +131,7 @@ class DraftCard(Section):
         them = draft5.team_summary(r["enemy_cells"], pl, qid)
         if not mine["n"] and not them["n"]:
             return
-        ui.lbl(c, "RANGO DE LOS EQUIPOS (jugadores con rango conocido)", 9, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
+        ui.lbl(c, "RANGO DE LOS EQUIPOS (jugadores con rango conocido)", 10, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
         for label, t, col in (("Tu equipo (sin contarte)", mine, "good"), ("Equipo rival", them, "bad")):
             if not t["n"]:
                 continue

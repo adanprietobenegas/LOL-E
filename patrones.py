@@ -59,6 +59,8 @@ def find(analyses, keys=GENERAL):
         try:
             if a.get("queue") not in QUEUES or not a.get("players") or str(a.get("me")) not in a["players"]:
                 continue
+            if a.get("dur") is not None and a["dur"] < 900:   # un remake o una partida muy corta no dice nada de cómo juegas
+                continue
             rows.append((bool(a.get("win")), _checks(a)))
         except Exception:
             continue

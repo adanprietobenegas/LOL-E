@@ -21,9 +21,14 @@ def path(cache):
     return os.path.join(cache, "rec_log.json")
 
 
+def load2(cache):
+    """(registro, estado de la lectura): con «unreadable» (antivirus o OneDrive lo bloquean un instante) NO se debe guardar encima."""
+    d, st = safeio.read(path(cache), [], kind=list)
+    return (d if isinstance(d, list) else []), st
+
+
 def load(cache):
-    d = safeio.read(path(cache), [], kind=list)[0]
-    return d if isinstance(d, list) else []
+    return load2(cache)[0]
 
 
 def entry(r, now_ms):
@@ -52,7 +57,9 @@ def add(cache, r, now_ms=None):
 
 
 def _add(cache, e, now_ms):
-    data = load(cache)
+    data, st = load2(cache)
+    if st == "unreadable":
+        return False   # no se pisa el registro con una sola entrada porque ahora no se pudiera leer
     if data and data[-1].get("cid") == e["cid"] and now_ms - data[-1].get("t", 0) < 10 * 60 * 1000 and "w" not in data[-1]:
         data[-1] = {**data[-1], **{k: e[k] for k in ("top", "rank", "n", "parts")}}   # la última, con lo más reciente que se vio
     else:
@@ -64,7 +71,9 @@ def _add(cache, e, now_ms):
 def resolve_and_save(cache, games):
     """Carga el registro, rellena los resultados que ya estén en el historial, lo guarda si cambió algo y lo devuelve."""
     with _LOCK:
-        data = load(cache)
+        data, st = load2(cache)
+        if st == "unreadable":
+            return data
         if data and resolve(data, games):
             safeio.write(path(cache), data)
         return data

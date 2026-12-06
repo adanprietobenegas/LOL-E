@@ -21,7 +21,7 @@ def _spells(ui, parent, d, width):
     if p["n"]:
         row = ui.frame(parent)
         row.pack(fill="x", pady=(0, 4))
-        ui.lbl(row, "PASIVA", 9, "dim", True, width=44, anchor="w").pack(side="left", anchor="n", pady=(2, 0))
+        ui.lbl(row, "PASIVA", 10, "dim", True, width=44, anchor="w").pack(side="left", anchor="n", pady=(2, 0))
         ui.lbl(row, p["n"], 11, "warn", True, width=150, anchor="w").pack(side="left", anchor="n")
     for s in d["spells"]:
         box = ui.frame(parent)
@@ -46,15 +46,15 @@ def _spells(ui, parent, d, width):
 def _own(ui, parent, d, name, width, b, lane=""):
     sp = guide.for_lane(guide.spikes(d, name, (b or {}).get("skills") or [], [i for i in (((b or {}).get("items") or {}).get("core") or []) if "Boots" not in (ui.items.get(i) or {}).get("t", [])], ui.items), lane)
     if d["ally"]:
-        ui.lbl(parent, "CONSEJOS DE RIOT PARA JUGAR CON " + name.upper(), 9, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
+        ui.lbl(parent, "CONSEJOS DE RIOT PARA JUGAR CON " + name.upper(), 10, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
         for t in d["ally"]:
             ui.lbl(parent, "•  " + t, 11, "fg", anchor="w", justify="left", wraplength=max(240, width - 120)).pack(anchor="w", pady=2)
-    ui.lbl(parent, "HABILIDADES (enfriamiento de rango 1 al máximo)", 9, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
+    ui.lbl(parent, "HABILIDADES (enfriamiento de rango 1 al máximo)", 10, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
     _spells(ui, parent, d, width)
     if sp:
-        ui.lbl(parent, "PICOS DE PODER", 9, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
+        ui.lbl(parent, "PICOS DE PODER", 10, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
         _rows(ui, parent, sp, width)
-        ui.lbl(parent, "Los niveles y el coste son exactos; el minuto en que llegas a cada objeto depende de tu partida.", 9, "dim", anchor="w").pack(anchor="w", pady=(4, 0))
+        ui.lbl(parent, "Los niveles y el coste son exactos; el minuto en que llegas a cada objeto depende de tu partida.", 10, "dim", anchor="w").pack(anchor="w", pady=(4, 0))
 
 
 def _vs(ui, parent, dm, do, cid, opp, width, in_game=False, lane=""):
@@ -67,13 +67,13 @@ def _vs(ui, parent, dm, do, cid, opp, width, in_game=False, lane=""):
     if rows:
         _rows(ui, parent, rows, width)
     if do["enemy"]:
-        ui.lbl(parent, f"CONSEJOS DE RIOT CONTRA {no.upper()}", 9, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
+        ui.lbl(parent, f"CONSEJOS DE RIOT CONTRA {no.upper()}", 10, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
         for t in do["enemy"]:
             ui.lbl(parent, "•  " + t, 11, "fg", anchor="w", justify="left", wraplength=max(240, width - 120)).pack(anchor="w", pady=2)
     if not in_game:
-        ui.lbl(parent, f"HABILIDADES DE {no.upper()}", 9, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
+        ui.lbl(parent, f"HABILIDADES DE {no.upper()}", 10, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
         _spells(ui, parent, do, width)
-    ui.lbl(parent, "Lo de arriba sale de comparar las estadísticas y habilidades oficiales de ambos; no es una guía escrita de este duelo.", 9, "dim",
+    ui.lbl(parent, "Lo de arriba sale de comparar las estadísticas y habilidades oficiales de ambos; no es una guía escrita de este duelo.", 10, "dim",
            anchor="w", justify="left", wraplength=max(240, width - 120)).pack(anchor="w", pady=(8, 0))
 
 

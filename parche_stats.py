@@ -9,6 +9,7 @@ Qué NO se hace: no se afirma causa y efecto. Las cifras de los primeros días d
 lleva su muestra y la pantalla avisa cuando el parche aún es provisional (ver `reliability`).
 """
 import json, os, re, time, urllib.request
+import safeio
 from concurrent.futures import ThreadPoolExecutor
 
 LANES = ("top", "jungle", "middle", "bottom", "support")
@@ -96,8 +97,7 @@ def _read(p):
 
 def _write(p, data):
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(data, f)
+    safeio.write(p, data)
 
 
 def snapshot(cache_dir, public_v, tier, current=False, force=False):

@@ -221,12 +221,19 @@ def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=()):
             "partial": sorted(in_stock & recipe_tree(target, items))}   # solo piezas SUELTAS: las ya gastadas en otro objeto no cuentan
 
 
-def describe(res, items):
-    """Frase para la pantalla a partir de `next_purchase`."""
+def full_inventory(inventory, items):
+    """¿Llevas seis objetos de verdad (sin contar baliza ni consumibles)? Entonces comprar uno más exige vender o combinar antes."""
+    real = [i for i in inventory or [] if i and "Trinket" not in (items.get(i) or {}).get("t", []) and "Consumable" not in (items.get(i) or {}).get("t", [])]
+    return len(real) >= 6
+
+
+def describe(res, items, inventory=None):
+    """Frase para la pantalla a partir de `next_purchase`. Con `inventory` avisa si no te cabe lo que vas a comprar."""
     nombre = lambda i: (items.get(i) or {}).get("n") or f"objeto {i}"
     lead = {"pin": "Has elegido", "follow": "Vas a por"}.get(res.get("why"), "Siguiente objeto de tu build:")
     if res["affordable"]:
-        return f"{lead} {nombre(res['id'])}. Con tu oro ya puedes comprarlo ({res['remaining']} de oro)."
+        extra = " Inventario lleno: vende algo antes." if inventory is not None and not res["partial"] and full_inventory(inventory, items) else ""
+        return f"{lead} {nombre(res['id'])}. Con tu oro ya puedes comprarlo ({res['remaining']} de oro).{extra}"
     txt = f"{lead} {nombre(res['id'])}. Te faltan {res['missing']} de oro"
     if res["partial"]:
         txt += f" (ya llevas {', '.join(nombre(c) for c in res['partial'])})"

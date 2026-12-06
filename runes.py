@@ -1,5 +1,6 @@
 """Runas y hechizos de invocador en español (Data Dragon, oficial de Riot): nombre, icono y descripción corta."""
 import json, os, re, urllib.request
+import safeio
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; LOL-E)"}
 SHARDS = {5008: ("Fuerza adaptable", "+9 de fuerza adaptable"), 5005: ("Velocidad de ataque", "+10 % de velocidad de ataque"),
@@ -38,5 +39,5 @@ def load(cache_dir, version):
                 runes[r["id"]] = {"n": r["name"], "i": r["icon"], "d": clean(r.get("shortDesc")), "t": tree["id"]}
     spells = {int(v["key"]): {"n": v["name"], "i": v["image"]["full"]} for v in _get(base + "/summoner.json")["data"].values()}
     os.makedirs(cache_dir, exist_ok=True)
-    json.dump({"version": version, "runes": runes, "trees": trees, "spells": spells, "slots": slots}, open(path, "w", encoding="utf-8"))
+    safeio.write(path, {"version": version, "runes": runes, "trees": trees, "spells": spells, "slots": slots})
     return {"runes": runes, "trees": trees, "spells": spells, "slots": slots}

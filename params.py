@@ -56,6 +56,10 @@ PARAM_INFO = {
                       "Partidas «virtuales» a tu media de victorias que se suman a las tuyas. Evita que 1 victoria de 1 parezca un 100 % (con 15, un 2-0 apenas se nota "
                       "y un campeón con 150 partidas al 60 % pesa más que uno con 2 victorias).",
                       "Desconfía más de muestras pequeñas.", "Se fía de muestras pequeñas."),
+    "estilo": ("Estilo de recomendación", 0, -2, 2, 1,
+              "Hacia dónde se inclina la puntuación cuando tu historial y el meta del parche no coinciden. A la derecha pesan más tu maestría y tus victorias y menos el meta; "
+              "a la izquierda, al revés. En 0 se usan los pesos del preajuste elegido.",
+              "Más lo tuyo (lo que más dominas y mejor te va).", "Más meta del parche (lo que mejor funciona hoy para todos)."),
     "pair_games": ("Partidas por pareja de campeones", 2, 1, 10, 1,
                    "Partidas jugando tu campeón con un aliado concreto para tener en cuenta vuestro historial.",
                    "Exige más historial para influir.", "Basta con muy pocas partidas."),

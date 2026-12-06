@@ -24,7 +24,7 @@ REGIONS = {"euw", "eune", "na", "kr", "br", "vn", "jp", "tr", "ru", "oce", "lan"
 URL = "https://a1.lolalytics.com/mega/?ep=list&v=1&patch={patch}&lane={lane}&tier=emerald_plus&queue=420&region={region}"
 UA = {"User-Agent": "Mozilla/5.0 (compatible; LOL-E)"}
 TTL = 12 * 3600
-VERSION = 2
+VERSION = 3   # 3: «pp» es None sin parche anterior (antes 0 y todo salía «en auge»)
 
 
 def prev_patch(p):
@@ -76,8 +76,8 @@ def load(cache_dir, patch, force=False, region="all"):
                     continue
                 rc, ro = res.get((patch, ln, r), {}).get(cid), res.get((prev, ln, r), {}).get(cid)
                 if rc:
-                    reg[r] = [rc["g"], rc["pr"], ro["pr"] if ro else 0.0]
-            rows[cid] = {"g": c.get("g", 0), "pr": c.get("pr", 0.0), "wr": c.get("wr", 0.0), "gp": o.get("g", 0), "pp": o.get("pr", 0.0), "r": reg}
+                    reg[r] = [rc["g"], rc["pr"], ro["pr"] if ro else (0.0 if res.get((prev, ln, r)) else None)]
+            rows[cid] = {"g": c.get("g", 0), "pr": c.get("pr", 0.0), "wr": c.get("wr", 0.0), "gp": o.get("g", 0), "pp": o.get("pr", 0.0) if old else None, "r": reg}   # sin datos del parche anterior (primer parche del año o descarga fallida): no hay con qué comparar, no «todo sube»
         lanes[ln] = rows
     if not any(lanes.values()):
         if saved and saved.get("v") == VERSION and saved.get("lanes") and saved.get("region") == region:   # sin red: las últimas tendencias guardadas, marcadas
@@ -105,9 +105,13 @@ def analyse(e):
     level: «fuerte» (2 o más regiones líderes, o una con subida de x2,5) o «posible» (una región)."""
     if not e:
         return {"rising": False, "leaders": [], "level": "", "strong": False}
+    if e.get("pp") is None:   # sin parche anterior con el que comparar: nada «en auge»
+        return {"rising": False, "leaders": [], "level": "", "strong": False}
     rising = e["g"] >= 50 and e["pr"] >= 0.3 and e["pr"] >= 1.6 * max(e["pp"], 0.05)
     leaders, big = [], False
     for r, (g, pr, pp) in (e.get("r") or {}).items():
+        if pp is None:
+            continue
         if g >= 60 and pr >= 0.5 and pr >= 1.6 * max(pp, 0.05) and pr > 1.2 * e["pr"]:
             leaders.append(r)
             big = big or pr >= 2.5 * max(pp, 0.05)

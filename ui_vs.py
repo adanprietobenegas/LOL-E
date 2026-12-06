@@ -130,9 +130,9 @@ def collapsible(ui, parent, title, summary, key, build, open_=True):
     head.pack(fill="x")
     stripe = tk.Frame(head, width=3, bg=ui.hexm(ui.acc))
     stripe.pack(side="left", fill="y")
-    arrow = tk.Label(head, text="", bg=card, fg=dim, font=ui.tkf(12, False, False), width=2)
+    arrow = tk.Label(head, text="", bg=card, fg=dim, font=ui.tkf(13, False, False), width=2)
     arrow.pack(side="left", padx=(12, 2), pady=8)
-    ttl = tk.Label(head, text=title, bg=card, fg=fg, font=ui.tkf(12, True, False), anchor="w")
+    ttl = tk.Label(head, text=title, bg=card, fg=fg, font=ui.tkf(13, True, False), anchor="w")
     ttl.pack(side="left")
     sm = tk.Label(head, text=summary, bg=card, fg=dim, font=ui.tkf(10, False, False), anchor="e")
     sm.pack(side="right", padx=12)
@@ -221,7 +221,7 @@ class Board:
             self.compare_line(host, mine, theirs)
         self.lanes(host, mine, theirs)
         ui.lbl(host, "Pasa el ratón por una tarjeta para ver sus últimas 10 partidas; haz clic para abrir su perfil completo. "
-                     "Todo sale del cliente de cada jugador: un rango oculto o sin partidas se marca como tal.", 9, "dim", anchor="w",
+                     "Todo sale del cliente de cada jugador: un rango oculto o sin partidas se marca como tal.", 10, "dim", anchor="w",
                justify="left", wraplength=max(260, v.width - 110)).pack(anchor="w", pady=(8, 12))
 
     # ---------- comparativa de equipos ----------
@@ -268,7 +268,7 @@ class Board:
             ui.lbl(g, title, 10, "dim").grid(row=i, column=1, pady=2)
             i += 1
         if a["n"] < len(mine) or b["n"] < len(theirs):
-            ui.lbl(box, "Las medias solo cuentan a quien ya se ha leído y tiene datos.", 9, "dim").pack(pady=(0, 8))
+            ui.lbl(box, "Las medias solo cuentan a quien ya se ha leído y tiene datos.", 10, "dim").pack(pady=(0, 8))
 
     def compare_line(self, host, mine, theirs):
         """La comparación de equipos en una línea: tu equipo a la izquierda y el rival a la derecha."""
@@ -281,7 +281,7 @@ class Board:
             if va is None and vb is None:
                 continue
             ui.lbl(row, fmt(va) if va is not None else "s/d", 11, "good", True).pack(side="left")
-            ui.lbl(row, f"  {title}  ", 9, "dim").pack(side="left")
+            ui.lbl(row, f"  {title}  ", 10, "dim").pack(side="left")
             ui.lbl(row, fmt(vb) if vb is not None else "s/d", 11, "bad", True).pack(side="left", padx=(0, 32))
 
     # ---------- las cinco líneas ----------
@@ -343,13 +343,13 @@ class Board:
             if rec:
                 ui.dots(line, [g["w"] for g in rec], 7).pack(side="left")
                 w = sum(g["w"] for g in rec)
-                ui.lbl(line, f"  {w}V {len(rec) - w}D", 9, "dim").pack(side="left")
+                ui.lbl(line, f"  {w}V {len(rec) - w}D", 10, "dim").pack(side="left")
             else:
-                ui.lbl(line, "Sin partidas recientes", 9, "dim").pack(side="left")
+                ui.lbl(line, "Sin partidas recientes", 10, "dim").pack(side="left")
         elif p and p.get("error"):
-            ui.lbl(line, "No se pudieron leer sus datos", 9, "dim").pack(side="left")
+            ui.lbl(line, "No se pudieron leer sus datos", 10, "dim").pack(side="left")
         elif x["puuid"]:
-            ui.lbl(line, "Leyendo tu perfil…" if x["me"] else "Leyendo su perfil…", 9, "dim").pack(side="left")
+            ui.lbl(line, "Leyendo tu perfil…" if x["me"] else "Leyendo su perfil…", 10, "dim").pack(side="left")
         if self.compact:   # las etiquetas van a la derecha de la forma reciente, en la misma línea
             bw = ui.frame(line)
             bw.pack(side="right")

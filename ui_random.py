@@ -103,23 +103,24 @@ class RandomCard(Section):
         ui = self.ui
         grid = ui.frame(card)
         grid.pack(fill="x", pady=(8, 0))
-        for k, label in PARTS + [("owned_only", "Solo los que tengo")]:
+        for n, (k, label) in enumerate(PARTS + [("owned_only", "Solo los que tengo")]):
             var = ctk.BooleanVar(value=self.opts[k])
 
             def cb(k=k, var=var):
                 self.opts[k] = bool(var.get())
                 self.save()
-            ctk.CTkSwitch(grid, text=label, variable=var, font=ui.font(10), progress_color=ui.acc, command=cb).pack(side="left", padx=(0, 14))
+            ctk.CTkSwitch(grid, text=label, variable=var, font=ui.font(10), progress_color=ui.acc, command=cb).grid(row=n // 3, column=n % 3, sticky="w", padx=(0, 14), pady=2)
         for title, values, cur, attr in (("Línea", LANE_SEG, self.lane, "lane"), ("Objetos de tipo", KIND_SEG, self.kind, "kind")):
             row = ui.frame(card)
             row.pack(fill="x", pady=(6, 0))
-            ui.lbl(row, title.upper(), 9, "dim", True, width=110, anchor="w").pack(side="left")
+            ui.lbl(row, title.upper(), 10, "dim", True, anchor="w").pack(anchor="w")
 
             def pick(v, attr=attr):
                 setattr(self, attr, v)
                 self.save()
             seg = ui.seg(row, values, cur, pick, height=26)
-            seg.pack(side="left")
+            seg.configure(font=ui.font(10))
+            seg.pack(anchor="w", fill="x")
             seg.set(cur)
 
     def show(self, card):
@@ -141,7 +142,7 @@ class RandomCard(Section):
         if r.get("spells"):
             line = ui.frame(body)
             line.pack(anchor="w", pady=(8, 0))
-            ui.lbl(line, "HECHIZOS", 9, "dim", True, width=96, anchor="w").pack(side="left")
+            ui.lbl(line, "HECHIZOS", 10, "dim", True, width=96, anchor="w").pack(side="left")
             for sid in r["spells"]:
                 img = ui.spell_icon(sid, 30)
                 (ctk.CTkLabel(line, image=img, text="") if img is not None else ui.lbl(line, randomizer.SPELLS.get(sid, str(sid)), 10, "fg")).pack(side="left", padx=2)
@@ -149,21 +150,21 @@ class RandomCard(Section):
         if r.get("skills"):
             line = ui.frame(body)
             line.pack(anchor="w", pady=(8, 0))
-            ui.lbl(line, "HABILIDADES", 9, "dim", True, width=96, anchor="w").pack(side="left")
+            ui.lbl(line, "HABILIDADES", 10, "dim", True, width=96, anchor="w").pack(side="left")
             ui.lbl(line, " › ".join(r["skills"]) + "   (la R siempre que puedas)", 11, "fg", True).pack(side="left")
         if r.get("runes"):
-            ui.lbl(body, "RUNAS", 9, "dim", True, anchor="w").pack(anchor="w", pady=(8, 2))
+            ui.lbl(body, "RUNAS", 10, "dim", True, anchor="w").pack(anchor="w", pady=(8, 2))
             rn = r["runes"]
             rune_icons(ui, body, rn, ui.runedata or {}, 480)
         if r.get("build"):
             b = r["build"]
-            ui.lbl(body, "OBJETOS" + (f" · tipo {b['kind']}" if b.get("kind") else ""), 9, "dim", True, anchor="w").pack(anchor="w", pady=(8, 2))
+            ui.lbl(body, "OBJETOS" + (f" · tipo {b['kind']}" if b.get("kind") else ""), 10, "dim", True, anchor="w").pack(anchor="w", pady=(8, 2))
             line = ui.frame(body)
             line.pack(anchor="w")
             _chain(ui, line, ([b["boots"]] if b.get("boots") else []) + list(b["items"]))
         if cid and (r.get("runes") or r.get("build")):
             self.send_row(body, cid, r)
-        ui.lbl(body, "Es solo una propuesta al azar: no mira la partida ni el meta. Elige tú el campeón en el cliente.", 9, "dim", anchor="w").pack(anchor="w", pady=(8, 0))
+        ui.lbl(body, "Es solo una propuesta al azar: no mira la partida ni el meta. Elige tú el campeón en el cliente.", 10, "dim", anchor="w").pack(anchor="w", pady=(8, 0))
 
     def send_row(self, body, cid, r):
         ui = self.ui

@@ -2,7 +2,7 @@
 
 Todo lo que cuesta (imágenes, tarjetas con arte) se guarda en memoria para no repetirlo al redimensionar o cambiar de pestaña.
 """
-import math, os, sys, threading, tkinter as tk, tkinter.font as tkfont, urllib.request
+import math, os, sys, threading, time, tkinter as tk, tkinter.font as tkfont, urllib.request
 
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageTk
@@ -14,9 +14,9 @@ from lol_advisor import CACHE, name, why_kind
 # colores como (modo claro, modo oscuro): CustomTkinter elige solo según el tema activo
 PAL = {
     # Capas de menor a mayor luz (oscuro): fondo < pozo < tarjeta < panel interior < borde. Pasos más anchos que antes para que cada nivel se distinga.
-    "bg": ("#e1e7ef", "#06101f"), "card": ("#ffffff", "#111d31"), "card2": ("#edf1f7", "#1b2c46"),
-    "well": ("#e3e9f1", "#0a1527"), "shadow": ("#bcc7d6", "#02050b"), "edge": ("#d3dbe7", "#324862"),
-    "border": ("#c3cedb", "#2e425a"), "fg": ("#142033", "#f0eadb"), "dim": ("#4a5a6e", "#a6b3c3"),
+    "bg": ("#e1e7ef", "#050d1a"), "card": ("#ffffff", "#14233b"), "card2": ("#edf1f7", "#1f3252"),
+    "well": ("#e3e9f1", "#081222"), "shadow": ("#bcc7d6", "#02050b"), "edge": ("#d3dbe7", "#3a5473"),
+    "border": ("#c3cedb", "#33496a"), "fg": ("#142033", "#f0eadb"), "dim": ("#4a5a6e", "#b0bdcd"),
     "good": ("#15803d", "#3ddc84"), "bad": ("#dc2626", "#ff5a5f"), "info": ("#2563eb", "#58a6ff"),
     "warn": ("#9a4a06", "#ff9f43"), "chip": ("#dfe6ef", "#233650"),
 }
@@ -185,7 +185,7 @@ def make_hero(art_path, title, eyebrow, pct, w, h, accent, label="AFINIDAD"):
         size -= 2
         f = pil_font("bold", size * S)
     d.text((24 * S, 44 * S), title, font=f, fill=(240, 232, 214))
-    rs = 84
+    rs = max(48, min(84, h - 46))   # con la pieza baja, el anillo se encoge para que su etiqueta no se corte
     ring = ring_image(pct / 100, rs * S, str(pct), accent, (255, 255, 255, 46), (240, 232, 214), .34, .10)
     rx, ry = W - 24 * S - rs * S, 24 * S
     im.alpha_composite(ring, (rx, ry))
@@ -212,6 +212,7 @@ class Kit:
     def __init__(self, root, conf, champs, notify):
         self.root, self.conf, self.champs, self.notify = root, conf, champs, notify
         self.fonts, self.icons, self.heroes, self.fetching = {}, {}, {}, set()
+        self.fetch_failed = {}
         self.runedata = {}  # runas y hechizos (Data Dragon), cargados en segundo plano
         self.photos, self.pils = {}, {}  # imágenes ligeras (PhotoImage) y sus originales
         self.items = {}  # objetos del juego (id -> nombre, coste, descripción), cargados en segundo plano
@@ -328,9 +329,9 @@ class Kit:
         st = temas.style()
         dx, dy = st["sombra"]
         big = st["radio"] > 1.1   # esquinas muy redondas: el marco de sombra dejaba muescas en las esquinas; sin sombra de color, solo el hueco
-        sh = ctk.CTkFrame(parent, fg_color="transparent" if big else (self.acc if st["sombra_color"] == "acento" else PAL["shadow"]), corner_radius=14, border_width=0)   # mismo radio que la tarjeta: sin esquinas con fuga de color
+        sh = ctk.CTkFrame(parent, fg_color="transparent" if big else (self.acc if st["sombra_color"] == "acento" else PAL["shadow"]), corner_radius=10, border_width=0)   # mismo radio que la tarjeta: sin esquinas con fuga de color
         sh.pack(fill="x", padx=8, pady=pad)
-        f = ctk.CTkFrame(sh, fg_color=PAL["card"], corner_radius=14, border_width=st["bw"], border_color=self.edge_color())
+        f = ctk.CTkFrame(sh, fg_color=PAL["card"], corner_radius=10, border_width=st["bw"], border_color=self.edge_color())
         f.pack(fill="x", padx=(0, dx), pady=(0, dy))
         if st["filo"]:   # luz arriba: línea clara de 1 px a todo el ancho, como el reflejo del borde del vidrio
             ctk.CTkFrame(f, height=1, corner_radius=0, fg_color=tuple(mix(PAL["card"][i], PAL["fg"][i], .55) for i in (0, 1))).pack(fill="x", padx=8, pady=(2, 0))
@@ -343,12 +344,12 @@ class Kit:
         inner.pack(fill="x", padx=16, pady=16)
         if title:
             head = self.frame(inner)
-            head.pack(fill="x", pady=(0, 8))
+            head.pack(fill="x", pady=(0, 3))
             tt = st.get("titulo", "barra")
             if tt == "barra":
-                ctk.CTkFrame(head, width=3, height=14, corner_radius=2, fg_color=self.acc).pack(side="left", padx=(0, 8))
-                self.lbl(head, title.upper(), 10, "fg", True).pack(side="left")
-                ctk.CTkFrame(inner, height=1, corner_radius=0, fg_color=PAL["border"]).pack(fill="x", pady=(0, 12))
+                ctk.CTkFrame(head, width=3, height=18, corner_radius=2, fg_color=self.acc).pack(side="left", padx=(0, 8))
+                self.lbl(head, title, 14, "fg", True, True).pack(side="left")
+                ctk.CTkFrame(inner, height=1, corner_radius=0, fg_color=PAL["border"]).pack(fill="x", pady=(0, 9))
             elif tt == "corchetes":
                 self.lbl(head, f"[ {title.upper()} ]", 10, self.hexm(self.acc), True).pack(side="left")
                 ctk.CTkFrame(inner, height=1, corner_radius=0, fg_color=PAL["border"]).pack(fill="x", pady=(0, 12))
@@ -360,7 +361,7 @@ class Kit:
     def seg(self, parent, values, current, command, **kw):
         b = ctk.CTkSegmentedButton(parent, values=values, command=command, font=self.font(11), selected_color=self.acc,
                                    selected_hover_color=self.acc, unselected_color=PAL["well"],
-                                   unselected_hover_color=PAL["card2"], text_color=PAL["fg"], fg_color=PAL["well"], **kw)
+                                   unselected_hover_color=PAL["card2"], text_color=PAL["fg"], fg_color=PAL["card2"], **kw)
         def paint():
             cur = b.get()
             for k, btn in getattr(b, "_buttons_dict", {}).items():
@@ -398,9 +399,9 @@ class Kit:
         head.pack(fill="x")
         stripe = tk.Frame(head, width=3, bg=self.hexm(self.acc) if state["open"] else self.hexm(PAL["edge"]))
         stripe.pack(side="left", fill="y")
-        arrow = tk.Label(head, text="▾" if state["open"] else "▸", bg=card, fg=dim, font=self.tkf(12, False, False), width=2)
+        arrow = tk.Label(head, text="▾" if state["open"] else "▸", bg=card, fg=dim, font=self.tkf(13, False, False), width=2)
         arrow.pack(side="left", padx=(12, 2), pady=8)
-        ttl = tk.Label(head, text=title, bg=card, fg=fg, font=self.tkf(12, True, False), anchor="w")
+        ttl = tk.Label(head, text=title, bg=card, fg=fg, font=self.tkf(13, True, False), anchor="w")
         ttl.pack(side="left")
         sm = tk.Label(head, text=summary, bg=card, fg=dim, font=self.tkf(10, False, False), anchor="e")
         sm.pack(side="right", padx=12)
@@ -575,6 +576,8 @@ class Kit:
     def role_icon(self, role, size, t=1.0):
         key = ("role", role, size, self.conf["accent"], t)
         if key not in self.icons:
+            for old in [k for k in self.icons if k[0] == "role" and k[3] != key[3]]:   # un acento antiguo ya no se pinta: no se acumula
+                del self.icons[old]
             imgs = [line_art.emblem(role, size * 2, rgb(hexc(self.acc, d)), rgb(hexc("dim", d)), rgb(hexc("card2", d)),
                                     rgb(hexc("border", d)), t) for d in (False, True)]
             self.icons[key] = ctk.CTkImage(light_image=imgs[0], dark_image=imgs[1], size=(size, size))
@@ -587,6 +590,8 @@ class Kit:
     def fetch(self, url, path, event="assets"):
         """Descarga en segundo plano (una vez) y avisa a la ventana al terminar."""
         if path in self.fetching:
+            return
+        if time.time() - self.fetch_failed.get(path, 0) < 60:
             return
         self.fetching.add(path)
         with _FETCH_LOCK:
@@ -601,8 +606,13 @@ class Kit:
                 os.replace(path + ".tmp", path)
                 self.notify(event)
             except Exception:
-                pass
+                try:
+                    os.remove(path + ".tmp")
+                except OSError:
+                    pass
+                self.fetch_failed[path] = time.time()   # se podrá reintentar pasado un rato (sin red al arrancar no deja los iconos en blanco para siempre)
             finally:
+                self.fetching.discard(path)
                 with _FETCH_LOCK:
                     self.inflight -= 1
         threading.Thread(target=go, daemon=True).start()

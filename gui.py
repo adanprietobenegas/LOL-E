@@ -809,8 +809,11 @@ class GUI:
             self.update_band()
         except Exception:
             core.log_exc("Banda del modo en vivo")
-        if self.view == "select" and self.ctx["session"]:
-            self.turn.tick(self.ctx)
+        try:
+            if self.view == "select" and self.ctx["session"]:
+                self.turn.tick(self.ctx)
+        except Exception:
+            core.log_exc("Turno de la selección")   # un fallo aquí no debe cortar el repintado periódico
         try:
             self.game_view.auto_tick(time.time())
         except Exception:

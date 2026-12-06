@@ -71,7 +71,11 @@ def send(conf, wanted, names=None):
         with _lock:
             out = apply(core.LCU(*found), wanted, conf, names)
         if conf.get("flash_key") != before:
-            core.save_conf(conf)
+            try:
+                core.save_conf(dict(conf))   # copia: la ventana puede estar cambiando `conf` mientras se recorre
+            except Exception:
+                core.log_exc("Guardar la tecla de Destello")   # los hechizos ya están puestos: no se dice que falló
+
         return out
     except urllib.error.HTTPError as e:
         return False, f"El cliente rechazó los hechizos (error {e.code}): ponlos a mano."

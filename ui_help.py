@@ -79,7 +79,7 @@ class HelpWindow:
         card.pack(fill="x")
         inner = k.frame(card)
         inner.pack(fill="x", padx=14, pady=12)
-        k.clbl(inner, "ESTA PANTALLA", 9, "dim", True).pack(anchor="w")
+        k.clbl(inner, "ESTA PANTALLA", 10, "dim", True).pack(anchor="w")
         k.clbl(inner, name, 17, "fg", True, True).pack(anchor="w")
         wl = 480
         for title, text in (("Qué es", what), ("Cuándo la verás", when), ("De dónde salen los datos", src)):

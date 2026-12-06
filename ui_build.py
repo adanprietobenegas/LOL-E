@@ -132,7 +132,7 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
 def _row(ui, parent, label):
     row = ui.frame(parent)
     row.pack(fill="x", pady=4)
-    ui.lbl(row, label.upper(), 9, "dim", True, width=84, anchor="w").pack(side="left", anchor="n", pady=(4, 0))
+    ui.lbl(row, label.upper(), 10, "dim", True, width=84, anchor="w").pack(side="left", anchor="n", pady=(4, 0))
     body = ui.frame(row)
     body.pack(side="left", fill="x", expand=True)
     return body
@@ -256,7 +256,7 @@ def other_source(ui, parent, d, champs, cid, width, lane, again):
             cell = ui.frame(b)
             cell.pack(side="left", padx=(0, 16))
             _item(ui, cell, shopping.base_boots(r["id"], ui.items))   # las que se compran, aunque op.gg cuente la mejora
-            ui.lbl(cell, f"{r['pr']:.0f} % · {r['wr']:.1f} %".replace(".", ","), 9, "dim").pack(side="left")
+            ui.lbl(cell, f"{r['pr']:.0f} % · {r['wr']:.1f} %".replace(".", ","), 10, "dim").pack(side="left")
     if o.get("starters"):
         b = _row(ui, parent, "Inicio")
         for r in o["starters"][:2]:
@@ -264,13 +264,13 @@ def other_source(ui, parent, d, champs, cid, width, lane, again):
             cell.pack(side="left", padx=(0, 16))
             for i in r["items"]:
                 _item(ui, cell, i)
-            ui.lbl(cell, f"{r['pr']:.0f} % · {r['wr']:.1f} %".replace(".", ","), 9, "dim").pack(side="left")
+            ui.lbl(cell, f"{r['pr']:.0f} % · {r['wr']:.1f} %".replace(".", ","), 10, "dim").pack(side="left")
     if o.get("skills"):
         b = _row(ui, parent, "Habilidades")
         ui.lbl(b, " › ".join(o["skills"]) + "  (orden de subida más jugado según op.gg; la R siempre que puedas)", 10, "fg", anchor="w", justify="left",
                wraplength=max(200, width - 140)).pack(anchor="w")
     ui.lbl(parent, "Los porcentajes de uso y victorias de cada web salen de su propia muestra y su filtro de rango; compara el orden, no las cifras. "
-                   "LeagueOfGraphs no se consulta: bloquea las lecturas automáticas.", 9, "dim", anchor="w", justify="left",
+                   "LeagueOfGraphs no se consulta: bloquea las lecturas automáticas.", 10, "dim", anchor="w", justify="left",
            wraplength=max(240, width - 60)).pack(anchor="w", pady=(8, 0))
 
 
@@ -295,12 +295,12 @@ def variants(ui, parent, d, champs, cid, width, lane=None, again=None):
         return out
     a = core + pick(lambda o: o["games"])
     b = core + pick(lambda o: (o["games"] >= 30, o["wr"]))
-    ui.lbl(parent, "BUILDS COMPLETAS", 10, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
+    ui.lbl(parent, "BUILDS COMPLETAS", 11, "fg", True, anchor="w").pack(anchor="w", pady=(0, 4))
     shown = [("Más jugada", a)] + ([("Más victorias", b)] if b != a else [])
     for label, ids in shown:
         row = ui.frame(parent)
         row.pack(fill="x", pady=4)
-        ui.lbl(row, label.upper(), 9, "dim", True, width=110, anchor="w").pack(side="left", anchor="n", pady=(8, 0))
+        ui.lbl(row, label.upper(), 10, "dim", True, width=110, anchor="w").pack(side="left", anchor="n", pady=(8, 0))
         body = ui.frame(row)
         body.pack(side="left", fill="x", expand=True)
         line = ui.frame(body)
@@ -310,17 +310,17 @@ def variants(ui, parent, d, champs, cid, width, lane=None, again=None):
         ui.lbl(body, f"{gold:,}".replace(",", ".") + " de oro en total" + (f"  ·  botas: {ui.items[boots]['n']}" if boots and boots in ui.items else ""),
                9, "dim", anchor="w").pack(anchor="w")
     if len(shown) == 1:
-        ui.lbl(parent, "La build más jugada es también la de mayor porcentaje de victorias.", 9, "dim", anchor="w").pack(anchor="w")
-    ui.lbl(parent, "ALTERNATIVAS POR OBJETO", 10, "dim", True, anchor="w").pack(anchor="w", pady=(12, 4))
+        ui.lbl(parent, "La build más jugada es también la de mayor porcentaje de victorias.", 10, "dim", anchor="w").pack(anchor="w")
+    ui.lbl(parent, "ALTERNATIVAS POR OBJETO", 11, "fg", True, anchor="w").pack(anchor="w", pady=(12, 4))
     if st.get("start"):
         b0 = _row(ui, parent, "Inicio")
         for i in it.get("start") or []:
             _item(ui, b0, i)
-        ui.lbl(b0, "  " + pct_txt(st["start"]), 9, "dim").pack(side="left")
+        ui.lbl(b0, "  " + pct_txt(st["start"]), 10, "dim").pack(side="left")
     if st.get("core"):
         b0 = _row(ui, parent, "Principales")
         _chain(ui, b0, core)
-        ui.lbl(b0, "  " + pct_txt(st["core"]), 9, "dim").pack(side="left")
+        ui.lbl(b0, "  " + pct_txt(st["core"]), 10, "dim").pack(side="left")
     for k, label in slot_labels(ui, it).items():
         if not opts[k]:
             continue
@@ -329,7 +329,7 @@ def variants(ui, parent, d, champs, cid, width, lane=None, again=None):
             cell = ui.frame(b0)
             cell.pack(side="left", padx=(0, 16))
             _item(ui, cell, o["id"])
-            ui.lbl(cell, pct_txt(o), 9, "dim").pack(side="left")
+            ui.lbl(cell, pct_txt(o), 10, "dim").pack(side="left")
     ui.lbl(parent, "Los porcentajes de los objetos tardíos salen algo inflados: solo los compran las partidas que duran lo suficiente, y esas "
                    "se ganan más. Úsalos para comparar opciones entre sí, no como probabilidad de ganar. Fuente: Lolalytics.",
            9, "dim", anchor="w", justify="left", wraplength=max(240, width - 60)).pack(anchor="w", pady=(8, 0))
@@ -352,7 +352,7 @@ SITUATIONS = [
 def situations(ui, parent, d, champs, ens, width):
     """Objetos sueltos para cada situación, elegidos entre los que más se compran con este campeón (cantera de Lolalytics)."""
     pool = shopping.candidate_pool(ui.items, d)
-    ui.lbl(parent, "SEGÚN LA SITUACIÓN", 10, "dim", True, anchor="w").pack(anchor="w", pady=(16, 2))
+    ui.lbl(parent, "SEGÚN LA SITUACIÓN", 11, "fg", True, anchor="w").pack(anchor="w", pady=(16, 2))
     if ens:
         ui.lbl(parent, f"Equipo rival ahora: {ens['ad']} de daño físico, {ens['ap']} de mágico, {ens['tanks']} {'tanque' if ens['tanks'] == 1 else 'tanques'}, control {ctl(ens['cc'])}.",
                9, "dim", anchor="w").pack(anchor="w", pady=(0, 8))
@@ -377,7 +377,7 @@ def situations(ui, parent, d, champs, ens, width):
     if not n:
         ui.lbl(parent, "Aún no hay datos para sugerir objetos por situación.", 10, "dim").pack(anchor="w")
     ui.lbl(parent, "Elegidos entre los objetos que más se compran con este campeón, según sus etiquetas y su descripción oficial. Orientativo: "
-                   "no sustituyen a leer la partida.", 9, "dim", anchor="w", justify="left", wraplength=max(240, width - 60)).pack(anchor="w", pady=(8, 0))
+                   "no sustituyen a leer la partida.", 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 60)).pack(anchor="w", pady=(8, 0))
 
 
 def build_blocks(ui, d, cid, lane, ens):
@@ -476,7 +476,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
     if not blocks:
         return
     uid, title, content = item_content(d, champs, cid, enemy, lane, blocks)
-    ui.lbl(parent, "ENVIAR AL CLIENTE", 9, "dim", True, anchor="w").pack(fill="x", pady=(4, 4))
+    ui.lbl(parent, "ENVIAR AL CLIENTE", 10, "dim", True, anchor="w").pack(fill="x", pady=(4, 4))
     row = ui.frame(parent)
     row.pack(fill="x", pady=(0, 4))
     res = {}
@@ -640,7 +640,7 @@ def rune_columns(ui, parent, rn, rd, width):
     for i, (title, big, rest) in enumerate(cols):
         col = ui.frame(box)
         col.grid(row=0, column=i, sticky="nw", padx=(0, 16))
-        ui.lbl(col, title.upper(), 9, "dim", True, anchor="w").pack(anchor="w", pady=(0, 2))
+        ui.lbl(col, title.upper(), 10, "dim", True, anchor="w").pack(anchor="w", pady=(0, 2))
         if big:
             ui.lbl(col, big, 11, ui.acc, True, anchor="w", justify="left", wraplength=wrap).pack(anchor="w")
         for text in (rest or "").split("  ·  "):
@@ -819,7 +819,7 @@ def render(ui, parent, d, champs, cid, enemy, width, lane=None, again=None, in_g
         if d.get("skills"):
             b = _row(ui, parent, "Habilidades")
             ui.lbl(b, "  ›  ".join(SKILLS[s] for s in d["skills"]), 12, ui.acc, True, True).pack(side="left")
-            ui.lbl(b, "   prioridad para subirlas (la R siempre que puedas)", 9, "dim").pack(side="left")
+            ui.lbl(b, "   prioridad para subirlas (la R siempre que puedas)", 10, "dim").pack(side="left")
 
     if not in_game:
         skills_row()
@@ -845,7 +845,7 @@ def render(ui, parent, d, champs, cid, enemy, width, lane=None, again=None, in_g
                 ui.lbl(b, "→", 12, "dim").pack(side="left", padx=(2, 0))
                 _item(ui, b, n3)
         if any(upgrade_of(ui, lane, i) for i in boots[:2]):
-            ui.lbl(b, "  la misión de tu línea las mejora gratis", 9, "dim").pack(side="left")
+            ui.lbl(b, "  la misión de tu línea las mejora gratis", 10, "dim").pack(side="left")
     elif lane and again is not None:
         # Lolalytics no puso botas entre los objetos de esta build (pasa en algunos campeones de jungla): se toman las más usadas de op.gg
         okey = opgg_builds.request(CACHE_DIR, champs[cid], lane)
@@ -863,7 +863,7 @@ def render(ui, parent, d, champs, cid, enemy, width, lane=None, again=None, in_g
                 if n3:
                     ui.lbl(b, "→", 12, "dim").pack(side="left", padx=(2, 0))
                     _item(ui, b, n3)
-            ui.lbl(b, "  según op.gg (Lolalytics no las incluye en esta build)" + (" · últimos datos guardados" if ost[1].get("stale") else ""), 9, "dim").pack(side="left")
+            ui.lbl(b, "  según op.gg (Lolalytics no las incluye en esta build)" + (" · últimos datos guardados" if ost[1].get("stale") else ""), 10, "dim").pack(side="left")
         else:
             ui.lbl(b, "Sin datos de botas para esta build.", 10, "dim").pack(side="left")
     core = [i for i in (it.get("core") or []) if not is_boots(ui, i)]
@@ -903,10 +903,10 @@ def render(ui, parent, d, champs, cid, enemy, width, lane=None, again=None, in_g
     notes = []
     quest = ROLE_QUEST.get(lane)
     if quest:
-        ui.lbl(parent, quest, 9, "dim", anchor="w", justify="left", wraplength=max(200, width - 20)).pack(anchor="w", pady=(8, 0))
+        ui.lbl(parent, quest, 10, "dim", anchor="w", justify="left", wraplength=max(200, width - 20)).pack(anchor="w", pady=(8, 0))
     if d.get("vs_missing"):
         notes.append("Sin datos suficientes de este enfrentamiento: se muestra la build general de la línea.")
     if d.get("tier") == "all":
         notes.append("Pocos datos en tu rango: se usan los de todos los rangos.")
     notes.append(source_note(d, current_patch()) + " Pasa el ratón por un icono para ver su descripción.")
-    ui.lbl(parent, " ".join(notes), 9, "dim", anchor="w", justify="left", wraplength=max(200, width - 20)).pack(anchor="w", pady=(8, 0))
+    ui.lbl(parent, " ".join(notes), 10, "dim", anchor="w", justify="left", wraplength=max(200, width - 20)).pack(anchor="w", pady=(8, 0))

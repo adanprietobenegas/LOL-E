@@ -38,11 +38,11 @@ def progress(session):
         i = steps.index(now)
         for k in range(i, len(steps)):
             if steps[k]["cell"] == me and not steps[k]["done"]:
-                out["wait"] = k - i   # acciones de otros antes de la tuya (0 = te toca)
+                out["wait"] = 0 if steps[k]["now"] else k - i   # acciones de otros antes de la tuya (0 = te toca)
                 out["mine_type"] = steps[k]["type"]
                 break
     # fase 1 o 2: hay una segunda tanda de bans cuando ya se bloquearon picks
-    out["second_bans"] = out["bans_done"] >= 6 and out["picks_done"] >= 1
+    out["second_bans"] = out["bans_done"] >= 6 and out["picks_done"] >= 6
     return out
 
 
@@ -93,7 +93,7 @@ def scout_bans(cells, players, champs, banned, picked, limit=6):
             pts = mas.get(cid, (p.get("mastery") or {}).get(cid, 0))
             sc = W_MASTERY * min(1.0, pts / MASTERY_FULL) + W_GAMES * min(1.0, n / GAMES_FULL) + W_WR * ((w / n) if n else 0.0)
             out.append({"cid": cid, "who": p.get("name") or c.get("name") or "?", "puuid": c["puuid"], "score": sc, "n": n, "w": w, "pts": pts})
-    out.sort(key=lambda x: -x["score"])
+    out.sort(key=lambda x: (-x["score"], x["cid"]))
     seen, res = set(), []
     for x in out:   # un campeón una sola vez (el del rival que más lo domina)
         if x["cid"] not in seen:

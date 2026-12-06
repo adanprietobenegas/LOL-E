@@ -19,7 +19,7 @@ import synergy
 import trends
 from sounds import SOUNDS, PHASES, NONE, FILE, phase_cfg, play_file, synth_wav, play_alert, play_phase, beep  # noqa: F401  (los usa la ventana)
 
-APP_NAME, APP_VERSION = "LOL-E", "1.36.16"
+APP_NAME, APP_VERSION = "LOL-E", "1.37.0"
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 # instalado: los datos de cada usuario van a su perfil; en desarrollo, junto al script
@@ -135,6 +135,12 @@ def install_certs():
 def load_conf():
     conf = dict(DEFAULT_CONF)
     saved, _st = safeio.read(CONF_FILE)   # dañado: se aparta como config.json.corrupt-FECHA y se arranca con los valores de fábrica sin pisarlo
+    for _ in range(4):
+        if _st != "unreadable":
+            break
+        time.sleep(0.25)   # un antivirus o OneDrive lo tienen bloqueado un instante: se reintenta antes de arrancar con los valores de fábrica
+        saved, _st = safeio.read(CONF_FILE)
+    conf["_conf_ro"] = _st == "unreadable"   # si sigue bloqueado, no se guarda encima hasta poder leerlo (los ajustes del usuario no se pierden)
     conf.update(saved)
     if not str(conf.get("update_url") or "").strip():
         # Las primeras versiones guardaban esta dirección vacía (aún no había dónde actualizarse) y ese vacío tapaba para
@@ -157,6 +163,12 @@ def load_conf():
 
 
 def save_conf(conf):
+    if conf.get("_conf_ro"):
+        saved, st = safeio.read(CONF_FILE)
+        if st == "unreadable":
+            return   # el archivo de ajustes sigue bloqueado: guardar ahora pisaría los ajustes del usuario con los de fábrica
+        conf.update({k: v for k, v in saved.items() if k not in conf or conf[k] == DEFAULT_CONF.get(k)})
+        conf["_conf_ro"] = False
     os.makedirs(DATA_DIR, exist_ok=True)
     data = {k: v for k, v in conf.items() if k != "weights" and not k.startswith("_")}
     safeio.write(CONF_FILE, data, indent=2, daily_backup=True)
@@ -380,6 +392,10 @@ def refresh_owned(lcu, P):
             P["mastery"][m["championId"]] = m["championPoints"]
         owned = {c["id"] for c in lcu.get("/lol-champions/v1/owned-champions-minimal") or []}
         if owned:
+            try:   # la rotación gratuita no sale como «en propiedad», pero sí es elegible: se suma lo que el cliente dice que puedes elegir
+                owned |= {int(x) for x in lcu.get("/lol-champ-select/v1/pickable-champion-ids") or [] if isinstance(x, int)}
+            except Exception:
+                pass
             P["owned"] = owned
     except (urllib.error.URLError, ConnectionError, OSError):
         raise
@@ -916,9 +932,25 @@ def player_mean(P):
     return got
 
 
+ESTILO_STEP = 1.35   # cuánto cambia el peso por cada punto del control «Estilo de recomendación» (±2 puntos: de 0,55 a 1,82 veces)
+
+
+def eff_weights(conf):
+    """Los pesos con el control «Estilo de recomendación» aplicado: hacia «lo tuyo» (+) suben tu maestría y tus victorias y baja el meta del parche; hacia el meta (−),
+    al revés. Con 0 son exactamente los del preajuste. El resto de pesos (rol, equipo, rival, sinergia) no cambia."""
+    w = dict(conf["weights"])
+    e = max(-2.0, min(2.0, float(getp(conf, "estilo") or 0)))
+    if e:
+        f = ESTILO_STEP ** e
+        w["mastery"] = w.get("mastery", 0) * f
+        w["winrate"] = w.get("winrate", 0) * f
+        w["meta"] = w.get("meta", 0) / f
+    return w
+
+
 def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
     """Puntos de un campeón y su desglose: {factor: puntos}. Todo sale de conf['weights'] y conf['params']."""
-    w, c, why = conf["weights"], champs[cid], []
+    w, c, why = eff_weights(conf), champs[cid], []
     prior = getp(conf, "winrate_prior")
     parts = {}
     m = P["mastery"].get(cid, 0)
@@ -1105,7 +1137,7 @@ def detect_mode(lcu):
     if gm == "CHERRY":
         return {"id": qid, "group": "Arena", "kind": "other"}
     grp = queue_group(qid) if qid else ""
-    return {"id": qid, "group": grp, "kind": "sr" if (not qid or qid in SR_QUEUES) else "aram" if grp == "ARAM" else "other"}
+    return {"id": qid, "group": grp, "kind": "sr" if (not qid or qid in SR_QUEUES) else "aram" if (grp == "ARAM" or gm in ("ARAM", "KIWI")) else "other"}
 
 
 ARENA_QUEUES = {1700, 1710, 1740, 1750}
@@ -1178,7 +1210,7 @@ def pick_state(session, p):
 
 
 def _result(session, champs, P, conf, mode, role, allies, enemies, lane_opp, bans, taken, cands, ens, als):
-    w = conf["weights"]
+    w = eff_weights(conf)   # con el estilo aplicado: la escala del porcentaje sigue a las puntuaciones
     top = [(c["score"], c["cid"], c["why"]) for c in cands if not c["off_role"]][: conf["top_n"]]
     md = META["data"] if (conf.get("meta_enabled", True) and mode["kind"] == "sr") else None
     ideas = ban_suggestions(champs, P, taken, conf["ban_n"], conf, role) if mode["kind"] == "sr" else []
@@ -1215,7 +1247,7 @@ def advise_aram(session, champs, P, conf, mode):
     allies = [c for c, ok in (pick_state(session, p) for p in session["myTeam"] if p["cellId"] != me_cell) if c and ok]   # solo los confirmados
     enemies = [p["championId"] for p in session["theirTeam"] if p["championId"]]
     ens, als = comp_stats(enemies, champs, True), comp_stats(allies, champs)
-    w, prior = conf["weights"], getp(conf, "winrate_prior")
+    w, prior = eff_weights(conf), getp(conf, "winrate_prior")
     mmax = max(P["mastery"].values(), default=1)
     cands = []
     for cid in dict.fromkeys(([mine] if mine else []) + bench):
@@ -1240,6 +1272,8 @@ def advise(session, champs, P, conf, mode=None):
     """Recomendaciones para la selección actual. Si algo falla en un modo raro, se devuelve un resultado sencillo en vez de fallar."""
     mode = mode or {"id": 0, "group": "", "kind": "sr"}
     session = sanitize_session(session)
+    if session["localPlayerCellId"] < 0 and mode["kind"] != "other":   # espectador: no hay casilla propia, no se recomienda nada
+        mode = {**mode, "kind": "other"}
     try:
         return _advise(session, champs, P, conf, mode)
     except Exception as e:
@@ -1283,7 +1317,7 @@ def _advise(session, champs, P, conf, mode):
     enemy_cells = {p["cellId"] for p in session["theirTeam"]}
     pend = sum(1 for grp in session.get("actions", []) for a in grp
                if a.get("type") == "pick" and not a.get("completed") and a.get("actorCellId") in enemy_cells)
-    w = conf["weights"]
+    w = eff_weights(conf)
     use_meta = conf.get("meta_enabled", True) and META["data"]
     strong, weak = getp(conf, "meta_strong"), getp(conf, "meta_weak")
     lane_key = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support"}.get(role)
@@ -1325,7 +1359,7 @@ def _advise(session, champs, P, conf, mode):
                       "lane": (lane_opp, *P["matchups"].get((cid, lane_opp), [0, 0])) if lane_opp else None,
                       "vs": [(e, *P["matchups"][(cid, e)]) for e in enemies if (cid, e) in P["matchups"]],
                       "build": build_tips(champs[cid], ens, als)})
-    res = _result(session, champs, P, conf, mode, role, allies, enemies, lane_opp, bans, taken | hovered, cands, ens, als)
+    res = _result(session, champs, P, conf, mode, role, allies, enemies, lane_opp, bans, taken | hovered | ({my_champion(session)[0]} - {0}), cands, ens, als)
     res["lane_opp_auto"] = auto_opp   # la ventana lo necesita para ofrecer «Auto» aunque estés viendo otro rival
     res["lane_opp_guess"] = bool(guessed)   # es una suposición: la pantalla lo dice
     return res
@@ -1413,6 +1447,7 @@ def run(conf, champs, ui):
     lcu = P = None
     stale, stale_until, net_fails = set(), 0.0, 0   # conexiones que no responden (archivo viejo o cliente arrancando) y fallos de red seguidos
     lost_at = 0.0   # cuándo se perdió el cliente
+    _last_log = {}   # firma de un fallo repetido -> cuándo se anotó por última vez (no se llena el registro con el mismo error cada 2 s)
     last = None
     next_check, next_lobby = 0.0, 0.0
     prev_turn = None
@@ -1754,7 +1789,15 @@ def run(conf, champs, ui):
             time.sleep(conf["poll_seconds"])
         except KeyboardInterrupt:
             break
-        except (urllib.error.URLError, ConnectionError, OSError):
+        except (urllib.error.URLError, ConnectionError, OSError) as e:
+            if not isinstance(e, (urllib.error.URLError, ConnectionError, TimeoutError)) and (isinstance(e, PermissionError) or getattr(e, "errno", None) == 28):
+                # un fallo de disco local (permisos, disco lleno) no es «cliente cerrado»: no se reinicia la selección ni se tira el enlace con el cliente
+                if time.time() - _last_log.get("disco", 0) > 60:
+                    _last_log["disco"] = time.time()
+                    log_exc("Bucle principal (disco local)")
+                    ui.status("No se puede escribir en la carpeta de datos de LOL-E (permisos o disco lleno). Se reintenta.")
+                time.sleep(2)
+                continue
             net_fails += 1
             if lcu is not None and last_flow in ("GameStart", "InProgress", "Reconnect") and net_fails < 3:   # en plena partida el cliente puede ir muy justo: un tropiezo no es «cliente cerrado»
                 time.sleep(2)
@@ -1773,8 +1816,11 @@ def run(conf, champs, ui):
             ui.status("No encuentro el cliente de LoL. Reintentando…")
             time.sleep(3)
         except Exception as e:  # un fallo puntual no debe tumbar el programa
-            log_exc("Bucle principal")
-            diag(f"Fallo en el bucle: {type(e).__name__} {e}")
+            firma = f"{type(e).__name__}:{e}"[:120]
+            if time.time() - _last_log.get(firma, 0) > 60:   # el mismo fallo que se repite cada 2 s no llena el registro
+                _last_log[firma] = time.time()
+                log_exc("Bucle principal")
+                diag(f"Fallo en el bucle: {type(e).__name__} {e}")
             ui.status(f"Algo ha fallado al leer el cliente ({type(e).__name__}); se reintenta. El detalle está en Ajustes › «Abrir el registro de errores».")
             time.sleep(2)
 
@@ -1930,7 +1976,7 @@ def single_instance():
 
 def prune_cache(days=21):
     """Borra de la caché lo que lleva semanas sin usarse (builds y enfrentamientos de parches viejos)."""
-    for sub, dias in (("builds", days), ("matchups", days), ("live_samples", 14)):   # las muestras en vivo, solo dos semanas
+    for sub, dias in (("builds", days), ("matchups", days), ("live_samples", 14), ("sounds", days)):   # las muestras en vivo, solo dos semanas; los sonidos escalados del usuario se rehacen solos
         limit = time.time() - dias * 86400
         d = os.path.join(CACHE, sub)
         try:
@@ -2059,7 +2105,7 @@ def seed_cache():
 
 
 # módulos de la app que el ejecutable empaquetado debe poder importar (la prueba `ComprobacionDelEmpaquetado` los compara con los archivos de la carpeta)
-AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "auto_view", "ayuda", "backfill", "builds", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "form", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "pistas", "uso", "ui_uso", "reclog", "itemtext", "parche", "parche_stats", "patrones", "players", "randomizer", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "line_art", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_random", "ui_sections", "ui_views", "ui_vistazo", "ui_vs", "updater", "wrapped")
+AUTOTEST_MODULES = ("stats", "ui_stats", "analysis", "aram_builds", "augments", "auto_view", "ayuda", "backfill", "builds", "calibrar", "claves", "demo_cliente", "demo_data", "demo_mode", "duo", "form", "gui", "guide", "history", "items", "itemset", "learn", "live", "lol_advisor", "lpseries", "matchups", "meta", "novedades", "opgg_builds", "params", "pistas", "uso", "ui_uso", "reclog", "itemtext", "relato", "parche", "parche_stats", "patrones", "players", "randomizer", "readycheck", "rivals", "runes", "runesend", "safeio", "sesion", "shopping", "sounds", "spellsend", "line_art", "synergy", "temas", "tour", "trends", "ui_analysis", "ui_aram", "ui_build", "ui_claves", "ui_draft", "ui_game", "ui_guide", "ui_help", "ui_history", "ui_kit", "ui_live", "ui_lp", "ui_mayhem", "ui_opp", "ui_patch", "ui_player", "ui_pool", "ui_rail", "ui_random", "ui_sections", "ui_views", "ui_vistazo", "ui_vs", "updater", "wrapped")
 
 
 def autotest():

@@ -8,6 +8,7 @@ Qué hay y qué NO hay (honestidad):
 - Los picos de poder se dan por niveles de la definitiva y por el coste de los objetos de la build; el minuto exacto de cada objeto no se conoce.
 """
 import json, os, re, threading, time, urllib.request
+import safeio
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; LOL-E)"}
 _state = {}
@@ -49,7 +50,7 @@ def load(cache_dir, version, champ):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
         data = parse(json.loads(r.read().decode("utf8")))
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump(data, open(path, "w", encoding="utf-8"))
+    safeio.write(path, data)
     return data
 
 
@@ -183,7 +184,7 @@ def duel(mine, opp, nm, no, attr_m=None, attr_o=None, dmg_o=""):
     rm, ro = mana_rounds(mine), mana_rounds(opp)
     if rm is not None and ro is not None and abs(rm - ro) >= 1:
         out.append(("Maná", f"Con el maná de nivel 1 aguantas {rm} {'ronda' if rm == 1 else 'rondas'} de Q+W+E y {no} {ro}. " +
-                    ("Él se quedará sin recursos antes: presiona sin miedo." if rm < ro else "Tú tienes más margen: puedes insistir más."), "good" if rm > ro else "bad"))
+                    ("Él se quedará sin recursos antes: presiona sin miedo." if rm > ro else "Tú tienes menos margen: no insistas sin necesidad y cuida el maná."), "good" if rm > ro else "bad"))
     # valoraciones Meraki
     am, ao = attr_m or {}, attr_o or {}
     for key, label in (("mobility", "Movilidad"), ("control", "Control de masas"), ("toughness", "Aguante"), ("damage", "Daño")):

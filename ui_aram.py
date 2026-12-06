@@ -67,7 +67,7 @@ def header(an, host, a):
     ui.champ(row, m["champ"], 84, False, an.hx(ui.acc)).pack(side="left", padx=(0, 16))
     t = ui.frame(row)
     t.pack(side="left")
-    ui.lbl(t, "TÚ  ·  " + ("ARAM: MAYHEM" if a.get("queue") == 2400 else "ARAM"), 9, "dim", True).pack(anchor="w")
+    ui.lbl(t, "TÚ  ·  " + ("ARAM: MAYHEM" if a.get("queue") == 2400 else "ARAM"), 10, "dim", True).pack(anchor="w")
     ui.lbl(t, an.cname(m["champ"]), 24, "fg", True, True).pack(anchor="w")
     ui.lbl(t, f"Nivel {m['lvl']}  ·  {m['k']} / {m['d']} / {m['a']}", 11, "dim").pack(anchor="w")
     right = ui.frame(row)
@@ -80,7 +80,7 @@ def awards(an, host, a):
     """Los premios de la partida: quién fue el mejor de los 10 en cada cosa."""
     ui = an.ui
     players = list(a["players"].values())
-    ui.lbl(host, "PREMIOS DE LA PARTIDA", 9, "dim", True, anchor="w").pack(anchor="w", pady=(4, 4))
+    ui.lbl(host, "PREMIOS DE LA PARTIDA", 10, "dim", True, anchor="w").pack(anchor="w", pady=(4, 4))
     grid = ui.frame(host)
     grid.pack(fill="x", pady=(0, 8))
     ncols = 2 if an.gv.width < 640 else 3

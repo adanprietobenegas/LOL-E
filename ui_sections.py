@@ -56,7 +56,7 @@ def rank_block(ui, parent, title, rk):
     box = ctk.CTkFrame(parent, fg_color=PAL["card2"], corner_radius=12)
     inner = ui.frame(box)
     inner.pack(fill="x", padx=12, pady=12)
-    ui.lbl(inner, title.upper(), 9, "dim", True).pack(anchor="w")
+    ui.lbl(inner, title.upper(), 10, "dim", True).pack(anchor="w")
     row = ui.frame(inner)
     row.pack(anchor="w", pady=(4, 0))
     if rk:
@@ -108,7 +108,7 @@ class ProfileCard(Section):
             right.pack(fill="x", pady=(8, 0))
         else:
             right.pack(side="right", anchor="n")
-        ui.lbl(right, "ÚLTIMAS 5 PARTIDAS", 9, "dim", True).pack(anchor=side)
+        ui.lbl(right, "ÚLTIMAS 5 PARTIDAS", 10, "dim", True).pack(anchor=side)
         row = ui.frame(right)
         row.pack(anchor=side, pady=(4, 0))
         for w in info.get("form") or []:
@@ -335,7 +335,7 @@ class AchievementsCard(Section):
         inner = ui.frame(cell)
         inner.pack(fill="x", padx=12, pady=12)
         wl = getattr(self, "tile_wl", 200)
-        ui.lbl(inner, label.upper(), 9, "dim", True, anchor="w", wraplength=wl, justify="left").pack(anchor="w")
+        ui.lbl(inner, label.upper(), 10, "dim", True, anchor="w", wraplength=wl, justify="left").pack(anchor="w")
         ui.lbl(inner, value, 15, color, True, True, anchor="w", wraplength=wl, justify="left").pack(anchor="w", pady=(4, 0))
         if sub:
             ui.lbl(inner, sub, 10, "dim", anchor="w", wraplength=wl, justify="left").pack(anchor="w")
@@ -387,7 +387,7 @@ class AchievementsCard(Section):
         for i, (label, value, sub, color) in enumerate(tiles):
             self.tile(grid, i, cols, label, value, sub, color, span=(cols - i % cols) if i == len(tiles) - 1 else 1)   # la última, si queda sola, ocupa todo el ancho
         ui.lbl(c, "Datos de tu cliente de LoL. La posición exacta en el ranking de tu servidor no la da el cliente; el porcentaje de los "
-                  "retos sí es de tu servidor.", 9, "dim", anchor="w", wraplength=min(ctx["width"] - 90, 760), justify="left").pack(
+                  "retos sí es de tu servidor.", 10, "dim", anchor="w", wraplength=min(ctx["width"] - 90, 760), justify="left").pack(
             anchor="w", pady=(8, 0))
 
 
@@ -511,12 +511,12 @@ class PatchRisers(Section):
             ui.champ(cell, r["cid"], 40, False, ui.hexm(PAL["good"])).pack()
             ui.lbl(cell, name(r["cid"], ui.champs) if r["cid"] in ui.champs else "?", 10, "fg", True).pack()
             ui.lbl(cell, f"+{r['dwr']:.1f} %".replace(".", ","), 11, "good", True).pack()
-            ui.lbl(cell, f"{r['wr']:.1f} % victorias".replace(".", ","), 9, "dim").pack()
+            ui.lbl(cell, f"{r['wr']:.1f} % victorias".replace(".", ","), 10, "dim").pack()
             ui.tip(cell, f"{name(r['cid'], ui.champs) if r['cid'] in ui.champs else ''}: {r['wr']:.1f} % de victorias frente a {r['wr0']:.1f} % en el parche anterior "
                          f"({parche_stats.LANE_ES[r['lane']]}, {r['games']:,} partidas)".replace(",", "."))
         foot = ui.frame(c)
         foot.pack(fill="x", pady=(8, 0))
-        ui.lbl(foot, "Solo cambios que superan el margen de error" + (f" · {warn}" if warn else ""), 9, "dim").pack(side="left")
+        ui.lbl(foot, "Solo cambios que superan el margen de error" + (f" · {warn}" if warn else ""), 10, "dim").pack(side="left")
         link = ui.lbl(foot, "Ver todo ›", 10, "info", True)
         link.pack(side="right")
         ui.clickable(link, self.open_all)
@@ -587,7 +587,7 @@ class FormCard(Section):
             seg.pack(anchor="w", pady=(0, 8))
             seg.set(cur)
         tone = "bad" if any(r["tone"] == "bad" for r in t["rows"]) else "good" if any(r["tone"] == "good" for r in t["rows"]) else "dim"
-        ui.lbl(c, form.headline(t), 12, tone, True, anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(0, 8))
+        ui.lbl(c, form.headline(t), 12, tone, True, anchor="w", justify="left", wraplength=max(440, ctx["width"] - 90)).pack(anchor="w", pady=(0, 8))
         grid = ui.frame(c)
         grid.pack(anchor="w")
         for i, r in enumerate(t["rows"]):
@@ -595,13 +595,13 @@ class FormCard(Section):
             ui.lbl(grid, r["now_txt"], 12, r["tone"] if r["tone"] != "dim" else "fg", True, anchor="e").grid(row=i, column=1, sticky="e", padx=(0, 10), pady=2)
             arrow = "" if r["tone"] == "dim" else ("▲" if r["change"] > 0 else "▼")
             ui.lbl(grid, f"{arrow} {abs(r['change']) * 100:.0f} %".strip() if arrow else "≈", 11, r["tone"], True, anchor="w").grid(row=i, column=2, sticky="w", padx=(0, 10), pady=2)
-            ui.lbl(grid, f"antes {r['prev_txt']}", 10, "dim", anchor="w").grid(row=i, column=3, sticky="w", pady=2)
+            ui.lbl(grid, f"antes {r['prev_txt']}", 11, "dim", anchor="w").grid(row=i, column=3, sticky="w", pady=2)
         goal = form.next_goal(t)
         if goal:
-            ui.lbl(c, goal, 11, ui.acc, True, anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(8, 0))
+            ui.lbl(c, goal, 11, ui.acc, True, anchor="w", justify="left", wraplength=max(440, ctx["width"] - 90)).pack(anchor="w", pady=(8, 0))
         favor = form.strengths(t)
         if favor and any(r["tone"] == "bad" for r in t["rows"]):   # si nada ha empeorado, la frase de arriba ya habla de lo bueno
-            ui.lbl(c, favor, 11, "good", True, anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(4, 0))
+            ui.lbl(c, favor, 11, "good", True, anchor="w", justify="left", wraplength=max(440, ctx["width"] - 90)).pack(anchor="w", pady=(4, 0))
         try:
             strong = form.champion_strength(history_cached())
         except Exception:
@@ -609,11 +609,11 @@ class FormCard(Section):
         if strong and strong[0] in ui.champs:
             cid, (n1, w1), (n2, w2) = strong
             ui.lbl(c, f"Tu campeón de confianza: {name(cid, ui.champs)}, {w1} de {n1} ganadas frente a {w2} de {n2} con el resto.", 11, "good", True, anchor="w", justify="left",
-                   wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(4, 0))
+                   wraplength=max(440, ctx["width"] - 90)).pack(anchor="w", pady=(4, 0))
         w, n = t["wins"]
         pw, pn = t["prev_wins"]
         ui.lbl(c, f"Victorias: {w} de {n} (antes {pw} de {pn}). Se compara tu media de las últimas {n} partidas con la de las {pn} anteriores, solo de la Grieta y de más de 15 minutos.",
-               9, "dim", anchor="w", justify="left", wraplength=max(260, ctx["width"] - 90)).pack(anchor="w", pady=(8, 0))
+               9, "dim", anchor="w", justify="left", wraplength=max(440, ctx["width"] - 90)).pack(anchor="w", pady=(8, 0))
 
 
 class SelectRisers(PatchRisers):
@@ -755,8 +755,8 @@ class SummaryCard(Section):
         wl = max(100, min(220, (self.ctx["width"] - 110) // cols - 40))
         head = ui.frame(inner)
         head.pack(fill="x")
-        ui.lbl(head, label.upper(), 9, "dim", True, anchor="w", wraplength=wl, justify="left").pack(side="left")
-        ui.lbl(head, "▸", 9, "dim").pack(side="right")
+        ui.lbl(head, label.upper(), 10, "dim", True, anchor="w", wraplength=wl, justify="left").pack(side="left")
+        ui.lbl(head, "▸", 10, "dim").pack(side="right")
         ui.lbl(inner, value, 15, color, True, True, anchor="w", wraplength=wl, justify="left").pack(anchor="w", pady=(4, 0))
         if sub:
             ui.lbl(inner, sub, 10, "dim", anchor="w", wraplength=wl, justify="left").pack(anchor="w")
@@ -870,7 +870,7 @@ class SummaryCard(Section):
         self.slot = ui.frame(parent)
         self.slot.pack(fill="x")
         ui.lbl(parent, "Datos de tu cliente de LoL. Pulsa cualquier ficha para ver el detalle. La posición exacta en el ranking de tu servidor "
-                       "no la da el cliente; el puesto general es de op.gg.", 9, "dim", anchor="w",
+                       "no la da el cliente; el puesto general es de op.gg.", 10, "dim", anchor="w",
                wraplength=min(self.ctx["width"] - 90, 760), justify="left").pack(anchor="w", pady=(8, 0))
 
     def next_rank(self, rk):
@@ -901,7 +901,7 @@ class SummaryCard(Section):
         cur = pr.get("solo") or pr.get("flex")
         row = ui.frame(parent)
         row.pack(fill="x", pady=4)
-        ui.lbl(row, title.upper(), 9, "dim", True, width=110, anchor="w").pack(side="left")
+        ui.lbl(row, title.upper(), 10, "dim", True, width=110, anchor="w").pack(side="left")
         em = ui.emblem(rk["key"], 34)
         if em:
             ctk.CTkLabel(row, image=em, text="").pack(side="left", padx=(0, 8))
@@ -909,7 +909,7 @@ class SummaryCard(Section):
         if cur:
             row2 = ui.frame(parent)
             row2.pack(fill="x", pady=4)
-            ui.lbl(row2, "AHORA", 9, "dim", True, width=110, anchor="w").pack(side="left")
+            ui.lbl(row2, "AHORA", 10, "dim", True, width=110, anchor="w").pack(side="left")
             em2 = ui.emblem(cur["key"], 34)
             if em2:
                 ctk.CTkLabel(row2, image=em2, text="").pack(side="left", padx=(0, 8))
@@ -940,7 +940,7 @@ class SummaryCard(Section):
         for title, rk in (("Solo / Dúo", pr.get("solo")), ("Flexible", pr.get("flex"))):
             row = ui.frame(parent)
             row.pack(fill="x", pady=4)
-            ui.lbl(row, title.upper(), 9, "dim", True, width=84, anchor="w").pack(side="left")
+            ui.lbl(row, title.upper(), 10, "dim", True, width=84, anchor="w").pack(side="left")
             if not rk:
                 ui.lbl(row, "Sin clasificar", 11, "dim").pack(side="left")
                 continue
@@ -1016,7 +1016,7 @@ class SummaryCard(Section):
         ui = self.ui
         games = self.hist[:20]
         st = self.streaks() or {}
-        ui.lbl(parent, "ÚLTIMAS 20 PARTIDAS", 9, "dim", True, anchor="w").pack(anchor="w")
+        ui.lbl(parent, "ÚLTIMAS 20 PARTIDAS", 10, "dim", True, anchor="w").pack(anchor="w")
         ui.dots(parent, [e["w"] for e in games[::-1]], 12).pack(anchor="w", pady=(4, 8))
         w = sum(1 for e in games if e["w"])
         ui.lbl(parent, f"{w} {'victoria' if w == 1 else 'victorias'} y {len(games) - w} {'derrota' if len(games) - w == 1 else 'derrotas'} ({round(w / max(1, len(games)) * 100)} %). Mejor racha de victorias guardada: "
@@ -1043,7 +1043,7 @@ class SummaryCard(Section):
             ui.lbl(inner, m["name"], 12, "fg", True, True, width=150, anchor="w").pack(side="left")
             ui.lbl(inner, partidas(m["games"]), 10, "dim", width=76, anchor="w").pack(side="left")
             ui.lbl(inner, f"{wr * 100:.0f} %", 13, "good" if wr >= .5 else "bad", True, True, width=44).pack(side="left")
-            ui.lbl(inner, "▸", 9, "dim").pack(side="right", padx=(8, 0))
+            ui.lbl(inner, "▸", 10, "dim").pack(side="right", padx=(8, 0))
             ui.dots(inner, m["last"]).pack(side="right")
             slot = ui.frame(box)
             slot.pack(fill="x")
@@ -1115,7 +1115,7 @@ class PoolCard(Section):
             ui.champ(inner, cid, 48, True).pack()
             wr = w / g
             ui.lbl(inner, f"{wr:.0%}", 20, "good" if wr >= .5 else "bad", True, True).pack(pady=(4, 0))
-            ui.lbl(inner, f"{w} de {partidas(g)}", 9, "dim").pack(pady=(0, 4))
+            ui.lbl(inner, f"{w} de {partidas(g)}", 10, "dim").pack(pady=(0, 4))
             ui.bar(inner, [(wr, "good" if wr >= .5 else "bad")], 5, True).pack(fill="x", padx=8)
 
 
@@ -1249,7 +1249,7 @@ class TurnCard(Section):
                 ui.lbl(steps, "●" if i <= idx else "○", 9, ui.acc if i <= idx else "dim").pack(side="left")
                 ui.lbl(steps, f" {name}", 9, "fg" if i == idx else "dim", i == idx).pack(side="left")
                 if i < len(self.STEPS) - 1:
-                    ui.lbl(steps, " · " if narrow else "  ─  ", 9, "dim").pack(side="left")
+                    ui.lbl(steps, " · " if narrow else "  ─  ", 10, "dim").pack(side="left")
         else:
             ui.lbl(left, f"{r['mode']['group'] or 'Otro modo'}  ·  sin roles ni bans", 11, "dim").pack(anchor="w", pady=(2, 0))
         lines = sr and (comp_line(r.get("enemy_stats")) or comp_line(r.get("ally_stats")))
@@ -1391,7 +1391,7 @@ class DuoCard(Section):
             return   # sin historial juntos solo ayuda antes de elegir («Su momento»): al elegir sería una tarjeta vacía delante de las recomendaciones
         wrap = max(260, int(ctx["width"]) - 110)
         c = ui.card(self.box)
-        ui.lbl(c, "TU DÚO · " + who.upper(), 10, "dim", True, anchor="w").pack(anchor="w")
+        ui.lbl(c, "Tu dúo · " + who, 14, "fg", True, True, anchor="w").pack(anchor="w")
         ui.lbl(c, head[0] if head else "Habéis jugado menos de 3 partidas juntos: aún no hay historial que comparar.", 12, "fg", True,
                anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(4, 0))
         now = data and data["with_theirs"]
@@ -1444,7 +1444,7 @@ class DuoCard(Section):
                 grid.columnconfigure(n, weight=1, uniform="duo")
             else:
                 col.pack(fill="x", pady=(0, 6))
-            ui.lbl(col, title, 9, "dim", True, anchor="w", justify="left", wraplength=max(180, wrap // (len(cols) if side else 1))).pack(anchor="w", pady=(0, 4))
+            ui.lbl(col, title, 10, "dim", True, anchor="w", justify="left", wraplength=max(180, wrap // (len(cols) if side else 1))).pack(anchor="w", pady=(0, 4))
             for champs_, w, g in rows:
                 row = ui.frame(col)
                 row.pack(anchor="w", pady=2)
@@ -1719,7 +1719,7 @@ class Recs(Section):
         head = ui.frame(c)
         head.pack(fill="x", pady=(0, 8))
         ctk.CTkFrame(head, width=3, height=14, corner_radius=2, fg_color=ui.acc).pack(side="left", padx=(0, 8))
-        ui.lbl(head, "CAMBIO DE CAMPEÓN (BANQUILLO)" if self.kind() == "aram" else "RECOMENDADO PARA TI", 10, "fg", True).pack(side="left")
+        ui.lbl(head, "Cambio de campeón (banquillo)" if self.kind() == "aram" else "Recomendado para ti", 14, "fg", True, True).pack(side="left")
         if not compact:
             ui.seg(head, list(REC_VIEWS.values()), REC_VIEWS.get(ui.conf["rec_view"], "Carrusel"),
                    self.set_view, width=280, height=26).pack(side="right")
@@ -1886,7 +1886,7 @@ class Recs(Section):
         box = ui.frame(self.dyn)
         box.pack(fill="x", pady=(8, 0))
         if rest:
-            ui.lbl(box, "MÁS IDEAS", 9, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
+            ui.lbl(box, "MÁS IDEAS", 10, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
             row = ui.frame(box)
             row.pack(anchor="w")
             for c in rest:
@@ -2078,7 +2078,7 @@ class Recs(Section):
             right.pack(side="right", anchor="n")
             ui.lbl(right, str(pct), 18 if compact else 22, ui.acc, True, True).pack(anchor="e")
             if not compact:
-                ui.lbl(right, "afinidad", 9, "dim").pack(anchor="e")
+                ui.lbl(right, "afinidad", 10, "dim").pack(anchor="e")
             mid = ui.frame(inner)
             mid.pack(side="left", fill="x", expand=True, padx=12)
             ui.lbl(mid, f"{i}.  {name(c['cid'], ui.champs)}", 14, "fg", True, True).pack(anchor="w")
@@ -2177,7 +2177,7 @@ class Recs(Section):
                               hover_color=PAL["border"], command=self.flip_owned)
             b.pack(side="left", padx=(12, 0))
         items, why = self.list_items(self.list_tab)
-        ui.lbl(self.dyn, why, 9, "dim", anchor="w", justify="left", wraplength=max(260, self.width - 110)).pack(anchor="w", pady=(0, 8))
+        ui.lbl(self.dyn, why, 10, "dim", anchor="w", justify="left", wraplength=max(260, self.width - 110)).pack(anchor="w", pady=(0, 8))
         if not items:
             if items is not None:
                 ui.lbl(self.dyn, "Ningún campeón cumple los filtros. Abre «Filtros» y quita alguno.", 11, "dim").pack(anchor="w", pady=4)
@@ -2370,7 +2370,7 @@ class Recs(Section):
         def fill(host):
             breakdown_rows(ui, host, parts, score, scale, bw)
             ui.lbl(host, "La afinidad (0 a 100) es la suma de estos puntos sobre un máximo realista. Los pesos y su explicación están "
-                         "en «Datos» (se abre desde Ajustes).", 9, "dim", anchor="w", wraplength=bw + 150, justify="left").pack(anchor="w", pady=(8, 0))
+                         "en «Datos» (se abre desde Ajustes).", 10, "dim", anchor="w", wraplength=bw + 150, justify="left").pack(anchor="w", pady=(8, 0))
         more = ui.frame(body)
         more.pack(fill="x", pady=(8, 0))
         ui.fold(more, "Cómo se calcula la afinidad", fill, "puntos por apartado", "rec_breakdown", False)
@@ -2752,10 +2752,10 @@ class PlanCard(Section):
             row = ui.frame(c)
             row.pack(fill="x", pady=(6 if narrow else 4, 0))
             if narrow:
-                ui.lbl(row, label, 9, "dim", True, anchor="w").pack(anchor="w")
+                ui.lbl(row, label, 10, "dim", True, anchor="w").pack(anchor="w")
                 ui.lbl(row, text, 11, color, True, anchor="w", justify="left", wraplength=max(200, ctx["width"] - 90)).pack(anchor="w")
                 continue
-            ui.lbl(row, label, 9, "dim", True, width=130, anchor="w").pack(side="left", anchor="n", pady=(2, 0))
+            ui.lbl(row, label, 10, "dim", True, width=130, anchor="w").pack(side="left", anchor="n", pady=(2, 0))
             ui.lbl(row, text, 11, color, True, anchor="w", justify="left", wraplength=max(240, ctx["width"] - 230)).pack(side="left", fill="x", expand=True)
 
 
@@ -2850,7 +2850,7 @@ class CounterPicks(Section):
         ctk.CTkFrame(head, width=3, height=14, corner_radius=2, fg_color=ui.acc).pack(side="left", padx=(0, 8))
         ui.lbl(head, "MEJORES CAMPEONES CONTRA TUS RIVALES", 10, "fg", True).pack(side="left")
         ui.reg("sel.contra_rivales", head)
-        ui.lbl(c, "Solo cuenta el enfrentamiento (Lolalytics, todos los jugadores): no usa tu historial ni tu equipo, a diferencia de la afinidad.", 9, "dim",
+        ui.lbl(c, "Solo cuenta el enfrentamiento (Lolalytics, todos los jugadores): no usa tu historial ni tu equipo, a diferencia de la afinidad.", 10, "dim",
                anchor="w", justify="left", wraplength=max(260, ctx["width"] - 110)).pack(anchor="w", pady=(0, 6))
         cols = 2 if ctx["width"] < 620 else 3 if ctx["width"] < 980 else 5
         for cid, lane, mine in tg:
@@ -2944,7 +2944,7 @@ class CounterPicks(Section):
                 cell = ui.frame(line)
                 cell.pack(side="left", padx=(0, 12))
                 ui.champ(cell, x["cid"], 34, False, ui.hexm(PAL["good"] if x["cid"] in owned else PAL["edge"])).pack()
-                ui.lbl(cell, name(x["cid"], ui.champs)[:9], 9, "dim").pack()
+                ui.lbl(cell, name(x["cid"], ui.champs)[:9], 10, "dim").pack()
                 ui.lbl(cell, f"{x['wr']:.1f} %".replace(".", ","), 11, "good" if x["wr"] >= 50 else "bad", True).pack()
                 ui.tip(cell, f"{name(x['cid'], ui.champs)} gana el {x['wr']:.1f} % contra {name(cid, ui.champs)} ({x['games']:,} partidas)".replace(",", ".")
                        + ("\nLo tienes" if x["cid"] in owned else ""))

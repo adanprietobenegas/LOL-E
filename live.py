@@ -104,7 +104,7 @@ def summarize(d, champs, items_db=None):
         players.append({"cid": champ_id(p, champs), "name": p.get("championName") or "", "team": p.get("team") or "",
                         "me": idx in me_idx, "names": _names(p), "full": {x for x in (p.get("riotId"), p.get("summonerName")) if x}, "level": int(p.get("level") or 0),
                         "k": int(sc.get("kills") or 0), "d": int(sc.get("deaths") or 0), "a": int(sc.get("assists") or 0),
-                        "cs": int(sc.get("creepScore") or 0), "ward": float(sc.get("wardScore") or 0), "dead": bool(p.get("isDead")), "respawn": float(p.get("respawnTimer") or 0),
+                        "cs": int(sc.get("creepScore") or 0), "ward": float(sc["wardScore"]) if sc.get("wardScore") is not None else None, "dead": bool(p.get("isDead")), "respawn": float(p.get("respawnTimer") or 0),
                         "items": [i["itemID"] for i in sorted(items, key=lambda i: i.get("slot", 0))],
                         "value": item_value(items, items_db), "pos": p.get("position") or ""})
     teams = {"ORDER": dict(EMPTY_TEAM), "CHAOS": dict(EMPTY_TEAM)}
@@ -156,7 +156,7 @@ def itemization(players, items_db):
         for iid in p.get("items") or []:
             it = items_db.get(iid) or {}
             tags, gold = set(it.get("t") or []), int(it.get("g") or 0)
-            if tags & {"Trinket", "Consumable"}:
+            if tags & {"Trinket", "Consumable"} or ("Lane" in tags and "GoldPer" in tags):   # ni baliza, ni consumibles, ni el objeto de misión del apoyo (su oro no es poder)
                 continue
             if "SpellDamage" in tags:
                 ap += gold

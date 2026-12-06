@@ -14,6 +14,7 @@ Modelo de salida de `parse`:
   línea: {"runs": [[texto, negrita]], "text", "label", "before", "after", "trend": +1|-1|0}
 """
 import json, os, re, time, urllib.error, urllib.request
+import safeio
 from html.parser import HTMLParser
 
 # Interruptor de la pantalla «Parche»: encendida desde la 1.23.0 (el usuario la reservó hasta revisarla con un parche real; se revisó con el 26.23 el 22/11/2026).
@@ -579,8 +580,7 @@ def _read(path):
 
 def _write(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
+    safeio.write(path, data)
 
 
 def versions(cache_dir, force=False):

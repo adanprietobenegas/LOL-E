@@ -85,7 +85,7 @@ def _buy_hint(ui, snap, plan):
         order = shopping.build_order(st.get("items") or {}, lambda i: "Boots" in (ui.items.get(i) or {}).get("t", []), lambda i: shopping.is_quest(i, ui.items), lambda i: shopping.base_boots(i, ui.items))
         res = shopping.next_purchase(order, yo["items"], int(snap.get("gold") or 0), ui.items, CHOICE["skip"], CHOICE["pin"],
                                      shopping.candidate_pool(ui.items, st))
-        return (shopping.describe(res, ui.items), res["id"], res["affordable"], res["upcoming"], res["parked"]) if res else None
+        return (shopping.describe(res, ui.items, yo["items"]), res["id"], res["affordable"], res["upcoming"], res["parked"]) if res else None
     except Exception:
         core.log_exc("Siguiente compra")
         return None
@@ -434,7 +434,7 @@ class LiveView:
             cell = ui.frame(objs)
             cell.pack(side="left", expand=True, fill="x")
             if not compact_obj:
-                ui.lbl(cell, title, 9, "dim").pack()
+                ui.lbl(cell, title, 10, "dim").pack()
             self.obj_title[key] = title
             self.obj[key] = ui.lbl(cell, f"{title} 0·0" if compact_obj else "0 · 0", 11 if compact_obj else 12, "dim", True)
             self.obj[key].pack()
@@ -489,7 +489,7 @@ class LiveView:
                     self.cells[(key, i)] = cell
         else:
             for key, n, title in (("other", other_n, "RIVALES"), ("mine", mine_n, "TU EQUIPO")):
-                ui.lbl(self.board, title, 9, "dim", True, anchor="w").pack(anchor="w", pady=(8, 2))
+                ui.lbl(self.board, title, 10, "dim", True, anchor="w").pack(anchor="w", pady=(8, 2))
                 for i in range(n):
                     cell = PlayerCell(ui, self.board, "L", cw, maxref)
                     cell.frame.pack(fill="x", pady=4)
@@ -548,7 +548,8 @@ class LiveView:
         items = live.itemization(other, ui.items or {})
         self._damage(live.damage_split(items))
         self._threats([p for p in live.threats(snap["players"], kother, 3) if not opp_cid or p["cid"] != opp_cid][:2])   # tu rival de línea ya está en su barra
-        frases = [f for f in live.reading(items, mine=core.lean(champ) if champ else 0.0) if not f.startswith("Daño del equipo rival")]   # va en barra
+        apoyo = (plan or {}).get("role") in ("SUPPORT", "UTILITY")   # un apoyo no pega lo bastante para que «le afecta poco» le diga algo útil
+        frases = [f for f in live.reading(items, mine=0.0 if apoyo or not champ else core.lean(champ)) if not f.startswith("Daño del equipo rival")]   # va en barra
         if self.counter.last:   # la sugerencia ya dice qué acumulan: no se repite
             frases = [f for f in frases if not f.startswith("Acumulan")]
         self._text(self.reading, "reading_on", " ".join(frases) + "  (orientativo)" if frases else "", 6)

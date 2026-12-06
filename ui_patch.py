@@ -372,7 +372,7 @@ class PatchView:
         left = ui.frame(row)
         left.pack(side="left", fill="x", expand=True)
         ctk.CTkFrame(left, width=3, height=1, fg_color="transparent").pack()
-        self.label(left, "NOTAS OFICIALES DE RIOT · EN ESPAÑOL", 9, "dim", True).pack(anchor="w")
+        self.label(left, "Notas oficiales de Riot · en español", 13, "fg", True, display=True).pack(anchor="w")
         self.label(left, f"Parche {v}" if v else "Parche", 26, "fg", True).pack(anchor="w", pady=(0, 2))
         sub = es_date(data["date"]) if data else ("Buscando el último parche…" if not self.versions else "")
         if data and data["authors"]:
@@ -496,7 +496,7 @@ class PatchView:
         # resumen del diseñador (plegado) y fichas de recuento
         if d["intro"]:
             c = ui.card(self.content)
-            self.label(c, "NOTA DE LOS DISEÑADORES", 9, "dim", True).pack(anchor="w")
+            self.label(c, "Nota de los diseñadores", 13, "fg", True, display=True).pack(anchor="w")
             full = "\n\n".join(d["intro"])
             short = d["intro"][0]
             state = {"open": False}
@@ -512,7 +512,7 @@ class PatchView:
                     tog.configure(text="Plegar ▴" if state["open"] else "Leerla entera ▾")
                 tog.bind("<Button-1>", lambda e: flip())
             if d["designers"]:
-                self.label(c, "  ·  ".join(d["designers"]), 9, "dim").pack(anchor="w", pady=(8, 0))
+                self.label(c, "  ·  ".join(d["designers"]), 10, "dim").pack(anchor="w", pady=(8, 0))
         self.tiles(secs)
         self.yours(secs)
         self.glance(secs)

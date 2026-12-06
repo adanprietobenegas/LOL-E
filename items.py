@@ -1,5 +1,6 @@
 """Objetos del juego (Data Dragon, oficial de Riot): nombre, coste, descripción corta e icono, en español."""
 import html, json, os, re, urllib.request
+import safeio
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; LOL-E)"}
 SCHEMA = 6   # 6: añade «s» (stats) y «p» (pasivas y activas resumidas) para un único globo en todas las pantallas; 5: añade «sr» (se vende en la Grieta); 4: añade «from» (la receta de cada objeto, con repetición)
@@ -30,7 +31,7 @@ def load(cache_dir, version):
                       "sr": bool((v.get("maps") or {}).get("11", True)) and (v.get("gold") or {}).get("purchasable", True) and v.get("inStore", True), "x": _effects(v.get("description", ""))}
              for k, v in data.items()}
     os.makedirs(cache_dir, exist_ok=True)
-    json.dump({"version": version, "schema": SCHEMA, "items": items}, open(path, "w", encoding="utf-8"))
+    safeio.write(path, {"version": version, "schema": SCHEMA, "items": items})
     return items
 
 

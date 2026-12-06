@@ -257,13 +257,13 @@ class HistoryView:
         cell.grid(row=i // cols, column=i % cols, columnspan=span, sticky="nsew", padx=4, pady=4)
         inner = ui.frame(cell)
         inner.pack(fill="x", padx=12, pady=8)
-        lab = ui.lbl(inner, label.upper(), 9, "dim", True, anchor="w")
+        lab = ui.lbl(inner, label.upper(), 10, "dim", True, anchor="w")
         lab.pack(anchor="w")
         if ayuda.glossary(label):
             ui.tip(lab, ayuda.glossary(label))
         ui.lbl(inner, value, 17, color, True, True, anchor="w").pack(anchor="w", pady=(2, 0))
         if sub:
-            ui.lbl(inner, sub, 9, "dim", anchor="w", wraplength=170, justify="left").pack(anchor="w")
+            ui.lbl(inner, sub, 10, "dim", anchor="w", wraplength=170, justify="left").pack(anchor="w")
 
     def render_summary(self, games):
         ui = self.ui
@@ -301,7 +301,7 @@ class HistoryView:
             self.tile(grid, i, cols, *t, span=(cols - i % cols) if i == len(tiles) - 1 else 1)   # la última ficha, si queda sola en su fila, ocupa todo el ancho
         strip = ui.frame(self.summary_host)
         strip.pack(fill="x", pady=(8, 0))
-        ui.lbl(strip, "ÚLTIMAS 20", 9, "dim", True).pack(side="left", padx=(4, 12))
+        ui.lbl(strip, "ÚLTIMAS 20", 10, "dim", True).pack(side="left", padx=(4, 12))
         ui.dots(strip, [e["w"] for e in ordered[:20][::-1]]).pack(side="left")
         self.session_lines(self.all)
         self.wrapped_block()
@@ -334,7 +334,7 @@ class HistoryView:
             two.columnconfigure(1, weight=1, uniform="two")
         left = ui.frame(two)
         left.grid(row=0, column=0, sticky="nsew", padx=(4, 12))
-        ui.lbl(left, "CAMPEONES MÁS JUGADOS", 9, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
+        ui.lbl(left, "CAMPEONES MÁS JUGADOS", 10, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
         cnt, win = Counter(e["c"] for e in games), Counter(e["c"] for e in games if e["w"])
         for cid, g in cnt.most_common(5):
             row = ui.frame(left)
@@ -349,7 +349,7 @@ class HistoryView:
             right.grid(row=0, column=1, sticky="nsew", padx=(12, 4))
         else:
             right.grid(row=1, column=0, sticky="nsew", padx=4, pady=(12, 0))
-        ui.lbl(right, "POR MODO", 9, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
+        ui.lbl(right, "POR MODO", 10, "dim", True, anchor="w").pack(anchor="w", pady=(0, 4))
         modes = Counter(mode_of(e) for e in games)
         mw = Counter(mode_of(e) for e in games if e["w"])
         for name, g in modes.most_common(6):
@@ -391,7 +391,7 @@ class HistoryView:
             tw = max(200, (self.width - 110) // cols - 24)
 
             def section(title, rows):
-                ui.lbl(body, title, 9, "dim", True, anchor="w").pack(anchor="w", pady=(6, 2))
+                ui.lbl(body, title, 10, "dim", True, anchor="w").pack(anchor="w", pady=(6, 2))
                 grid = ui.frame(body)
                 grid.pack(fill="x")
                 for k in range(cols):
@@ -401,9 +401,9 @@ class HistoryView:
                     cell.grid(row=n // cols, column=n % cols, sticky="nsew", padx=4, pady=4)
                     inner = ui.frame(cell)
                     inner.pack(fill="x", padx=12, pady=8)
-                    ui.lbl(inner, r["title"].upper(), 9, "dim", True, anchor="w").pack(anchor="w")
+                    ui.lbl(inner, r["title"].upper(), 10, "dim", True, anchor="w").pack(anchor="w")
                     ui.lbl(inner, r["value"], 15, r["tone"] if r["tone"] != "dim" else "fg", True, True, anchor="w", wraplength=tw, justify="left").pack(anchor="w")
-                    ui.lbl(inner, r["detail"], 9, "dim", anchor="w", wraplength=tw, justify="left").pack(anchor="w")
+                    ui.lbl(inner, r["detail"], 10, "dim", anchor="w", wraplength=tw, justify="left").pack(anchor="w")
             section("LO ÚTIL PARA MEJORAR", wrapped.useful(s, champ_name))
             section("CURIOSIDADES", wrapped.curious(s, champ_name))
             msg = ui.lbl(body, "", 10, "good", anchor="w")
@@ -821,5 +821,5 @@ class HistoryView:
             if names:
                 ui.lbl(inner, "Objetos: " + ", ".join(names), 10, "dim", anchor="w", justify="left",
                        wraplength=min(self.width - 130, 760)).pack(anchor="w", pady=(8, 0))
-        ui.lbl(inner, f"Partida del {fecha(e['t'])} · número {e['id']}", 9, "dim", anchor="w").pack(anchor="w", pady=(8, 0))
+        ui.lbl(inner, f"Partida del {fecha(e['t'])} · número {e['id']}", 10, "dim", anchor="w").pack(anchor="w", pady=(8, 0))
         return d
