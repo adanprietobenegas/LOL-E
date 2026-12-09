@@ -229,6 +229,46 @@ class Recs(ListasDeRecomendaciones, Section):
         out.sort(key=order)
         return out
 
+    def situaciones(self):
+        """«Según tu equipo»: alternativas SOLO cuando al equipo le falta algo de verdad (ninguna fuente de un tipo de daño, o ningún tanque).
+        Con una sola fuente de daño mágico, por ejemplo, no se empuja a otro mago: el primero de la lista sigue siendo tu mejor opción."""
+        ui = self.ui
+        sit = self.r.get("situaciones") or []
+        porcid = {c["cid"]: c for c in self.pool()}
+        sit = [(s, [porcid[c] for c in s["cids"] if c in porcid]) for s in sit]
+        sit = [(s, cs) for s, cs in sit if cs]
+        if not sit:
+            return
+        box = ui.frame(self.dyn)
+        box.pack(fill="x", pady=(10, 0))
+        ui.lbl(box, "SEGÚN TU EQUIPO", 10, "dim", True, anchor="w").pack(anchor="w", pady=(0, 3))
+        for s, cs in sit:
+            ui.lbl(box, s["texto"], 10, "fg", anchor="w", justify="left", wraplength=max(240, self.width - 80)).pack(anchor="w")
+            row = ui.frame(box)
+            row.pack(anchor="w", pady=(3, 4))
+            for c in cs:
+                cell = ui.frame(row)
+                cell.pack(side="left", anchor="n", padx=(0, 10))
+                icon = ui.champ(cell, c["cid"], 34, False)
+                icon.pack()
+                full = nucleo.name(c["cid"], ui.champs)
+                ui.lbl(cell, full if len(full) <= 11 else full[:10] + "…", 9, "fg", width=72).pack()
+                ui.lbl(cell, self.pct_text(c), 10, ui.acc, True).pack()
+                ui.tip(icon, full + ("\n" + " · ".join(c["why"][:3]) if c.get("why") else ""))
+                if ui.conf["rec_view"] != "listas" or ui.conf["compact"]:
+                    ui.clickable(cell, lambda c=c: self.ir_a(c))   # el carrusel (o la lista) salta a ese campeón; si no cabía entre los visibles, se amplían
+
+    def ir_a(self, cand):
+        """Salta a un campeón de «Según tu equipo»: si queda fuera de las recomendaciones que se ven, se muestran las que hagan falta hasta él."""
+        ids = [c["cid"] for c in self.ranked()]
+        if cand["cid"] not in ids:
+            return
+        i = ids.index(cand["cid"])
+        if i >= self.shown_n():
+            self.extra += i + 1 - self.shown_n()
+        self.sel = i
+        self.render(fade=True)
+
     def more_ideas(self):
         """«Más ideas»: las siguientes recomendaciones en una fila de retratos con su afinidad, y la opción de verlas como lista."""
         ui = self.ui
@@ -330,6 +370,7 @@ class Recs(ListasDeRecomendaciones, Section):
         self.pages, self.cur_page, self.hero_lab, self.cells, self.list_hero = {}, None, None, [], None
         if ui.conf["rec_view"] == "listas" and not ui.conf["compact"] and self.kind() == "sr":
             self.lists_view()
+            self.situaciones()
             return
         ui.root.after(90, self.fit_hero)
         if not self.vis and not self.r["cands"]:  # nada que comparar todavía (por ejemplo, un banquillo de ARAM aún vacío)
@@ -345,6 +386,7 @@ class Recs(ListasDeRecomendaciones, Section):
             self.list_view()
         else:
             self.carousel(fade)
+        self.situaciones()
 
     def refilter(self, fade):
         for pg in self.pages.values():

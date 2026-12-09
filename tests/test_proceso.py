@@ -232,6 +232,21 @@ class Documentacion(unittest.TestCase):
     def test_el_estado_dice_que_version_esta_publicada(self):
         self.assertRegex(self.leer("CONTINUAR.md"), r"Publicado en GitHub: \*{0,2}\d+\.\d+\.\d+")
 
+    def test_el_leeme_del_zip_no_fija_una_version(self):
+        """Va dentro del zip de cada versión: un número escrito a mano se queda viejo (decía 1.11.2 en la 1.37)."""
+        import re
+        self.assertNotRegex(self.leer("LEEME_PRIMERO.txt"), r"1\.\d{1,2}\.\d{1,2}")
+
+    def test_la_guia_visual_y_el_empaquetado_usan_las_mismas_imagenes(self):
+        import re
+        plantilla = self.leer("guia.template.html")
+        claves = set(re.findall(r"\{\{(IMG_[A-Z]+)\}\}", plantilla))
+        empaquetado = open(os.path.join(ROOT, "build_release.py"), encoding="utf-8").read()
+        pares = dict(re.findall(r'\("(IMG_[A-Z]+)", "(\w+)"\)', empaquetado))
+        self.assertEqual(claves, set(pares), "las imágenes de guia.template.html y las de build_release.py no coinciden")
+        for imagen in pares.values():
+            self.assertTrue(os.path.exists(os.path.join(ROOT, "docs", "img", imagen + ".png")), f"falta docs/img/{imagen}.png")
+
 
 class Versiones(unittest.TestCase):
     def test_la_version_tiene_notas_y_documentacion(self):

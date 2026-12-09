@@ -366,6 +366,8 @@ class GameView:
         if claves.for_champ((ui.champs.get(cid) or {}).get("icon")):
             self.mark("Claves")
         ui_claves.block(ui, host, cid, self.width - 110, in_game=plan.get("state") == "game")   # claves del campeón (evoluciones, acumulaciones, formas…) en cualquier modo
+        import ui_guias
+        ui_guias.block(ui, host, cid, self.width - 110, plan.get("opp") or 0, in_game=plan.get("state") == "game")   # guía escrita a mano, solo si el campeón tiene ficha
         if plan.get("opp") and lane:
             self.mark("Enfrentamiento")
         self.matchup_block(plan, lane)

@@ -598,3 +598,9 @@ Cada versión se publicó con el sí del usuario. Lo que no está en `CONTINUAR.
 - arreglo: «Si esquivabas una partida, LOL-E daba por terminada la anterior (la reanalizaba, esperaba y podía borrar su variación de PL). Ya no.»
 - arreglo: «Corregido un fallo raro que podía dejar la ventana congelada para siempre (un objeto de la interfaz se destruía desde otro
   hilo mientras la ventana esperaba a ese hilo).»
+
+## Desde la 1.34.0 (nota añadida el 09/12/2026)
+
+Este archivo dejó de recibir entradas por sesión tras la 1.33.2. Lo posterior está en: `novedades.py` y `docs/NOTAS_DE_VERSION.txt` (qué cambia en
+cada versión, 1.34.0 a 1.38.0), `docs/CONTINUAR.md` §9 (registro de actualizaciones con el porqué y lo visto en real) y `docs/GRANDES_CAMBIOS.md`
+(el plan escalable: reparto de módulos, migraciones, comprobación del proceso). Para saber qué pasó en una fecha concreta, `git log`.

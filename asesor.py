@@ -137,13 +137,66 @@ def eff_weights(conf):
     return w
 
 
+def familiarity(P, cid, mmax):
+    """De 0 a 1: cuánto conoces un campeón. Lo máximo de tus partidas (8 o más = todo) y de tu maestría respecto a tu campeón más jugado (raíz, como en la puntuación)."""
+    g = max(P["stats"].get(cid, [0, 0])[0], P["season"].get(cid, [0, 0])[0])
+    return max(min(1.0, g / 8), min(1.0, (P["mastery"].get(cid, 0) / max(mmax, 1)) ** 0.5))
+
+
+def pocos_datos(allies, enemies, champs):
+    """De 0 a 1: cuánto FALTA por saber de la partida. Con la selección vacía (primer pick) es 1; con seis campeones ya elegidos entre los dos equipos, 0.
+    Sin datos de equipo ni de rival, lo único fiable es lo tuyo (maestría, victorias) y lo que va bien en el meta: se les da más peso y a lo demás, menos."""
+    n = sum(1 for x in list(allies) + list(enemies) if x in champs)
+    return 1.0 - min(1.0, n / 6)
+
+
+def bonus_scale(fam):
+    """Lo que no depende de ti (meta, composición del equipo, flexibilidad) pesa entero con un campeón que dominas y 0,4 con uno que no has tocado:
+    una recomendación «para ti» no debe salir solo de lo que le falta al equipo o de lo que va bien en el meta."""
+    return 0.4 + 0.6 * fam
+
+
+def fuentes_de_dano(ids, champs):
+    """(físico, mágico): cuántas «fuentes» de cada tipo tiene un equipo. Un aliado de mucho daño y de un solo tipo cuenta casi 1; uno de poco daño, menos;
+    uno mixto, algo de cada."""
+    ad = ap = 0.0
+    for a in ids:
+        d, l = _attr(champs[a], "damage") / 3, lean(champs[a])
+        if l > 0.2:
+            ad += d * l
+        elif l < -0.2:
+            ap += d * -l
+        else:
+            ad += 0.4 * d
+            ap += 0.4 * d
+    return ad, ap
+
+
+HUECO = 0.6   # por debajo de esto un tipo de daño «no tiene fuente»: ni un mago de poco daño llega
+
+
+def hueco_de_dano(ids, champs):
+    """('mag' | 'fis' | '', fuerza de 0 a 1): el tipo de daño que le falta a un equipo. Solo con 3 o más aliados elegidos, con al menos dos fuentes del otro
+    tipo y ninguna del que falta; con UNA fuente de ese tipo ya no hay hueco (decisión del 09/12/2026: antes se empujaba a magos aun con uno en el equipo)."""
+    if len(ids) < 3:
+        return "", 0.0
+    ad, ap = fuentes_de_dano(ids, champs)
+    fuerza = min(1.0, (len(ids) - 2) / 2)
+    if ap < HUECO <= 1.5 <= ad:
+        return "mag", (1 - ap / HUECO) * fuerza
+    if ad < HUECO <= 1.5 <= ap:
+        return "fis", (1 - ad / HUECO) * fuerza
+    return "", 0.0
+
+
 def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
     """Puntos de un campeón y su desglose: {factor: puntos}. Todo sale de conf['weights'] y conf['params']."""
     w, c, why = eff_weights(conf), champs[cid], []
     prior = getp(conf, "winrate_prior")
     parts = {}
     m = P["mastery"].get(cid, 0)
-    parts["mastery"] = w["mastery"] * min(m / max(mmax, 1), 1.0) ** 0.5   # raíz: con un main de 1,5 M, uno de 100 k vale 0,26 y no 0,07
+    pd = pocos_datos(allies, enemies, champs)   # 1 = primer pick, 0 = ya se sabe casi todo
+    parts["mastery"] = w["mastery"] * (1 + 0.3 * pd) * min(m / max(mmax, 1), 1.0) ** 0.5   # raíz: con un main de 1,5 M, uno de 100 k vale 0,26 y no 0,07
     if m:
         why.append(f"maestría {m // 1000}k")
     # primero tu historial en este rol; si no hay, lo que tenga mas muestra entre el historial local y la temporada
@@ -171,30 +224,34 @@ def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
     tanks = sum(1 for a in ids if "Tank" in champs[a]["tags"])
     comp = 0.0
     if tanks == 0 and "Tank" in c["tags"] and len(ids) >= 2:   # crece con los aliados ya elegidos (2: poco; 4: todo), sin el escalón de antes en 3
-        comp += 0.6 * min(1.0, (len(ids) - 1) / 3)
+        comp += 0.45 * min(1.0, (len(ids) - 1) / 3)   # 0,6 antes: un equipo sin tanque es corriente y no siempre falla; empuja menos, igual que el hueco de daño
         if len(ids) >= 3:
             why.append("te falta un tanque")
-    # daño: cuánto se carga el equipo a un tipo, ponderado por cuánto daño hace cada aliado (un apoyo de poco daño casi no cuenta) y graduado de 0 a 1
-    need = max(-1.0, min(1.0, sum(lean(champs[a]) * _attr(champs[a], "damage") / 3 for a in ids) / 3))
-    if need:
-        dmg_c = _attr(c, "damage") / 3   # un campeón de poco daño no arregla un equipo cargado a un lado
+    # daño: solo cuenta si al equipo le falta UNA fuente entera de un tipo (nadie hace daño mágico, o nadie físico). Con una sola fuente ya basta:
+    # el resto se arregla con objetos (una Cuchilla negra, unas botas), así que un equipo con un mago y tres de físico NO necesita otro mago.
+    hole, hs = hueco_de_dano(ids, champs)
+    if hole:
+        dmg_c = _attr(c, "damage") / 3   # un campeón de poco daño no arregla el hueco
         side = lean(c)
         if abs(side) > 0.2:
-            if side * need < 0:
-                comp += 0.7 * abs(need) * max(dmg_c, 0.34)
-                if abs(need) >= 0.5:
-                    why.append("aporta daño mágico" if need > 0 else "aporta daño físico")
+            if (hole == "mag") == (side < 0):
+                comp += 0.5 * hs * max(dmg_c, 0.34)
+                if hs >= 0.4:
+                    why.append("cubre la falta de daño mágico" if hole == "mag" else "cubre la falta de daño físico")
             else:
-                comp -= 0.5 * abs(need)
+                comp -= 0.3 * hs
     ctrl = [_attr(champs[a], "control") for a in ids]
     if ctrl and sum(ctrl) / len(ctrl) < 1.5 and _attr(c, "control", 0) >= 3:
         comp += 0.5; why.append("aporta control")
-    parts["comp"] = w["comp"] * comp
-    if pend >= 2 and len(c.get("pos", [])) >= 2:  # quedan picks rivales: un campeon flexible no revela tu linea
-        parts["comp"] += w["comp"] * 0.3; why.append("elección flexible")
+    fam = familiarity(P, cid, mmax)
+    k = bonus_scale(fam)
+    parts["comp"] = w["comp"] * (1 - 0.3 * pd) * (comp * k if comp > 0 else comp * (1 - 0.5 * fam))   # lo que sumas por la composición, según lo familiar; lo que restas, menos si lo dominas
+    jugadas = sum(1 for r in ("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "SUPPORT") if P["rstats"].get((cid, r), (0, 0))[0] > 0)
+    if pend >= 2 and len(c.get("pos", [])) >= 2 and jugadas >= 2:  # quedan picks rivales: uno flexible no revela tu línea (solo si ya lo has jugado en más de una)
+        parts["comp"] += w["comp"] * (1 - 0.3 * pd) * 0.3 * k; why.append("elección flexible")
     ebal = sum(lean(champs[e]) for e in enemies if e in champs)
     if ebal > 1.0 and c["info"]["defense"] >= 7:
-        parts["comp"] += w["comp"] * 0.5; why.append("resiste su daño físico")
+        parts["comp"] += w["comp"] * (1 - 0.3 * pd) * 0.5 * k; why.append("resiste su daño físico")
     parts["counter"] = 0.0
     if lane_opp:  # tu historial contra el rival de tu linea
         mg, mw = P["matchups"].get((cid, lane_opp), [0, 0])
@@ -247,6 +304,36 @@ def my_turn(session):
             if a.get("actorCellId") == me and a.get("isInProgress") and not a.get("completed"):
                 return a.get("type")  # "ban" o "pick"
     return None
+
+
+def situaciones(cands, allies, champs, n=3, enemies=()):
+    """Cuándo encajaría OTRO campeón aparte del primero: lo que de verdad le falta al equipo. Solo si no hay NINGUNA fuente de un tipo de daño (o ningún tanque)
+    con tres o más aliados elegidos; con una sola ya no sale nada. Son alternativas entre tus candidatos de la línea, ordenadas por tu afinidad."""
+    ids = [a for a in allies if a in champs]
+    pool = [c for c in cands if not c["off_role"] and c["cid"] in champs]
+    out = []
+    hole, hs = hueco_de_dano(ids, champs)
+    if hole and hs >= 0.4:
+        ok = (lambda c: lean(champs[c["cid"]]) < -0.2) if hole == "mag" else (lambda c: lean(champs[c["cid"]]) > 0.2)
+        picks = [c["cid"] for c in pool if ok(c) and _attr(champs[c["cid"]], "damage") >= 2][:n]
+        if picks:
+            out.append({"clave": "dano_" + hole, "cids": picks,
+                        "texto": "A tu equipo apenas le queda daño mágico (ninguno de los elegidos lo hace de verdad). Si quieres cubrirlo:" if hole == "mag"
+                        else "A tu equipo apenas le queda daño físico (ninguno de los elegidos lo hace de verdad). Si quieres cubrirlo:"})
+    if len(ids) >= 3 and not any("Tank" in champs[a]["tags"] for a in ids):
+        picks = [c["cid"] for c in pool if "Tank" in champs[c["cid"]]["tags"]][:n]
+        if picks:
+            out.append({"clave": "tanque", "cids": picks, "texto": "Tu equipo no tiene ningún tanque. Si quieres hacer de frontal:"})
+    en = [e for e in enemies if e in champs]
+    if len(en) >= 3:   # los rivales no hacen un tipo de daño (ninguna fuente de verdad): toda la defensa de ese tipo que compres rinde frente a todo su daño
+        ehole, ehs = hueco_de_dano(en, champs)
+        if ehole and ehs >= 0.5:
+            picks = [c["cid"] for c in pool if champs[c["cid"]]["info"]["defense"] >= 7][:n]
+            if picks:
+                que, defensa = ("mágico", "la armadura") if ehole == "mag" else ("físico", "la resistencia mágica")
+                out.append({"clave": "rivales_fisicos" if ehole == "mag" else "rivales_magicos", "cids": picks,
+                            "texto": f"Los rivales {'' if len(en) >= 5 else '(por ahora) '}casi no hacen daño {que}: {defensa} te da mucho más. Si quieres aprovecharlo:"})
+    return out
 
 
 def comp_stats(ids, champs, tips=False):
@@ -524,7 +611,9 @@ def _advise(session, champs, P, conf, mode):
         if m:
             n_m = m.get("games") or 0
             wr_adj = meta_adjust(m["wr"], n_m)   # con pocas partidas se acerca a lo esperable para esa muestra (ver meta_adjust)
-            parts["meta"] = w.get("meta", 0) * max(-1.0, min(1.0, (wr_adj - 50) / 4))
+            parts["meta"] = w.get("meta", 0) * (1 + 0.3 * pocos_datos(allies, enemies, champs)) * max(-1.0, min(1.0, (wr_adj - 50) / 4))
+            if parts["meta"] > 0:
+                parts["meta"] *= bonus_scale(familiarity(P, cid, mmax))   # el meta suma menos si no conoces el campeón (restar por débil no cambia)
             if wr_adj >= strong:
                 why.append(f"meta fuerte ({m['wr']:.1f} %)".replace(".", ","))
             elif wr_adj <= weak:
@@ -552,6 +641,7 @@ def _advise(session, champs, P, conf, mode):
                       "vs": [(e, *P["matchups"][(cid, e)]) for e in enemies if (cid, e) in P["matchups"]],
                       "build": build_tips(champs[cid], ens, als)})
     res = _result(session, champs, P, conf, mode, role, allies, enemies, lane_opp, bans, taken | hovered | ({my_champion(session)[0]} - {0}), cands, ens, als)
+    res["situaciones"] = situaciones(cands, allies, champs, enemies=enemies)   # alternativas según lo que le falta al equipo (vacío si no le falta nada)
     res["lane_opp_auto"] = auto_opp   # la ventana lo necesita para ofrecer «Auto» aunque estés viendo otro rival
     res["lane_opp_guess"] = bool(guessed)   # es una suposición: la pantalla lo dice
     return res

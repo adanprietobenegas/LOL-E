@@ -605,10 +605,10 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertIsNone(self.live.duel({"players": []}, darius["cid"]))
         txt = self.live.duel_line(yo, rival, "Darius")
         self.assertEqual(txt, "Tu rival directo, Darius: nivel 13 (tú 13) · objetos 5,7k (tú 5,1k) · 6/3/2.")   # 600 de diferencia (10 %): no se opina
-        self.assertIn("Va por delante en objetos.", self.live.duel_line({**yo, "value": 4000}, {**rival, "value": 5700}, "Darius"))
+        self.assertIn("Tu rival va por delante en objetos.", self.live.duel_line({**yo, "value": 4000}, {**rival, "value": 5700}, "Darius"))
         parejo = self.live.duel_line({**yo, "value": 5000}, {**rival, "value": 5300}, "Darius")
         self.assertNotIn("por delante", parejo)                                   # 300 de diferencia: ruido
-        self.assertIn("Vas por delante", self.live.duel_line({**yo, "value": 8000}, {**rival, "value": 5000}))
+        self.assertIn("Tú vas por delante", self.live.duel_line({**yo, "value": 8000}, {**rival, "value": 5000}))
 
     def test_las_piezas_ya_gastadas_no_se_dan_por_tuyas(self):
         import shopping
@@ -976,7 +976,7 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertIsNone(self.live.damage_split({"ad": 900, "ap": 500}))                      # con poco oro no hay barra
         self.assertEqual(self.live.duel_note({"value": 5000}, {"value": 5300}), "")             # ruido
         self.assertEqual(self.live.duel_note({"value": 5000}, {"value": 0}), "")                # rival sin ver
-        self.assertEqual(self.live.duel_note({"value": 8000}, {"value": 5000}), "Vas por delante en objetos.")
+        self.assertEqual(self.live.duel_note({"value": 8000}, {"value": 5000}), "Tú vas por delante en objetos.")
 
     def test_datos_incompletos_no_rompen(self):
         self.assertIsNone(self.live.summarize({}, self.champs))

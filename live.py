@@ -8,6 +8,7 @@ Entrada: el JSON de /liveclientdata/allgamedata. Salida de `summarize`:
 «value» es el oro gastado en objetos que lleva ahora (suma de los precios de lo que tiene en el inventario): una estimación, no el
 oro total que ha ganado. Todo lo que falte en los datos queda en 0 o vacío: la API cambia entre modos y parches.
 """
+import re
 
 PREFIX = "game_character_displayname_"
 ORDER = {"TOP": 0, "JUNGLE": 1, "MIDDLE": 2, "BOTTOM": 3, "UTILITY": 4, "SUPPORT": 4}
@@ -320,6 +321,15 @@ def recall_note(snap, affordable, warn=120, margin=45):
     return ""
 
 
+def sin_repetir(recall, timers):
+    """Los temporizadores sin la frase del objetivo del que ya habla el consejo de volver a base (si no, el mismo Heraldo salía dos veces seguidas)."""
+    if not recall or not timers:
+        return timers
+    nombre = recall.split(" sale en ")[0]   # «El Heraldo», «El dragón», «El Barón», «Las larvas»
+    frases = re.split(r"(?<=\.)\s+(?=[A-ZÁÉÍÓÚ])", timers)
+    return " ".join(f for f in frases if not f.startswith(nombre)) or None
+
+
 def lane_rival(snap):
     """El campeón rival que ocupa tu misma línea según la partida en vivo, o 0 si no se sabe sin adivinar."""
     players = (snap or {}).get("players") or []
@@ -396,7 +406,7 @@ def duel_note(yo, rival):
         return ""
     dif = rival["value"] - yo["value"]
     if abs(dif) >= 500 and abs(dif) >= 0.15 * max(1, yo["value"], rival["value"]):
-        return "Va por delante en objetos." if dif > 0 else "Vas por delante en objetos."
+        return "Tu rival va por delante en objetos." if dif > 0 else "Tú vas por delante en objetos."
     return ""
 
 

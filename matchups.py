@@ -7,6 +7,7 @@ import html as _html
 import nucleo
 import safeio
 import json, os, re, time, urllib.error, urllib.request
+import math
 
 LANES = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support"}
 LANE_NAMES = {"top": "Superior", "jungle": "Jungla", "middle": "Central", "bottom": "Tirador", "support": "Apoyo"}
@@ -89,7 +90,8 @@ def load(cache_dir, champ, lane, force=False):
                     r_["tier"] = tier or "default"
                 if total(got) > total(mejor):
                     mejor = got
-                break
+                if total(got) >= MIN_REF:
+                    break   # con pocas partidas en el rango por defecto (campeón raro en esa línea) se prueba también «todos los rangos» y se queda la que más tiene
         if total(mejor) >= MIN_REF or failed is not None:
             break
     rows = mejor
@@ -117,6 +119,14 @@ def extremes(champs, rows, n=5, min_games=100):
     return worst, best
 
 
+PRIOR = 100   # partidas «imaginarias» al 50 % que se suman al ordenar: con 100 partidas un 57 % cuenta como 53,5 %; con 3.000, como 56,8 %
+
+
+def prudente(wr, games):
+    """Porcentaje de victorias acercado al 50 % según las partidas que lo respaldan: sirve solo para ORDENAR (un 70 % con 20 partidas no debe ganar a un 56 % con 3.000)."""
+    return (wr * games + 50.0 * PRIOR) / (games + PRIOR) if games and games > 0 else 50.0
+
+
 def best_against(champs, enemy_cid, lane, cache_dir, force=False, min_games=100):
     """Campeones ordenados por su tasa de victorias contra `enemy_cid`. Devuelve [{cid, wr, delta, games}]."""
     rows = load(cache_dir, champs[enemy_cid], lane, force)
@@ -127,5 +137,28 @@ def best_against(champs, enemy_cid, lane, cache_dir, force=False, min_games=100)
         if cid and r["games"] >= min_games:
             out.append({"cid": cid, "wr": round(100 - r["wr"], 2), "delta": round(-r["d1"], 2), "games": r["games"],
                         "tier": r.get("tier", "default")})
-    out.sort(key=lambda x: -x["wr"])
+    out.sort(key=lambda x: -prudente(x["wr"], x["games"]))   # se enseña el porcentaje medido, pero el orden no se deja llevar por una muestra pequeña
     return out
+
+
+def margen(games):
+    """Medio ancho (en puntos de porcentaje) del intervalo del 95 % de una victoria con `games` partidas: 1,96·√(0,25/partidas)·100.
+    Con 100 partidas es ±9,8; con 400, ±4,9; con 1.000, ±3,1. Sin partidas no se sabe nada (100)."""
+    return 196 * math.sqrt(0.25 / games) if games and games > 0 else 100.0
+
+
+def veredicto(wr, games):
+    """«favorable» o «desfavorable» solo si el intervalo del 95 % NO incluye el 50 %; si lo incluye es «dudoso» (puede ser ruido)."""
+    m = margen(games)
+    return "favorable" if wr - m > 50 else "desfavorable" if wr + m < 50 else "dudoso"
+
+
+def tono(wr, games):
+    """Color de una victoria por cruce: verde/rojo solo si el veredicto es claro; gris si puede ser ruido."""
+    return {"favorable": "good", "desfavorable": "bad"}.get(veredicto(wr, games), "dim")
+
+
+def tono_ventaja(delta, games):
+    """Color de la ventaja «sobre su media»: verde/rojo solo si supera el margen de error de esa muestra."""
+    return "dim" if abs(delta) <= margen(games) else ("good" if delta > 0 else "bad")
+

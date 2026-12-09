@@ -111,6 +111,29 @@ class ContrarrestosSinRed(unittest.TestCase):
             urllib.request.urlopen = orig
 
 
+class ContrarrestosPocasPartidas(unittest.TestCase):
+    def test_con_pocas_partidas_en_el_rango_por_defecto_se_prueba_todos_los_rangos(self):
+        """09/12/2026: Urgot en top traía 1 fila (100 partidas) en el rango por defecto y 30 filas en «todos»: se quedaba con la fila suelta."""
+        import matchups, tempfile
+        poco = [{"name": "Aatrox", "wr": 52.0, "d1": 2.6, "d2": 0.6, "avg": 49.4, "games": 100}]
+        mucho = [{"name": "Yorick", "wr": 43.0, "d1": -5.0, "d2": -5.0, "avg": 48.0, "games": 300}, {"name": "Garen", "wr": 49.0, "d1": 0.5, "d2": 0.5, "avg": 48.0, "games": 400}]
+        pedidos = []
+        def parse(_h):
+            return list(poco if "tier=all" not in pedidos[-1] else mucho)
+        class R:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b"x"
+        def abre(req, timeout=0):
+            pedidos.append(req.full_url)
+            return R()
+        champ = {"icon": "Urgot", "name": "Urgot"}
+        with mock.patch("matchups.urllib.request.urlopen", side_effect=abre), mock.patch("matchups.parse", side_effect=parse):
+            rows = matchups.load(tempfile.mkdtemp(), champ, "top")
+        self.assertEqual(sorted(r["name"] for r in rows), ["Garen", "Yorick"])
+        self.assertTrue(any("tier=all" in u for u in pedidos))
+
+
 class CachesIncompletas(unittest.TestCase):
     def test_tendencias_con_una_linea_vacia_caducan_pronto(self):
         import trends, tempfile
@@ -265,6 +288,23 @@ class PuntuacionCalibrada(unittest.TestCase):
         self.assertGreater(asesor.meta_adjust(54.0, 20000), 52.5)               # con muchas partidas casi todo cuenta (antes ~51,6)
         self.assertEqual(asesor.meta_adjust(55.0, 0), 55.0)
 
+    def test_lo_que_no_depende_de_ti_pesa_menos_con_un_campeon_que_no_conoces(self):
+        """09/12/2026 (visto en una ranked): la composición, el meta y la flexibilidad no deben colocar a un campeón que no has tocado por delante de uno que dominas."""
+        self.assertEqual(asesor.bonus_scale(1.0), 1.0)
+        self.assertLess(asesor.bonus_scale(0.0), 0.5)
+        P = self.P(mastery={1: 400000}, stats={1: [30, 20]})
+        self.assertEqual(asesor.familiarity(P, 1, 400000), 1.0)
+        self.assertEqual(asesor.familiarity(P, 2, 400000), 0.0)
+        phys = [5, 6, 7]   # equipo cargado a físico: un mago aporta daño mágico
+        self.assertLess(self.sc(2, P, phys)[2]["comp"], self.sc(2, self.P(mastery={2: 400000}, stats={2: [30, 20]}), phys)[2]["comp"])
+
+    def test_la_flexibilidad_solo_cuenta_si_ya_lo_has_jugado_en_mas_de_una_linea(self):
+        self.champs[2]["pos"] = ["MIDDLE", "TOP"]
+        sin = asesor.score(2, self.champs, "MIDDLE", [], [], 0, 3, self.P(), self.conf, 1)
+        con = asesor.score(2, self.champs, "MIDDLE", [], [], 0, 3, self.P(rstats={(2, "MIDDLE"): (5, 3), (2, "TOP"): (2, 1)}, stats={2: [7, 4]}), self.conf, 1)
+        self.assertNotIn("elección flexible", sin[1])
+        self.assertIn("elección flexible", con[1])
+
     def test_el_tanque_crece_con_los_aliados_sin_escalon(self):
         for k in (9, 10, 11):    # aliados sin sesgo de daño: así solo cuenta la regla del tanque
             self.champs[k] = {"name": f"N{k}", "icon": f"N{k}", "tags": ["Fighter"], "pos": ["MIDDLE"], "dmg": None, "info": {"defense": 5, "attack": 5, "magic": 5}, "attr": {"damage": 3, "control": 2}}
@@ -273,13 +313,66 @@ class PuntuacionCalibrada(unittest.TestCase):
         self.assertLess(a[1], a[2])
         self.assertGreater(a[1], 0.0)
 
-    def test_el_dano_se_gradua_con_los_aliados_y_su_dano(self):
-        p = [self.sc(4, self.P(), [5, 6, 7][:n])[2]["comp"] for n in (1, 2, 3)]
-        self.assertLess(p[0], p[1])
-        self.assertLess(p[1], p[2])             # monótono: antes 2 de 3 aliados físicos no disparaba y 3 de 3 sí
-        self.champs[5]["attr"]["damage"] = self.champs[6]["attr"]["damage"] = 1       # aliados que casi no hacen daño: el equipo no está tan cargado
-        self.assertLess(self.sc(4, self.P(), [5, 6])[2]["comp"], p[1])
-        self.assertLess(self.sc(5, self.P(), [6, 7])[2]["comp"], 0.0)                # sumar más de lo mismo resta
+    def test_una_sola_fuente_de_un_tipo_de_dano_ya_cubre_el_hueco(self):
+        """09/12/2026 (idea del usuario): con un mago en el equipo, otro campeón de línea encaja igual (una Cuchilla negra o unas botas arreglan el resto);
+        solo si NO hay ninguna fuente de ese tipo se empuja a quien la aporta."""
+        for n in (1, 2):                                                   # con 1 o 2 aliados aún no se sabe qué le falta al equipo
+            self.assertEqual(self.sc(4, self.P(), [5, 6, 7][:n])[2]["comp"], 0.0)
+        tres = self.sc(4, self.P(), [5, 6, 7])[2]["comp"]                 # tres de físico y ninguno mágico: un mago encaja
+        self.assertGreater(tres, 0.0)
+        self.assertEqual(self.sc(4, self.P(), [5, 6, 7, 1])[2]["comp"], 0.0)   # con UN mago (el aliado 1) ya no se pide otro
+        self.assertEqual(self.sc(5, self.P(), [5, 6, 7, 1][1:])[2]["comp"], 0.0)   # ni un físico más resta: hay una fuente mágica
+        self.assertLess(tres, self.sc(4, self.P(), [6, 7, 3, 5])[2]["comp"])   # el hueco se nota más con cuatro aliados que con tres
+        self.assertLess(self.sc(5, self.P(), [6, 7, 3])[2]["comp"], 0.0)       # sumar más de lo mismo resta, pero poco
+        self.assertGreater(self.sc(5, self.P(), [6, 7, 3])[2]["comp"], -0.5)
+        self.champs[5]["attr"]["damage"] = self.champs[6]["attr"]["damage"] = self.champs[7]["attr"]["damage"] = 1   # aliados de poco daño: no hay dos fuentes
+        self.assertEqual(self.sc(4, self.P(), [5, 6, 7])[2]["comp"], 0.0)
+
+    def test_las_situaciones_solo_salen_si_falta_algo_de_verdad(self):
+        cands = [{"cid": c, "off_role": False} for c in (3, 4, 2, 1)] + [{"cid": 8, "off_role": True}]
+        sit = {x["clave"]: x for x in asesor.situaciones(cands, [5, 6, 7], self.champs)}
+        self.assertEqual(sit["dano_mag"]["cids"], [4, 2, 1])               # magos de tu línea, por tu orden (el de fuera de rol no entra)
+        self.assertEqual(sit["tanque"]["cids"], [3])
+        con_mago = {x["clave"] for x in asesor.situaciones(cands, [5, 6, 7, 1], self.champs)}
+        self.assertNotIn("dano_mag", con_mago, "con UN mago en el equipo no se empuja a otro")
+        self.assertEqual(asesor.situaciones(cands, [5, 6], self.champs), [], "con dos aliados aún no se sabe qué falta")
+        self.assertEqual([x["clave"] for x in asesor.situaciones(cands, [5, 6, 3], self.champs)], ["dano_mag"], "con un tanque ya no falta frontal, pero sigue sin haber daño mágico")
+
+    def test_la_situacion_de_rivales_sin_dano_magico(self):
+        """09/12/2026: tres rivales físicos y ninguno mágico = la armadura rinde mucho; se sugieren tus candidatos que aguantan (defensa 7 o más)."""
+        self.champs[3]["info"]["defense"] = 8
+        cands = [{"cid": c, "off_role": False} for c in (3, 4, 2, 1)]
+        sit = {x["clave"]: x for x in asesor.situaciones(cands, [], self.champs, enemies=[5, 6, 7])}
+        self.assertEqual(sit["rivales_fisicos"]["cids"], [3])
+        self.assertIn("por ahora", sit["rivales_fisicos"]["texto"], "faltan rivales por elegir: se avisa")
+        self.assertNotIn("rivales_fisicos", {x["clave"] for x in asesor.situaciones(cands, [], self.champs, enemies=[5, 6])}, "con dos rivales no se sabe nada")
+        self.assertNotIn("rivales_fisicos", {x["clave"] for x in asesor.situaciones(cands, [], self.champs, enemies=[5, 6, 7, 1])}, "con un mago rival ya hay daño mágico")
+        sit = {x["clave"]: x for x in asesor.situaciones(cands, [], self.champs, enemies=[4, 2, 1])}   # tres magos y ningún físico: el caso contrario
+        self.assertEqual(sit["rivales_magicos"]["cids"], [3])
+        self.assertIn("resistencia mágica", sit["rivales_magicos"]["texto"])
+
+    def test_con_pocos_datos_pesa_mas_lo_tuyo_y_menos_lo_demas(self):
+        """09/12/2026 (idea del usuario): de primer pick, sin equipo ni rivales, mandan la maestría y el meta; con la selección avanzada, el equipo y el rival."""
+        self.assertEqual(asesor.pocos_datos([], [], self.champs), 1.0)
+        self.assertEqual(asesor.pocos_datos([5, 6, 7], [8, 1, 2], self.champs), 0.0)
+        self.assertEqual(asesor.pocos_datos([5, 6, 7], [], self.champs), 0.5)
+        self.assertEqual(asesor.pocos_datos([99], [], self.champs), 1.0, "un id que no es de campeón no cuenta")
+        P = self.P(mastery={4: 300000})
+        w = dict(self.w, mastery=3.0)
+        self.conf["weights"] = w
+        solo = asesor.score(4, self.champs, "MIDDLE", [], [], 0, 4, P, self.conf, 300000)[2]["mastery"]
+        con_todo = asesor.score(4, self.champs, "MIDDLE", [5, 6, 7], [8, 1, 2], 0, 0, P, self.conf, 300000)[2]["mastery"]
+        self.assertAlmostEqual(solo, 3.0 * 1.3, places=6)
+        self.assertAlmostEqual(con_todo, 3.0, places=6)
+
+    def test_el_hueco_de_dano(self):
+        self.assertEqual(asesor.hueco_de_dano([5, 6], self.champs), ("", 0.0))
+        self.assertEqual(asesor.hueco_de_dano([5, 6, 7, 1], self.champs), ("", 0.0))             # hay un mago
+        tipo, fuerza = asesor.hueco_de_dano([5, 6, 7], self.champs)
+        self.assertEqual(tipo, "mag")
+        self.assertEqual(fuerza, 0.5)
+        self.assertEqual(asesor.hueco_de_dano([1, 4, 8], self.champs)[0], "fis")                # tres magos y ningún físico: falta físico
+        self.assertEqual(asesor.hueco_de_dano([1, 4, 8, 5], self.champs), ("", 0.0))             # con UNA fuente física ya no falta
 
     def test_una_partida_contra_el_rival_pesa_poco(self):
         P = self.P(stats={2: [50, 25]}, matchups={(2, 8): [1, 1]})
@@ -312,6 +405,7 @@ class RegistroDeSelecciones(unittest.TestCase):
         e = reclog.entry(self.r(mine=2), 1000)
         self.assertEqual((e["rank"], e["cid"], len(e["top"])), (2, 2, 5))
         self.assertEqual(reclog.entry(self.r(mine=99), 1)["rank"], None)       # elegiste algo que no estaba entre las recomendaciones
+        self.assertEqual(sorted(e["topparts"]), sorted(str(c) for c, _ in e["top"]))       # el desglose de las cinco primeras, para poder calibrar con ellas
 
     def test_no_duplica_y_guarda_la_ultima_vista(self):
         import reclog, tempfile

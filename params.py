@@ -6,7 +6,7 @@ La pestaña «Datos» de la ventana se genera a partir de este archivo, así que
 # (nombre, qué es, qué pasa si lo subes, qué pasa si lo bajas)
 WEIGHT_INFO = {
     "mastery": ("Maestría",
-                "Cuánto pesa tu maestría con el campeón. Tu campeón con más puntos vale el máximo; el resto, según la raíz de la proporción (un campeón con la cuarta parte de puntos vale la mitad).",
+                "Cuánto pesa tu maestría con el campeón. Tu campeón con más puntos vale el máximo; el resto, según la raíz de la proporción (un campeón con la cuarta parte de puntos vale la mitad). Pesa algo más cuando aún se sabe poco de la partida (primer pick).",
                 "Recomienda sobre todo tus campeones de siempre.", "Da más cabida a campeones que juegas poco."),
     "winrate": ("Tus victorias",
                 "Tu porcentaje de victorias con el campeón (en tu línea si tienes partidas ahí; si no, el de la temporada). "
@@ -16,7 +16,7 @@ WEIGHT_INFO = {
              "Si el campeón se juega de verdad en la línea que te ha tocado (según las posiciones de Meraki Analytics).",
              "Penaliza más los campeones que no son de tu línea.", "Tolera más campeones de otras líneas."),
     "comp": ("Necesidades del equipo",
-             "Lo que falta en tu equipo: un tanque si no hay, daño físico o mágico si está desequilibrado, control si hay poco.",
+             "Lo que de verdad falta en tu equipo: un tanque si no hay, daño físico o mágico solo si ninguno de los elegidos lo hace (con un solo mago ya basta), control si hay poco. Pesa menos cuanto menos campeones hay elegidos.",
              "Prioriza completar la composición.", "Prioriza tus gustos sobre la composición."),
     "counter": ("Contra tu rival",
                 "Tu historial con ese campeón contra el rival de tu línea (de tu cliente y de op.gg).",

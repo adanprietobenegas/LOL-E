@@ -1,0 +1,217 @@
+{
+ "v": 1,
+ "champ": "Urgot",
+ "patch": "26.24",
+ "estado": "borrador",
+ "autor": "Borrador escrito para LOL-E; sin puntuaciones ni cruces de opinión hasta que los firme alguien que juegue a Urgot con su rango. Pendiente de validar",
+ "pros": [
+  "Control en las peleas: la E aparta a un campeón y la R lo arrastra y asusta a los cercanos; una buena persecución puede decidirlas.",
+  "Aguanta bien: el escudo de la E y los objetos de vida le dan margen en cruces malos.",
+  "Su mejor tramo medido está entre los minutos 15 y 30 (en torno al 52 % de victorias en Platino o más).",
+  "Se aprende con las partidas: quienes llevan más clasificatorias con él ganan más (de un 49 % en las primeras a un 57 % hacia las 40), aunque eso mezcla práctica con quién sigue jugándolo."
+ ],
+ "contras": [
+  "La Q, la E y la R se lanzan hacia un punto o una dirección: se pueden esquivar.",
+  "Casi sin movilidad (solo la E) y sin curación propia; además la W lo ralentiza mientras dispara.",
+  "Casi todo su daño es físico (89 % en Platino o más): si el rival compra armadura, lo nota mucho.",
+  "Las partidas muy largas no le favorecen: su porcentaje de victorias baja del 50 % a partir del minuto 30 y llega al 47 % a los 40 y al 39 % a los 50."
+ ],
+ "habilidades": {
+  "orden": "Empieza por E, W y Q en los tres primeros niveles y sube la W al máximo primero. Entre la E y la Q para el segundo puesto hay dos escuelas: en Platino o más lo más jugado es la E; en las partidas de profesionales revisadas, la Q.",
+  "porque": "La W es la que más sube tu daño durante la partida, así que se maximiza primero en los dos casos. La E da escudo y control; la Q ralentiza. En las 17 partidas profesionales revisadas la E fue siempre la última, pero es una muestra pequeña y de otro nivel de juego.",
+  "notas": {
+   "P": [
+    "Sus ataques básicos y la W hacen que las piernas echen fuego e inflijan daño físico de forma periódica (descripción oficial)."
+   ],
+   "Q": [
+    "Ralentiza entre un 45 y un 65 % durante 1,25 s y cuesta 70 de maná en todos los niveles: úsala para ralentizar y para marcar, no para gastar maná sin motivo."
+   ],
+   "W": [
+    "Las demás habilidades marcan durante 5 s al último campeón golpeado, y la W dispara primero a los marcados.",
+    "Mientras dispara te mueves más despacio, pero tienes un 40 % de resistencia a las ralentizaciones.",
+    "Con la W al máximo (el nivel 9 si la subes primero) dura sin límite y puedes encenderla y apagarla."
+   ],
+   "E": [
+    "Es tu movimiento: carga hacia delante, te da un escudo de 4 s y detiene y aparta al primer campeón que toca.",
+    "El escudo va de 60 a 140 (más tu ataque adicional y vida adicional) y el enfriamiento, de 16 a 14 s."
+   ],
+   "R": [
+    "Alcance de 2.500: empala al primer campeón y lo ralentiza tanto más cuanta vida le falte (hasta un 75 %).",
+    "Si cae por debajo del 25 % de vida puedes relanzarla: lo suprime y lo arrastra hasta ti; al llegar muere y los enemigos cercanos huyen asustados 1,5 s."
+   ]
+  }
+ },
+ "runas": {
+  "base": {
+   "principal": [
+    8005,
+    9111,
+    9105,
+    8299
+   ],
+   "secundaria": [
+    8451,
+    8473
+   ],
+   "fragmentos": [
+    5008,
+    5008,
+    5001
+   ],
+   "texto": "Precisión con Ataque intensificado de piedra angular y Valor de secundaria: es la página del armado más jugado con Urgot en Platino o más (parche 16.23)."
+  },
+  "variantes": [
+   {
+    "cuando": "Si prefieres más vida y robo de vida",
+    "cambia": "Leyenda: Linaje en lugar de Leyenda: Velocidad",
+    "quita": [
+     9105
+    ],
+    "pone": [
+     9103
+    ],
+    "porque": "La usan unos 4 de cada 10 jugadores de Urgot en Platino o más y sus partidas salen algo mejor (58,6 % frente a 55,2 %), aunque esas cifras mezclan la runa con la situación."
+   },
+   {
+    "cuando": "Si sueles empezar las peleas con el rival entero de vida",
+    "cambia": "Derribado en lugar de Último esfuerzo",
+    "quita": [
+     8299
+    ],
+    "pone": [
+     8017
+    ],
+    "porque": "Derribado da más daño a quien tiene más del 60 % de vida; Último esfuerzo, a ti cuando bajas del 60 %. Derribado se usa poco (11 %) pero sale con buen resultado (59,0 % frente a 56,3 %)."
+   },
+   {
+    "cuando": "Contra mucho control o ralentizaciones",
+    "cambia": "Inquebrantable en lugar de Sobrecrecimiento",
+    "quita": [
+     8451
+    ],
+    "pone": [
+     8242
+    ],
+    "porque": "Te mantiene en movimiento en cruces donde el control te deja sin jugar."
+   },
+   {
+    "cuando": "Contra campeones a distancia que te desgastan",
+    "cambia": "Fuerzas renovadas en lugar de Revestimiento de huesos",
+    "quita": [
+     8473
+    ],
+    "pone": [
+     8444
+    ],
+    "porque": "Recuperas la vida que te quita el desgaste entre cruces, que es lo que más pesa contra ellos."
+   },
+   {
+    "cuando": "Contra campeones a distancia que te desgastan (inicio)",
+    "cambia": "Escudo de Doran de inicio (no cambia ninguna runa)",
+    "quita": [],
+    "pone": [],
+    "porque": "Aguantas el desgaste de sus ataques básicos hasta el nivel 6 sin tener que retroceder."
+   }
+  ]
+ },
+ "objetos": {
+  "inicio": [
+   {
+    "id": 1055,
+    "porque": "Daño y vida para ganar los primeros intercambios y los golpes de la W. Es el inicio del 80 % de los Urgot de Platino o más."
+   },
+   {
+    "id": 1054,
+    "porque": "Alternativa contra campeones a distancia: aguanta el desgaste de sus ataques básicos. La usa un 13 %."
+   },
+   {
+    "id": 1083,
+    "porque": "Para líneas lentas: da oro por súbdito hasta los 100 y se vende después."
+   }
+  ],
+  "nucleo": [
+   {
+    "id": 3071,
+    "porque": "Es el objeto más comprado con Urgot (31 % de las partidas en Platino o más): rompe la armadura del rival con los golpes de la W y de las piernas. Se llega a ella por el Bacteriófago, lo más habitual, o por el Pico."
+   },
+   {
+    "id": 3053,
+    "porque": "Vida y un escudo que se activa al bajar de vida en plena pelea. Es el segundo objeto más comprado (22 %), con un 54 % de victorias."
+   },
+   {
+    "id": 6665,
+    "porque": "Vida y resistencias que crecen mientras peleas: para aguantar peleas largas."
+   },
+   {
+    "id": 3047,
+    "porque": "Son las botas más habituales con Urgot (55 %): bajan el daño de los ataques básicos."
+   }
+  ],
+  "situacionales": [
+   {
+    "id": 3075,
+    "porque": "Contra mucha curación y mucho daño físico; sale como objeto final en el armado más jugado."
+   },
+   {
+    "id": 3143,
+    "porque": "Contra críticos y mucho ataque básico; además ralentiza al acercarse."
+   },
+   {
+    "id": 2501,
+    "porque": "Vida y daño. Es el objeto final más comprado (14 %), aunque quienes lo llevan ganan algo menos (47,6 %): no es mejor opción por sí solo."
+   },
+   {
+    "id": 3742,
+    "porque": "Velocidad para perseguir y más vida; encaja con acercarse y quedarse."
+   },
+   {
+    "id": 4401,
+    "porque": "Si el daño rival es sobre todo mágico."
+   },
+   {
+    "id": 3009,
+    "porque": "Son las segundas botas más usadas (15 %) y con mejores resultados que las blindadas (54,8 % frente a 50,4 %), aunque esa cifra mezcla botas y situación. Cámbialas por las blindadas si hay mucho daño físico."
+   },
+   {
+    "id": 2504,
+    "porque": "Vida y un escudo contra el daño mágico; como objeto final lo llevan un 10 % de las partidas, con un 55 % de victorias."
+   }
+  ]
+ },
+ "fases": [
+  {
+   "niveles": "1-3",
+   "texto": "Con el nivel 3 ya tienes la E, la W y la Q: el escudo de la E (de 60 a 140, durante 4 s) sirve para cruzar los primeros intercambios."
+  },
+  {
+   "niveles": "4-5",
+   "texto": "Todavía sin la R: la Q para ralentizar y la W, que sigue subiendo hasta su máximo."
+  },
+  {
+   "niveles": "6-8",
+   "texto": "Con el nivel 6 llega la R: ejecuta por debajo del 25 % de vida, así que úsala sobre quien ya esté tocado."
+  },
+  {
+   "niveles": "9-12",
+   "texto": "Con la W al máximo puedes mantenerla encendida mientras te mueves; es también el tramo en que se completa el núcleo (Cuchilla negra y Calibrador de Sterak)."
+  },
+  {
+   "niveles": "13+",
+   "texto": "En las peleas de equipo, la E y la R sobre quien más daño haga. Tu mejor tramo medido va del minuto 15 al 30; a partir del 35 tus victorias bajan, así que no alargues la partida."
+  }
+ ],
+ "trucos": [
+  {
+   "nombre": "Marca y dispara",
+   "texto": "La W dispara primero a quien hayas golpeado antes con otra habilidad (la marca dura 5 s): lanza la Q o la E al campeón y activa la W para que no apunte a un súbdito."
+  },
+  {
+   "nombre": "Remate con la R",
+   "texto": "Cuando el objetivo baja del 25 % de vida, relanza la R: lo arrastra hasta ti y, al llegar, los enemigos cercanos huyen asustados 1,5 s."
+  },
+  {
+   "nombre": "Cortar el avance con la E",
+   "texto": "La E detiene y aparta al primer campeón que toca, y te da escudo aunque no alcance a nadie: úsala cuando se te eche encima o para ganar espacio."
+  }
+ ]
+}

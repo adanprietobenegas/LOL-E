@@ -130,7 +130,7 @@ class CounterPicks(Section):
                 tk.Label(mid, text=f"{i + 1}. {nucleo.name(x['cid'], ui.champs)}", font=ui.tkf(11, True, False), fg=fg, bg=card, anchor="w").pack(anchor="w")
                 tk.Label(mid, text=f"{x['games']:,} partidas".replace(",", ".") + ("  ·  lo tienes" if x["cid"] in owned else ""), font=ui.tkf(9, False, False),
                          fg=dim, bg=card, anchor="w").pack(anchor="w")
-                tk.Label(cell, text=f"{x['wr']:.1f} %".replace(".", ","), font=ui.tkf(13, True, True), fg=ui.hexm(PAL["good" if x["wr"] >= 50 else "bad"]),
+                tk.Label(cell, text=f"{x['wr']:.1f} %".replace(".", ","), font=ui.tkf(13, True, True), fg=ui.hexm(PAL[matchups.tono(x["wr"], x["games"])]),
                          bg=card).pack(side="right", padx=12)
             mine_best = next((x for x in (good if not low else st) if x["cid"] in owned), None) if owned and mine else None
             if mine_best and mine_best["cid"] not in [x["cid"] for x in rows]:
@@ -180,7 +180,7 @@ class CounterPicks(Section):
                 cell.pack(side="left", padx=(0, 12))
                 ui.champ(cell, x["cid"], 34, False, ui.hexm(PAL["good"] if x["cid"] in owned else PAL["edge"])).pack()
                 ui.lbl(cell, nucleo.name(x["cid"], ui.champs)[:9], 10, "dim").pack()
-                ui.lbl(cell, f"{x['wr']:.1f} %".replace(".", ","), 11, "good" if x["wr"] >= 50 else "bad", True).pack()
+                ui.lbl(cell, f"{x['wr']:.1f} %".replace(".", ","), 11, matchups.tono(x["wr"], x["games"]), True).pack()
                 ui.tip(cell, f"{nucleo.name(x['cid'], ui.champs)} gana el {x['wr']:.1f} % contra {nucleo.name(cid, ui.champs)} ({x['games']:,} partidas)".replace(",", ".")
                        + ("\nLo tienes" if x["cid"] in owned else ""))
             note = "borde verde: lo tienes" if owned else ""

@@ -31,13 +31,14 @@ No hace falta tener Python ni nada más. Se actualiza solo: al abrirse y cada po
 | `docs/` | Léeme, notas de versión, guía visual, estado y pendientes, capturas |
 | `guide.py`, `ui_guide.py`, `ui_opp.py` | Guía de juego y duelo de línea (Data Dragon) y selector de rival de línea |
 | `ui_vs.py` | Tablero 5 contra 5 de la pantalla de carga |
-| `temas.py` | Temas de color, looks (Terminal, Papel, Blueprint, Hextech, Arcade, Neón Tokio, Océano) y estilos de tarjeta (Plano, Brutal, Cristal) |
+| `temas.py`, `gui_aspecto.py` | 17 temas: de color (Escarcha, Ciruela, Grafito, Salvia…) y looks (Terminal, Papel, Blueprint, Hextech, Arcade, Neón Tokio, Océano); estilos de tarjeta (Plano, Brutal, Cristal, Sobrio) y el botón ◐ de la cabecera |
 | `claves.py`, `ui_claves.py`, `assets/claves.json` | Claves del campeón (evoluciones, acumulaciones, formas, objetos) sobre la build, con el parche en que se verificaron |
+| `guias.py`, `assets/guias/` | Fichas de campeón y de cruces escritas a mano, con tres capas (medido, oficial y opinión): runas y objetos con su porqué, orden de habilidades, plan por fases y consejos por rival; piloto: Urgot, en borrador |
 | `backfill.py` | Analiza en segundo plano (fuera de cola y partida) las últimas partidas que faltan |
 | `duo.py` | Tu historial con quien vas en dúo o en grupo |
 | `rivals.py` | Tu historial contra el rival de línea (resultados y minuto 10) |
 | `itemset.py`, `runesend.py`, `spellsend.py`, `sounds.py` | Envío al cliente (solo si se pide) del conjunto de objetos, de la página de runas «LOL-E» y de los hechizos; sonidos por fase |
-| `herramientas/` | Scripts de demo y pruebas de modos de juego; `tests_unitarios.py` lanza las pruebas de `tests/` (más de 500, sin cliente ni red: `python herramientas/tests_unitarios.py`) |
+| `herramientas/` | Scripts de demo y pruebas de modos de juego; `tests_unitarios.py` lanza las pruebas de `tests/` (casi 600, sin cliente ni red: `python herramientas/tests_unitarios.py`) |
 
 ## Para desarrolladores: ejecutarlo desde el código
 

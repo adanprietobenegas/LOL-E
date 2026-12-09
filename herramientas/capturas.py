@@ -104,6 +104,9 @@ ses = {'localPlayerCellId': 0,
        'bans': {'myTeamBans': [238, 60], 'theirTeamBans': [99, 777, 4]},
        'timer': {'phase': 'BAN_PICK', 'adjustedTimeLeftInPhase': 40000, 'totalTimeInPhase': 60000},
        'actions': [[{'actorCellId': 0, 'type': 'pick', 'isInProgress': True, 'completed': False}]]}
+if os.environ.get("LOLE_ALIADOS"):   # ids de campeón de tus cuatro aliados (separados por comas), p. ej. para ver «Según tu equipo» con un equipo sin daño mágico
+    for _celda, _cid in zip(ses["myTeam"][1:], os.environ["LOLE_ALIADOS"].split(",")):
+        _celda["championId"] = int(_cid)
 aram = {"localPlayerCellId": 0, "myTeam": [{"cellId": 0, "championId": 103}, {"cellId": 1, "championId": 64}, {"cellId": 2, "championId": 222}],
         "theirTeam": [], "benchChampions": [{"championId": 1}, {"championId": 51}, {"championId": 69}, {"championId": 99}],
         "bans": {"myTeamBans": [], "theirTeamBans": []}, "timer": {"phase": "BAN_PICK", "adjustedTimeLeftInPhase": 40000, "totalTimeInPhase": 60000}, "actions": []}
@@ -343,14 +346,16 @@ PASOS = [
     ("02g_aspecto_abierto", lambda: ui.abrir_aspecto(), 1200),
     ("02h_aspecto_cerrado", lambda: ui.cerrar_aspecto(), 600),
     ("03_seleccion_turno", lambda: (push(ses), ui.players(team)), 6000),
+    ("03a_segun_tu_equipo_clic", lambda: ui.recs.ir_a({"cid": ui.recs.r["situaciones"][0]["cids"][-1]}) if ui.recs.r.get("situaciones") else None, 2500),   # con LOLE_ALIADOS: salta al último de «Según tu equipo»
     ("03b_seleccion_baneos", lambda: push({**ses, "timer": {**ses["timer"], "phase": "PLANNING"}, "actions": [[{"actorCellId": 0, "type": "ban", "isInProgress": True, "completed": False}]]}), 4000),
     ("03c_baneos_con_historial", lambda: (P.__setitem__("opp", {**(P.get("opp") or {}), 122: (4, 3)}), P.__setitem__("oppr", {("TOP", 122): (4, 3)}),
                                           push({**ses, "timer": {**ses["timer"], "phase": "PLANNING"}, "actions": []})), 4000),
     ("04_seleccion_sinergias", lambda: ui.recs.set_tab("Sinergias"), 2000),
     ("05_seleccion_meta", lambda: ui.recs.set_tab("Meta y build"), 2500),
     ("06_seleccion_lista", lambda: vista("lista"), 3000),
+    ("06a_lista_clic", lambda: ui.recs.ir_a({"cid": ui.recs.r["situaciones"][0]["cids"][-1]}) if ui.recs.r.get("situaciones") else None, 2500),   # con LOLE_ALIADOS, en la vista de lista
     ("07_seleccion_listas", lambda: vista("listas"), 3000),
-    ("08_seleccion_bloqueado", lambda: (vista("carrusel"), push(ses, mine=86)), 5000),
+    ("08_seleccion_bloqueado", lambda: (vista("carrusel"), push(ses, mine=int(os.environ.get("LOLE_MINE", 86)))), 5000),
     ("08b_historial_rival", lambda: (P.__setitem__("matchups", P.get("matchups") or {}), ejemplo_rival(), setattr(ui.kit, "epoch", ui.kit.epoch + 1), push(ses, mine=86)), 5000),
     ("08c_duo", lambda: (ejemplo_duo(), setattr(ui.kit, "epoch", ui.kit.epoch + 1), push({**ses, "timer": {**ses["timer"], "phase": "PLANNING"}, "actions": []}), ui.players(team)), 5000),
     ("08c2_duo_eligiendo", lambda: (ejemplo_duo(), setattr(ui.kit, "epoch", ui.kit.epoch + 1), push(ses), ui.players(team)), 5000),

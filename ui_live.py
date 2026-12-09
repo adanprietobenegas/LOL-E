@@ -541,7 +541,8 @@ class LiveView:
         sight = live.vision_note(me_, snap["t"] / 60, (plan or {}).get("role") or "") if snap.get("mode") == "CLASSIC" else ""   # sin centinelas fuera de la Grieta
         pair = live.duel(snap, opp_cid) or (None, None)
         spike = live.level_note(*pair, snap["t"] / 60, (plan or {}).get("role") or "")
-        aviso = " ".join(x for x in (goal, spike, sight, live.recall_note(snap, bool(buy and buy[2])), live.window_note(snap), live.timers(snap)) if x)
+        recall = live.recall_note(snap, bool(buy and buy[2]))
+        aviso = " ".join(x for x in (goal, spike, sight, recall, live.window_note(snap), live.sin_repetir(recall, live.timers(snap))) if x)
         self.glance = {"t": snap.get("t") or 0, "compra": buy[0] if buy else "", "lista": bool(buy and buy[2]), "aviso": aviso}   # lo lee la vista rápida (ui_vistazo)
         self._text(self.timer, "timer_on", aviso, 6)
         self.duel.set(pareja, opp_cid)

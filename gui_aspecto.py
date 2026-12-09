@@ -77,8 +77,9 @@ class AspectoMixin:
         if reabrir and self.aspecto_btn is not None:
             self.root.after(250, self.abrir_aspecto)
 
-    def rejilla_temas(self, parent, command, columnas=2):
-        """Los temas en una rejilla: 4 cuadraditos de muestra (fondo, tarjeta, acento, positivo) y el nombre; el vigente lleva el borde de acento."""
+    def rejilla_temas(self, parent, command, columnas=2, apilado=False):
+        """Los temas en una rejilla: 4 cuadraditos de muestra (fondo, tarjeta, acento, positivo) y el nombre; el vigente lleva el borde de acento.
+        `apilado`: el nombre bajo los cuadraditos, para el panel estrecho de Ajustes (en una fila, «Predeterminado» o «Neón medianoche» salían cortados)."""
         k = self.kit
         oscuro = ctk.get_appearance_mode() == "Dark"
         actual = self.conf.get("color_theme", temas.DEFAULT_THEME)
@@ -95,16 +96,23 @@ class AspectoMixin:
                 c = ctk.CTkFrame(g, corner_radius=8, fg_color=PAL["card2"], border_width=2 if nombre == actual else 1,
                                  border_color=k.acc if nombre == actual else PAL["border"])
                 c.grid(row=fila_g + n // columnas, column=n % columnas, padx=3, pady=3, sticky="ew")
-                self._muestra_tema(c, nombre, oscuro, command)
+                self._muestra_tema(c, nombre, oscuro, command, apilado)
             fila_g += (len(nombres) + columnas - 1) // columnas
         return g
 
-    def _muestra_tema(self, c, nombre, oscuro, command):
+    def _muestra_tema(self, c, nombre, oscuro, command, apilado=False):
         k = self.kit
         fila = k.frame(c)
         fila.pack(fill="x", padx=8, pady=6)
+        cuadros = k.frame(fila) if apilado else fila
+        if apilado:
+            cuadros.pack(anchor="w")
         for col in temas.muestra(nombre, oscuro):
-            ctk.CTkFrame(fila, width=12, height=12, corner_radius=2, fg_color=col, border_width=1, border_color=PAL["border"]).pack(side="left", padx=(0, 2))
-        k.clbl(fila, nombre, 11, "fg").pack(side="left", padx=(6, 0))
+            ctk.CTkFrame(cuadros, width=12, height=12, corner_radius=2, fg_color=col, border_width=1, border_color=PAL["border"]).pack(side="left", padx=(0, 2))
+        etiqueta = k.clbl(fila, nombre, 11, "fg")
+        if apilado:
+            etiqueta.pack(anchor="w", pady=(4, 0))
+        else:
+            etiqueta.pack(side="left", padx=(6, 0))
         k.clickable(c, lambda nombre=nombre: command(nombre))
         k.tip(c, temas.FORMA_LOOKS[nombre]["nota"] if nombre in temas.LOOKS else "Paleta de color")

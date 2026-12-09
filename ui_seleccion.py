@@ -219,6 +219,8 @@ class MyPick(Section):
                     intro=lambda host: rival_lines(ui, host, r["lane_opp"], r["role"], cid, ctx["width"] - 110)).pack(fill="x")
         import ui_claves
         ui_claves.block(ui, c, cid, ctx["width"] - 110)
+        import ui_guias
+        ui_guias.block(ui, c, cid, ctx["width"] - 110, r["lane_opp"] or 0)
         import ui_guide
         ui_guide.guide_block(ui, c, cid, r["lane_opp"] or None, lane, ctx["width"])
 

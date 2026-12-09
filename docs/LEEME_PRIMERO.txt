@@ -1,32 +1,36 @@
 =====================================================================
-  LOL-E  ·  Tu asesor para la selección de campeón
-  Versión 1.11.2
+  LOL-E  ·  Tu asesor para League of Legends
 =====================================================================
+
+(La versión exacta la ves arriba, junto al nombre de la ventana, y en
+las «Notas de versión» de este paquete. Dentro de la app, «Ajustes ›
+Ver novedades» cuenta qué ha cambiado en cada versión.)
 
 ¿QUÉ ES?
 --------
-LOL-E es un programa para Windows que te ayuda a elegir campeón en
-League of Legends. Cuando entras en la selección de campeón, abre una
-ventana que te dice:
+LOL-E es un programa para Windows que te asesora en League of Legends
+leyendo tu cliente en tu propio ordenador. Te ayuda en cuatro momentos:
 
-  · Qué campeones te conviene elegir, según lo que mejor juegas, tu
-    rol, lo que necesita tu equipo y cómo está el meta del parche.
-  · Qué sinergias tienes con los campeones que ya han elegido tus
-    compañeros.
-  · Quiénes son tus compañeros: su rango, su forma reciente y cómo
-    les va con el campeón que han elegido.
-  · A quién conviene banear: los rivales contra los que más pierdes.
-  · Qué campeones van mejor contra un rival concreto, sin importar
-    cuáles tengas tú.
-  · De dónde sale cada dato y cómo se calcula todo, con los pesos y
-    umbrales a la vista y modificables.
-  · Cuándo es tu turno de banear o de elegir, con cuenta atrás y un
-    aviso sonoro para que no se te pase.
-  · Tu historial de partidas, con buscador y filtros, para consultarlo
-    cuando quieras (también sin estar en partida).
+  · ANTES DE JUGAR: tu perfil, tu rango y cómo ha ido (con gráfica),
+    tus últimas partidas, tu forma reciente, qué campeones suben este
+    parche y un objetivo semanal que eliges tú.
+  · EN LA SELECCIÓN DE CAMPEÓN: qué campeón te conviene (según lo que
+    mejor juegas, tu línea, tu equipo, tu rival y el meta del parche),
+    a quién conviene banear, los mejores campeones contra tus rivales,
+    la build, las runas y los hechizos, y cuándo es tu turno.
+  · DURANTE LA PARTIDA: marcador, objetivos (Barón, dragón, larvas,
+    Heraldo, torres), tu siguiente objeto, tu enfrentamiento de línea,
+    los rangos de los diez jugadores y avisos sonoros opcionales.
+  · AL TERMINAR: un resumen al momento y un análisis completo con la
+    línea de tiempo del propio cliente: «cómo se decidió» la partida,
+    tu ruta y tus muertes en el mapa, consejos con su dato y premios.
+
+Además tienes el Historial (con filtros, patrón de derrotas, «dónde
+mueres» y «Tu año en LoL»), tu repertorio de campeones, comparar un
+enfrentamiento, las notas del parche y una ayuda dentro de la app.
 
 No necesitas crear ninguna cuenta ni escribir tu usuario ni tu
-contraseña. El programa lo averigua solo leyendo tu cliente de LoL.
+contraseña: el programa lo averigua solo leyendo tu cliente de LoL.
 
 
 ¿QUÉ NECESITAS?
@@ -44,7 +48,8 @@ CÓMO INSTALARLO (menos de 1 minuto)
   1. Si has descargado un archivo .zip, haz clic con el botón derecho
      y elige «Extraer todo…». Después abre la carpeta que se crea.
 
-  2. Haz doble clic en:   1_Instalar-LOL-E-1.11.2
+  2. Haz doble clic en:   1_Instalar-LOL-E-X.Y.Z
+     (X.Y.Z es la versión que has descargado).
 
   3. Windows puede mostrar una ventana azul que dice «Windows protegió
      su PC». ES NORMAL en programas nuevos de particulares, que no
@@ -79,438 +84,246 @@ CÓMO SE USA
      poner «Conectado a LoL» en verde.
   3. Entra en una cola y juega como siempre.
   4. Cuando empiece la selección de campeón, LOL-E se activa solo y
-     te muestra los consejos. No tienes que pulsar nada.
-  5. Al terminar la selección vuelve a la pantalla de espera.
+     te enseña los consejos. No tienes que pulsar nada.
+  5. Al empezar la partida pasa a «En vivo»; al terminar, te enseña
+     el resumen de la partida.
 
 Deja LOL-E abierto. Por defecto la ventana se pone por encima de las
 demás SOLO mientras eliges campeón; el resto del tiempo se comporta
 como cualquier otra ventana (Alt+Tab, minimizar…). Puedes cambiarlo en
 Ajustes: Nunca, En la selección o Siempre.
 
+LOL-E nunca juega por ti: no acepta partidas, no elige ni banea
+campeones. Solo escribe objetos, runas (en una página llamada «LOL-E»,
+sin borrar ninguna tuya) o hechizos en tu cliente si TÚ se lo pides
+con un botón (o activas el envío automático en Ajustes).
+
 El aviso sonoro de tu turno se controla con el altavoz y el
 deslizador de la parte de arriba: mueve el deslizador para subir o
 bajar el volumen (suena una muestra) y pulsa el altavoz para silenciar.
-En Ajustes > Sonido puedes elegir entre seis sonidos y probarlos.
 
 
-PANTALLA DE ESPERA
+LA BARRA LATERAL Y SUS PANTALLAS
+--------------------------------
+A la izquierda, una barra con las pantallas (Ctrl+1 a Ctrl+7 o las
+flechas cambian de una a otra; con la ventana estrecha solo se ven los
+iconos). Cuando hay cola, selección o partida, la barra se tiñe de
+ámbar, «Partida» pasa a llamarse «En vivo» y arriba aparece una banda
+con la fase y un botón para ir y volver entre la partida y la consulta.
+
+  Inicio           Tu perfil, tus rangos (Solo/Dúo y
+                   Flexible), la gráfica de tu rango en el
+                   tiempo, tu última partida con el objetivo de la
+                   semana, tu forma reciente, qué campeones suben este
+                   parche, tus modos de juego y un aleatorizador.
+                   En la selección de campeón, esta pantalla se
+                   convierte en el asesor.
+  Partida / En vivo
+                   El plan de tu partida (campeón, rival de línea,
+                   build y runas) y, ya jugando, el marcador en vivo.
+                   Al terminar, el análisis de la partida.
+  Enfrentamiento   Qué campeón le gana a cuál en cada línea, con
+                   porcentajes de todos los jugadores y los tuyos.
+  Campeones        Tu repertorio: con qué campeones juegas, cómo te va
+                   con cada uno y a cuál conviene sumar si dependes
+                   mucho de uno («Qué aprender»).
+  Historial        Todas tus partidas guardadas, con buscador, filtros,
+                   resumen, patrón de derrotas, mapa «Dónde mueres» y
+                   «Tu año en LoL» (se guarda como imagen).
+  Parche           Las notas oficiales del último parche, en español, y
+                   cómo se mueve el juego con él (quién sube o baja).
+  Datos            De dónde sale cada dato, cómo se calcula la
+                   afinidad, los umbrales y un glosario. Se abre desde
+                   Ajustes.
+
+El número de versión de la cabecera (vX.Y.Z) se puede pulsar para
+buscar actualizaciones sin cerrar nada.
+
+
+LA SELECCIÓN DE CAMPEÓN
+-----------------------
+En cuanto empieza, el asesor te enseña (de arriba abajo, con una barra
+«Ir a» fija para saltar a cada bloque):
+
+  · Tu turno: fase, cuenta atrás y un aviso sonoro para que no se te
+    pase. Una línea con el daño, los tanques y el control de los
+    rivales y de tu equipo (el daño de cada campeón es el medido por
+    el juego; si hace de los dos, sale como «mezclado»).
+  · Recomendaciones: los campeones que te convienen, con una afinidad
+    de 0 a 100 (no es una probabilidad de ganar). Se puede filtrar
+    (Mi rol, Mis campeones, Meta fuerte) y verlas en carrusel, lista o
+    por categorías. Cada una tiene su resumen, cómo le va contra tu
+    rival, sinergias con tu equipo y su meta y build.
+    Debajo, «Según tu equipo» propone alternativas solo si de verdad
+    falta daño mágico, daño físico o un tanque (con un solo mago ya
+    no se empuja a otro); al pulsar un campeón, el carrusel salta a él.
+  · Ideas de baneo: a quién conviene banear (los rivales contra los
+    que más pierdes y los más fuertes del parche).
+  · Mejores campeones contra tus rivales: los que más ganan a tu
+    rival de línea y a cada uno de los demás rivales ya elegidos.
+  · Tu equipo y los rivales: rango, forma reciente y cómo le va a cada
+    uno con su campeón. Si juegas en dúo o en grupo, también cómo os
+    va juntos.
+  · Cuando bloqueas: tu build, tus runas y tus hechizos, con botones
+    «Enviar objetos», «Enviar runas» y «Enviar hechizos» al cliente, y
+    «Tu plan para esta partida» (objetivo de línea, tu objetivo
+    personal y cómo te va contra tu rival).
+  · Si un aliado solo ha marcado un campeón, sale como «Sin confirmar».
+
+Según el modo de juego cambia: en ARAM no hay líneas ni baneos, ves tu
+campeón, su build y el banquillo para comparar; en ARAM Mayhem, las
+mejoras sugeridas por op.gg (sin porcentajes: Riot no deja mostrarlos);
+en Arena y otros modos, el estado de la selección y el análisis final.
+La build de línea es solo de la Grieta del Invocador.
+
+Los consejos salen del primer momento, sin esperar. Los datos que
+dependen de tu historial mejoran solos cuanto más juegas.
+
+
+DURANTE LA PARTIDA («EN VIVO»)
+------------------------------
+  · Una cabecera de una línea (cola, campeón, estado) y el marcador:
+    bajas, oro en objetos, torres e inhibidores y el daño que hará el
+    rival según sus objetos.
+  · Los objetivos con avisos ESTIMADOS (dragón, larvas, Heraldo, Barón
+    e inhibidores), tu siguiente objeto y tu objetivo de la partida.
+  · Tu build (las runas, tras un enlace) y el enfrentamiento contra tu
+    rival de línea: nivel, objetos y marcador frente a él.
+  · «Los 10»: un tablero con el rango, las rachas y lo que más juega
+    cada jugador; se completa aunque el cliente solo dé a algunos.
+  · Avisos (todo se ajusta o se apaga en Ajustes): un sonido cuando
+    puedes comprar tu siguiente objeto o completas uno, y sonidos
+    distintos 30 segundos antes del Barón, el dragón, las larvas y el
+    Heraldo. Por escrito, en la línea azul, un aviso de visión baja y
+    otro de súbditos por detrás de tu rival antes del minuto 10.
+  · Si cambias de campeón con el banquillo (ARAM), la pantalla sigue
+    tu nuevo campeón.
+
+Los datos en vivo salen de la API local del propio juego. Si no los
+quieres, se apagan en Ajustes.
+
+
+AL TERMINAR LA PARTIDA
+----------------------
+El resumen sale al momento, sin esperar a los puntos de liga (que se
+apuntan en cuanto el cliente los da). En «Partida › Análisis»:
+
+  · Una cabecera contigo y tu rival directo (se puede cambiar), cifras
+    clave frente a tu media en ese modo y el botón «Guardar tarjeta de
+    la partida» (un PNG para compartir).
+  · «Cómo se decidió»: un relato corto con el vuelco de oro más grande
+    y la pelea que lo causó, los objetivos épicos, la primera torre y
+    el primer inhibidor. Sale solo de los datos de la partida.
+  · Gráficos minuto a minuto (oro del equipo, oro y experiencia frente
+    al rival, súbditos) y tu RUTA en el mapa, con tus muertes.
+  · Una tabla «tú frente a X» en los minutos 5, 10, 15 y 20, el
+    marcador de los dos equipos con sus objetos y los premios.
+  · Consejos según tu línea, cada uno con el dato en que se basa, y
+    tus momentos clave. Si hay un patrón en tus derrotas, un objetivo
+    para la siguiente partida.
+
+Si buscas otra partida, «En vivo» conserva el resumen de la anterior.
+La línea de cada jugador se deduce de su Smite y de dónde estuvo en
+los minutos 3 a 9, porque el cliente las etiqueta mal. El cliente solo
+conserva las partidas más recientes: por eso LOL-E guarda cada una
+que ve.
+
+
+OBJETIVO DE LA SEMANA
+---------------------
+En Inicio, al pie de «Tu última partida», una línea te deja elegir UN
+objetivo para la semana (por ejemplo, morir como mucho una vez antes
+del minuto 15). LOL-E marca como «sugerido» lo que más se repite en tus
+derrotas. La línea te dice cuántas partidas de la semana lo cumplen
+(«2 de 3») y cuántos días quedan; cada partida nueva suma y, pasada la
+semana, sale «Semana terminada». Con «Cambiar» o «Elegir otro» lo
+cambias, o eliges «Ninguno»; elegir otro empieza la semana de cero.
+
+
+CAMBIAR EL ASPECTO
 ------------------
-Arriba, tu perfil (icono, nombre, nivel, tus últimas 5 partidas) y tus
-rangos de Solo/Dúo y Flexible. Debajo, una sola tarjeta con TRES
-PESTAÑAS para tener toda la información agrupada:
-
-  Rango y logros   Fichas con lo que se sabe de ti: mejor rango de la
-                   temporada, temporada anterior, tu puesto en la
-                   clasificación de tu servidor («Top 30,9 %», dato de
-                   op.gg), maestría total y racha actual. (Los Retos y
-                   el honor del juego se han quitado: casi nadie los mira.)
-                     · Pasa el ratón por una ficha: se resalta y sale una
-                       previsualización.
-                     · PULSA una ficha: se despliega con animación su
-                       detalle: tus rangos y los PL que te faltan para
-                       subir, tus campeones con más maestría o tus
-                       últimas 20 partidas. Pulsa otra vez para cerrarla.
-                     · Un «top» por campeón (por ejemplo «Fiora, 68.º de
-                       EUW») no se puede sacar de forma fiable: el
-                       cliente no lo da y las webs que lo tienen no
-                       ofrecen un acceso estable. Lo que sí hay es tu
-                       puesto general en tu servidor.
-  Modos            Tus modos (Solo/Dúo, Flexible, ARAM, Arena…) con su
-                   porcentaje y resultados recientes. PULSA un modo para
-                   ver sus últimas partidas, KDA, duración media y los
-                   campeones que más juegas en él.
-  Repertorio       Una pantalla de trabajo para tus campeones:
-                     · Un titular con el hallazgo («Tu mejor campeón es
-                       Anivia: 73 % en 11 partidas. Con Taliyah pierdes
-                       más de lo que ganas») y cuatro cifras.
-                     · Una tabla con TODOS tus campeones de la
-                       temporada (Grieta) o de todos los modos (ARAM,
-                       Arena…), ordenable por más jugados, mejor
-                       porcentaje, maestría o reciente: partidas,
-                       victorias con su barra, KDA, maestría y tus últimos
-                       resultados.
-                     · Al lado (encima en ventanas estrechas), el campeón
-                       elegido, con su arte y tres pestañas:
-                         Resumen   KDA, daño y farmeo por minuto,
-                                   duración, líneas jugadas, objetos que
-                                   más llevas y contra quién te va mejor
-                                   y peor; botones para verlo como rival
-                                   o ver todas sus partidas.
-                         Partidas  Sus últimas partidas guardadas.
-                         Build     La build más usada (runas, hechizos,
-                                   objetos, habilidades) con un selector
-                                   de línea: se elige la que más has
-                                   jugado con él, o la más jugada en el
-                                   meta.
-
-DURANTE LA SELECCIÓN DE CAMPEÓN
--------------------------------
-  Arriba        Resumen de tu rango y tus últimas 5 partidas. Si
-                llevas 3 derrotas seguidas, avisa.
-
-  Tu turno      Dice si te toca «elegir» o «banear». El anillo de la
-                derecha es la cuenta atrás: se pone rojo cuando
-                quedan pocos segundos.
-
-  Banea a quien Rivales contra los que más has perdido jugando tu
-  te gana       rol. Solo aparece cuando te toca banear.
-
-  Tu campeón    En cuanto marcas o bloqueas un campeón aparece aquí su
-  elegido       build (hechizos, runas, objetos, botas y habilidades) en
-                tu línea y contra tu rival directo, esté o no entre las
-                recomendaciones.
-
-  Recomendado   Los mejores campeones para ti ahora mismo, en un
-  para ti       CARRUSEL de tarjetas. El número del anillo es la
-                «afinidad» (de 0 a 100): cuanto más alta, mejor encaja
-                contigo. Se calcula con lo que dominas, tu rol, lo que
-                necesita tu equipo, las sinergias y el meta.
-
-                Cambia de tarjeta con las flechas ‹ › de los lados,
-                con las teclas ← y →, o pulsando cualquier campeón de
-                la franja de abajo (cada uno muestra su afinidad).
-
-                Cada tarjeta tiene cuatro pestañas (en «Meta y build»
-                verás además la BUILD MÁS USADA: runas, hechizos, objetos
-                y orden de habilidades; si tu rival de línea ya ha
-                elegido, es la build de ese enfrentamiento):
-                  Resumen         tu maestría, tus victorias con él y
-                                  el motivo de la recomendación.
-                  Contra rival    cómo te va con ese campeón contra el
-                                  rival de tu línea y contra los demás
-                                  rivales ya elegidos.
-                  Sinergias       cómo encaja con cada compañero que ya
-                                  ha elegido (y tu historial jugando
-                                  juntos, si lo hay).
-                  Meta y build    victorias, uso y baneos del campeón en
-                                  tu línea en este parche, y consejos
-                                  de construcción según la composición
-                                  rival (orientativos).
-
-                Si prefieres verlas todas a la vez, cambia a «Lista»
-                con el botón de arriba a la derecha de la sección.
-
-                «LISTAS» (también ahí): muchos campeones de un vistazo
-                (12, 20, 30 o 40 por lista), con varios criterios:
-                  Afinidad          cuánto encajan contigo ahora.
-                  Meta              % de victorias en tu línea este parche.
-                  Contra tu rival   % de victorias de cada campeón contra
-                                    tu rival de línea (Lolalytics).
-                  Ventaja vs rival  puntos de victoria sobre su media
-                                    contra ese rival. Es la «ventaja»
-                                    del enfrentamiento; la diferencia de
-                                    oro por enfrentamiento no la publica
-                                    ninguna fuente abierta.
-                  Mis campeones    los que ya has jugado, de más a menos
-                                    victorias.
-                Los filtros de clase y «Solo los que tengo» se aplican.
-
-                Las etiquetas de colores explican el porqué:
-                  verde = a favor (por ejemplo «2/3 victorias» o
-                          «te falta un tanque»: tu equipo no tiene
-                          ninguno y este campeón sí)
-                  rojo  = en contra (pocas victorias, meta débil, o
-                          fuera de tu rol)
-                  azul  = dato informativo (tu maestría con él)
-
-  Filtros       Encima del carrusel puedes ordenar por afinidad, meta,
-                sinergia o maestría; filtrar por clase (tanque,
-                luchador, asesino, mago, tirador, soporte); y activar:
-                  Mi rol          oculta los campeones que no son de
-                                  tu línea (activado por defecto).
-                  Mis campeones   solo los que ya has jugado.
-                  Meta fuerte     solo los que ganan más del 50 % en
-                                  este parche.
-
-  Tu equipo     Una ficha por compañero: su campeón, su nombre, su
-                rol, su rango, sus últimos 10 resultados, cuántas
-                partidas habéis jugado juntos y cómo os ha ido, cuánta
-                maestría tiene con el campeón que ha elegido (o si es
-                su primera vez), qué suele jugar y si viene en racha
-                buena o mala. Si vais en dúo o en grupo, lo marca
-                («Dúo contigo»).
-
-  Equipo rival  Los campeones ya elegidos por los rivales y si hacen
-                daño físico o mágico.
-
-  Baneados      Los campeones prohibidos en esta partida.
-
-
-LAS CUATRO PESTAÑAS DE ARRIBA
------------------------------
-  Asesor          La pantalla de siempre: tu perfil y, durante la
-                  selección, las recomendaciones.
-
-  Enfrentamiento  Qué campeón le gana a tu rival, SIN mirar tu
-                  repertorio: son datos de todos los jugadores
-                  (Lolalytics). Se hace en dos pasos:
-                    1 · Elige a tu rival: escribe unas letras de su
-                        nombre y elígelo de la lista (también hay
-                        «Recientes» y «Ver todos»). Los datos del rival
-                        se descargan al buscarlo. En una selección de
-                        campeón se rellena solo con tu rival de línea.
-                        Debajo eliges la línea en la que juega. Se
-                        propone la más jugada según el meta, y se dice
-                        dónde juega cada campeón («Ezreal: Tirador 94 %,
-                        Central 3 %, Apoyo 2 %»), incluidas las líneas
-                        que no son las habituales.
-                        «EN AUGE EN ESA LÍNEA» enseña los campeones cuyo
-                        uso sube frente al parche anterior (en tu
-                        servidor o en Corea): lo que puede llegar al
-                        meta. Pasa el ratón para ver la explicación y
-                        púlsalo para elegirlo como rival.
-                        «Su build» enseña cómo juega el propio rival en
-                        esa línea (runas, hechizos, objetos). También
-                        sale cuántas veces has jugado contra él.
-                    2 · Qué campeón le gana: los 3 mejores en grande y
-                        el resto en una tabla (victorias, ventaja sobre
-                        su media, partidas y si lo has jugado o lo
-                        tienes). Pulsa «Build» en cualquiera para ver su
-                        build recomendada contra ese rival. Filtros: los
-                        que tengo, los que he jugado, clase, orden
-                        (mejor porcentaje, MÁS FIABLE, más partidas,
-                        mayor ventaja), «Partidas ≥» y «solo los que
-                        ganan más del 50 %».
-                        «Partidas ≥» admite «Todas»: así se ven también
-                        los enfrentamientos con pocas partidas (20, 38…).
-                        Llevan el aviso «Pocas partidas» y, al pasar el
-                        ratón, el intervalo real del porcentaje (con 38
-                        partidas, un 60 % puede ser entre el 44 % y el
-                        74 %). El orden «Más fiable» tiene en cuenta
-                        esa incertidumbre.
-                  Si tu rango no tiene datos suficientes se usan los de
-                  todos los rangos (la pantalla lo indica). Si una línea
-                  no tiene datos en ninguna fuente (por ejemplo, Ezreal
-                  en jungla), se explica y se ofrecen las líneas que sí
-                  los tienen; la build del rival sí suele estar.
-
-  Historial       Todas tus partidas guardadas.
-                    · RESUMEN de lo que estás viendo: partidas,
-                      victorias, KDA medio, duración media, racha, tus
-                      últimas 20 en puntos, tus campeones más jugados y
-                      el reparto por modo. Se recalcula con los filtros.
-                    · BUSCAR Y FILTRAR: por campeón, modo (Solo/Dúo,
-                      Flexible, Normales, Modo rápido, ARAM, Arena,
-                      Clash, Personalizada), resultado, línea y orden;
-                      y «últimas 50, 100, 200, 500 o todas».
-                    · LISTA agrupada por días (Hoy, Ayer, lun 2 nov…)
-                      con cabecera de columnas: K/D/A, farmeo, daño,
-                      duración y fecha, objetos y resultado. Se carga
-                      de 20 en 20. PULSA UNA PARTIDA para desplegarla:
-                      nivel, oro, daño y farmeo por minuto, visión y los
-                      nombres de los objetos.
-                    · En Arena se muestra el PUESTO (1º a 6º; del 1º al
-                      3º cuenta como victoria).
-                    · IMPORTANTE: el cliente de LoL solo entrega las
-                      últimas ~20 partidas. LOL-E guarda cada partida que
-                      ve, así que el historial crece mientras lo usas.
-                      No puede recuperar partidas anteriores a su uso.
-
-  Datos           Total transparencia:
-                    · De dónde sale la información: cada fuente, qué
-                      da, para qué se usa, si está activa y cuándo se
-                      actualizó. Las opcionales se pueden desactivar.
-                    · Cómo se calcula la afinidad: cada factor con su
-                      peso. Cada uno explica QUÉ PASA SI LO SUBES Y QUÉ
-                      PASA SI LO BAJAS. Al mover uno, el estilo pasa a
-                      «Personalizado» y las recomendaciones cambian al
-                      instante.
-                    · Umbrales y reglas: por ejemplo, cuántas partidas
-                      hacen falta para sugerir un ban, o qué porcentaje
-                      de partidas en una línea hace que un campeón cuente
-                      como «de esa línea» aunque no sea la habitual.
-                    · Un ejemplo en vivo con el desglose de puntos.
-                    · Glosario.
-                  Los pesos y umbrales están BLOQUEADOS por defecto (con
-                  un candado) para no cambiarlos sin querer al hacer
-                  scroll. Si sabes lo que haces, pulsa «Desbloquear» y
-                  confirma. «Restablecer todo» los devuelve a los
-                  valores por defecto en cualquier momento. Al volver a
-                  abrir LOL-E, vuelven a estar bloqueados.
-                  En cada tarjeta, la pestaña «Resumen» también
-                  enseña el desglose de puntos de ese campeón.
-
-
-PANTALLAS GRANDES Y VENTANAS PEQUEÑAS
--------------------------------------
-La ventana se adapta a cualquier tamaño, desde estrecha hasta
-maximizada. En pantallas grandes el contenido se centra con un ancho
-máximo para que la información de cada fila quede junta. Al abrir
-«Ajustes» con la ventana maximizada, ésta no cambia de tamaño: el
-contenido se estrecha y el panel entra por la derecha.
-
-
-SEGÚN EL TIPO DE PARTIDA
-------------------------
-LOL-E detecta el modo y muestra solo lo que tiene sentido. El programa
-está pensado para la Grieta; los demás modos son complementarios y
-muestran información sencilla:
-  · Grieta del Invocador (normales y clasificatorias): todo lo anterior.
-  · ARAM (incluido Caos y las personalizadas de ARAM): no hay roles ni
-    bans, así que compara tu campeón y los del banquillo según tus
-    resultados y tu maestría, y da consejos de construcción. No muestra
-    sinergias, bans ni datos de jugadores.
-  · Arena, partidas personalizadas y otros modos: muestran el estado de
-    la selección y avisan de que no hay recomendaciones. Nunca deberían
-    dar error aunque el cliente envíe datos incompletos.
-  · Todos los modos aparecen en tu historial (Arena con su puesto).
-
-
-CÓMO SE DETECTA UN PICK EN AUGE
--------------------------------
-Se compara el uso de cada campeón en cada línea (porcentaje de las
-partidas de esa línea, Esmeralda o superior, datos de Lolalytics) en el
-parche actual y en el anterior, en tu servidor y en otras regiones. Las
-reglas salen de una prueba con datos reales de 10 parches seguidos (8
-transiciones) y 14 regiones, mirando si el uso acababa subiendo en EUW:
-  · Lo que importa es el CAMBIO, no el nivel. Que un campeón se juegue más
-    en Corea que en EUW casi siempre es una diferencia permanente de
-    gustos y no avisa de nada (~1 % de acierto).
-  · Que su uso SUBA (1,6 veces o más; con 60 partidas y 0,5 % de uso como
-    mínimo) en las «regiones líderes» sí adelanta a EUW:
-        1 región líder sube        ->  ~1 de cada 10 casos
-        2 o más regiones a la vez  ->  ~1 de cada 4 (27 casos)
-        3 o más                    ->  ~4 de cada 10 (10 casos)
-        una con subida de x2,5     ->  ~1 de cada 4 (34 casos)
-    El azar da menos de 1 de cada 100. La ventaja suele ser de 1 a 2
-    parches. La muestra de la prueba es pequeña: es una pista, no una
-    garantía.
-  · Regiones líderes: Corea, Japón, Taiwán, Singapur, Vietnam,
-    Norteamérica y Oceanía. Europa del Este, Turquía, Brasil y
-    Latinoamérica no aportaron nada, y China no está en las fuentes
-    públicas. Los cambios en NA, Japón y Corea son los que mejor se
-    correlacionan con los de EUW. La tasa de victorias tampoco mejoró el
-    acierto, así que no se usa.
-  · Un parche recién salido tiene pocas partidas: la pantalla indica el
-    tamaño de la muestra y avisa de que los datos aún cambiarán. Un pick
-    con 0,03 % de uso (por ejemplo, Ezreal en jungla) se describe como
-    «marginal»: puede ser una prueba aislada, no una tendencia.
-
-
-ACTUALIZACIONES
----------------
-Si quien te ha pasado el programa ha configurado una dirección de
-actualizaciones, LOL-E la comprueba al abrir y te avisa con un botón
-«Actualizar a X». Nada se instala sin que pulses el botón: se descarga
-el instalador, se comprueba su huella de seguridad (si no coincide, se
-descarta) y LOL-E se cierra para actualizarse; tus datos se conservan.
-Puedes comprobarlo a mano en Ajustes > Actualizaciones.
+El botón «◐» de la cabecera, junto a «?», abre un panel con los temas
+de color (cada uno con su muestra) y el modo claro, oscuro o el de tu
+Windows. Se aplica al instante. Hay temas de color (Escarcha, Ciruela,
+Grafito, Salvia, Abisal, Neón medianoche, Brasa, Bosque, Cloud Dancer
+y el Predeterminado) y «looks» completos que cambian también la letra
+y la forma de las tarjetas (Terminal, Papel, Blueprint, Hextech,
+Arcade, Neón Tokio y Océano). En Ajustes › Apariencia están además el
+estilo de las tarjetas (Plano, Brutal, Cristal, Sobrio), el color de
+acento y el tamaño de la interfaz.
 
 
 AJUSTES (botón «Ajustes», arriba a la derecha)
 ----------------------------------------------
-Se abre un panel pegado a la ventana: ésta se ensancha y puedes
-ver el resultado de cada cambio al instante, a la izquierda (si la
-ventana está maximizada no cambia de tamaño). Los cambios se guardan
-solos. Se cierra con «Cerrar» o con la tecla Esc.
+Se abre un panel pegado a la ventana: ésta se ensancha y puedes ver el
+resultado de cada cambio al instante (si la ventana está maximizada no
+cambia de tamaño). Un buscador arriba deja solo las secciones que
+mencionan lo que escribas. Los cambios se guardan solos. Se cierra con
+«Cerrar» o con la tecla Esc.
 
-  Apariencia       Tema oscuro, claro o el de tu Windows; seis colores
-                   de acento; tamaño de la interfaz; animaciones y
-                   transiciones (se pueden desactivar); mantener la
-                   ventana por encima de las demás (nunca, solo en la
-                   selección o siempre); modo compacto (solo tu turno y
-                   las mejores opciones). Cambiar tema, acento
-                   o tamaño rehace la ventana y tarda un par de segundos.
-  Al abrir         Pestaña con la que arranca: la última usada, Asesor,
-                   Enfrentamiento, Historial o Datos.
+  Apariencia       Claro, oscuro o el de tu Windows; tema de color;
+                   estilo de tarjetas; acento; tamaño.
+  Ventana y partida
+                   Mantener la ventana por encima de las demás (nunca,
+                   solo en la selección o siempre), modo compacto,
+                   animaciones, barra lateral, datos en vivo, avisos
+                   de objetivos y envío automático de objetos y runas.
+  Al abrir         Pantalla con la que arranca (la última usada o una
+                   concreta).
   Qué mostrar      Equipos y campeones baneados.
-  Recomendaciones  Forma de verlas (carrusel o lista), cuántas ver y
-                   el estilo: «Equilibrado», «Cómodo» (tus campeones de
-                   siempre) o «Adaptativo» (lo que necesita tu equipo).
-                   Los pesos y umbrales finos están en la pestaña Datos.
-  Sonido           Activar o no el aviso, elegir el sonido (Doble tono,
-                   Campana, Arpegio, Pulso, Cristal o Alerta), volumen
-                   y botón para probarlo.
+  Recomendaciones  Forma de verlas, cuántas ver y el estilo («Estilo de
+                   recomendación»: inclina la puntuación hacia lo tuyo
+                   o hacia el meta del parche).
+  Sonido           Activar o no los avisos, elegir el sonido, el
+                   volumen y probarlos; y un sonido para cada fase.
   Datos            Actualizar op.gg y el meta ahora, abrir la carpeta
-                   de datos y borrar la caché (imágenes y enfrentamientos
-                   descargados; no toca tu historial). Activar o
-                   desactivar las fuentes se hace en la pestaña Datos.
-  Actualizaciones  Buscar al abrir, dirección del archivo de versión y
-                   botón para buscar ahora.
-  Mantenimiento    «Copiar informe de diagnóstico» (versión, sistema,
-                   estado de los datos y últimos errores, sin tu nombre
-                   ni tus partidas: pégalo al pedir ayuda), abrir el
-                   registro de errores y restablecer todos los ajustes
-                   (no borra tu historial).
+                   de datos y borrar la caché (imágenes y
+                   enfrentamientos descargados; no toca tu historial).
+                   Las fuentes se activan o desactivan en «Datos».
+  Actualizaciones  Buscar al abrir y cada pocas horas, instalar las
+                   actualizaciones solas, dirección del archivo de
+                   versión y buscar ahora.
+  Privacidad       «Contar mi instalación»: opcional y apagado de
+                   fábrica (ver «Privacidad» más abajo).
+  Mantenimiento    «Ver novedades», «Copiar informe de diagnóstico»
+                   (versión, sistema, estado de los datos y últimos
+                   errores, sin tu nombre ni tus partidas: pégalo al
+                   pedir ayuda), abrir el registro de errores y
+                   restablecer todos los ajustes (no borra tu
+                   historial).
   Acerca de        Versión y aviso legal.
 
 
-LA PESTAÑA «PARTIDA»
---------------------
-  Plan       Tu campeón elegido: su build, runas y habilidades (también
-             contra tu rival; botones «Más usada / Variantes /
-             Situaciones» para ver otras builds completas, las opciones
-             de cada objeto con su porcentaje, una segunda opinión de
-             op.gg y objetos sueltos según la situación; si la ventana es
-             ancha se ven todas a la vez en columnas), tu enfrentamiento (% de victorias de tu
-             campeón contra ese rival, y los que le ganan mejor) y
-             consejos según la composición rival. Se queda disponible
-             durante la partida: al empezar, LOL-E te lleva solo a esta
-             pestaña, y al empezar la siguiente selección vuelve al
-             Asesor.
-  Análisis   Al terminar una partida (o eligiéndola en la lista), mira
-             la línea de tiempo del propio cliente: cabecera contigo y
-             tu rival directo (se puede cambiar), cifras clave, gráficos
-             de oro del equipo, oro y experiencia frente al rival,
-             súbditos y tu RECORRIDO por el mapa, una tabla «tú frente a
-             X» en los minutos 5, 10, 15 y 20, el marcador de los dos
-             equipos con sus objetos, consejos según tu línea (cada uno
-             con el dato en que se basa), y los momentos clave. La línea
-             de cada jugador se deduce de su Smite y de dónde estuvo en
-             los minutos 3 a 9, porque el cliente las etiqueta mal. El
-             cliente solo conserva las partidas más recientes.
-  No incluye: recorridos de jungla recomendados (ninguna fuente
-  abierta fiable) ni datos en directo durante la partida.
-
-
-HISTORIAL POR DÍAS
-------------------
-  Cada día es una cabecera con su resumen, una barra verde/roja de
-  victorias y derrotas y una burbuja por partida (aro verde = ganada, rojo
-  = perdida; «+N» si hay más de las que caben). Púlsala para plegar o
-  desplegar el día; «Plegar todos los días» deja solo las cabeceras para
-  encontrar un día anterior de un vistazo. Los filtros tienen siempre un
-  «Restablecer».
-
-
-SECCIONES PLEGABLES
--------------------
-  Muchas pantallas agrupan su información en secciones con una flecha
-  (▸ cerrada, ▾ abierta) y un resumen a la derecha. Pulsa la cabecera para
-  abrir o cerrar; LOL-E recuerda cómo la dejaste. En la selección de
-  campeón: Tu equipo y Baneos plegados, Equipo rival abierto. En el
-  Historial, los filtros; en Datos, las cuatro secciones; y en Análisis,
-  Consejos, Momentos clave, Evolución, la comparación con tu rival y los
-  dos equipos. El marcador de equipos se ordena pulsando una columna.
-
-
-ATAJOS Y EXTRAS
+ACTUALIZACIONES
 ---------------
-  Ctrl+1 … Ctrl+6   Cambian entre Asesor, Partida, Enfrentamiento, Repertorio, Historial y Datos.
-  ← y →             Cambian de tarjeta en el carrusel.
-  Esc               Cierra los Ajustes.
-  Historial         «Exportar CSV» guarda en Documentos las partidas que
-                    estás viendo (con los filtros puestos) para abrirlas
-                    con Excel.
-  Una sola copia    Si abres LOL-E con otra copia ya abierta, trae la
-                    abierta al frente en vez de abrir dos.
-  Tu historial      Se guarda con escritura segura y una copia diaria
-                    (history.json.bak) que se usa sola si el archivo se
-                    daña.
+Por defecto LOL-E busca versiones nuevas al abrirse y cada pocas horas,
+y las instala solo: descarga el instalador, comprueba su huella de
+seguridad (si no coincide, lo descarta) y se reinicia; tus datos se
+conservan. NUNCA lo hace durante la cola, la selección ni la partida.
+Si prefieres decidirlo tú, apaga «Instalar las actualizaciones solas»
+en Ajustes › Actualizaciones: entonces te avisa con un botón. Para
+buscar ahora, pulsa el número de versión de la cabecera.
+
+
+PRIVACIDAD
+----------
+Todo funciona en tu ordenador: tu historial y tus ajustes se guardan en
+tu perfil de Windows y no se envían a nadie. No hay cuentas, ni
+anuncios, ni telemetría por defecto. La única excepción es «Contar mi
+instalación», OPCIONAL y apagada de fábrica: si la activas, una vez al
+día se envía un número aleatorio y la versión de LOL-E (nunca tu nombre,
+tu cuenta, tus partidas ni tus ajustes), y no se guarda tu dirección IP.
+El detalle completo está en PRIVACIDAD.md del repositorio y, dentro de
+la app, en el botón «Ver exactamente qué se envía».
 
 
 PREGUNTAS FRECUENTES
 --------------------
-Sale una ventana azul que parpadea.
-   Era la 1.8 y anteriores: buscaban el cliente de LoL con PowerShell a la
-   vista. Desde la 1.9 no se ve nada. Es normal que LOL-E use PowerShell
-   por dentro, pero siempre oculto; no instala nada ni toca tus archivos.
-
 No me aparece nada.
    Comprueba que LoL está abierto y que arriba pone «Conectado a LoL».
    Si pone «Esperando al cliente», cierra LOL-E y ábrelo de nuevo con
-   LoL ya abierto. Los consejos solo salen DURANTE la selección de
-   campeón.
+   LoL ya abierto. Los consejos de selección solo salen DURANTE la
+   selección de campeón.
 
 Las primeras veces las recomendaciones son raras.
    El programa aprende de TUS partidas. Una cuenta con pocas partidas
@@ -519,34 +332,38 @@ Las primeras veces las recomendaciones son raras.
 Me recomienda campeones que no son de mi línea.
    Con «Mi rol» activado (por defecto) solo ve campeones de la línea
    que te ha tocado, salvo que ya los hayas jugado ahí. Si lo has
-   desactivado, vuelve a activarlo encima del carrusel.
+   desactivado, vuelve a activarlo encima de las recomendaciones.
 
 No salen los datos de mis compañeros.
    Hay jugadores que tienen el perfil oculto, o el cliente tarda unos
    segundos en darlos. Si pone «Perfil oculto» o «Cargando…», es eso.
 
 ¿Funciona en ARAM, Arena o partidas personalizadas?
-   Está pensado para la Grieta del Invocador. En ARAM compara tu campeón
-   con el banquillo; en Arena y personalizadas solo muestra el estado
-   de la selección. Todas las partidas, de cualquier modo, quedan en tu
-   historial.
+   Está pensado sobre todo para la Grieta del Invocador. En ARAM ves tu
+   campeón, su build y el banquillo; en ARAM Mayhem, además, las
+   mejoras sugeridas; en Arena y personalizadas, el estado de la
+   selección y el análisis al terminar. Todas las partidas, de
+   cualquier modo, quedan en tu historial.
 
 ¿Por qué mi historial no llega más atrás?
    El cliente de LoL solo entrega las últimas ~20 partidas. LOL-E guarda
    cada una que ve, así que el historial empieza el día que empiezas a
-   usarlo y crece solo. Los sitios web que enseñan muchas partidas usan
-   la API oficial de Riot con una clave de producción, que este programa
-   no usa.
+   usarlo y crece solo. Además, LOL-E analiza en segundo plano las
+   últimas partidas que le falten, fuera de cola y partida. Los sitios
+   web que enseñan muchas partidas usan la API oficial de Riot con una
+   clave de producción, que este programa no usa.
 
-No puedo mover los pesos de la pestaña Datos.
+No puedo mover los pesos de la pantalla Datos.
    Están bloqueados a propósito (candado). Pulsa «Desbloquear» y
-   confirma. «Restablecer todo» los deja como vienen de fábrica.
+   confirma. «Restablecer todos los ajustes» los deja como vienen de
+   fábrica.
 
 ¿Me pueden sancionar por usarlo?
-   LOL-E solo LEE la pantalla de selección de tu cliente. No toca la
-   partida, no pulsa nada por ti y no muestra información oculta. Riot
-   tolera este tipo de herramientas, pero no las respalda oficialmente
-   y sus normas pueden cambiar. Úsalo bajo tu responsabilidad.
+   LOL-E solo LEE tu cliente y la API local de la partida. No inyecta
+   nada, no juega por ti (no acepta, elige ni banea) y no muestra
+   información oculta. Riot tolera este tipo de herramientas, pero no
+   las respalda oficialmente y sus normas pueden cambiar. Úsalo bajo tu
+   responsabilidad.
 
 ¿Qué datos usa y adónde se envían?
    · Tus datos y los de tus compañeros (rango, últimas partidas,
@@ -554,33 +371,45 @@ No puedo mover los pesos de la pestaña Datos.
      en tu ordenador y no se envían a nadie.
    · Descarga datos públicos: lista de campeones, iconos e imágenes
      (Riot y CommunityDragon), posiciones de campeones (Meraki
-     Analytics), el meta del parche (Lolalytics: una petición por
-     línea al día, sin datos tuyos) y tus estadísticas públicas de
-     temporada (op.gg). Para esto último se consulta tu nombre de
-     invocador, igual que si buscaras tu perfil en la web.
-   · Los enfrentamientos y las builds se descargan de Lolalytics solo
-     cuando buscas o eliges un rival, o abres «Meta y build» (una página
-     por campeón y línea, guardada un día).
-   · Las runas y los hechizos (nombre e icono) vienen de Data Dragon.
-   · Los objetos (nombre, coste e icono) vienen de Data Dragon (Riot).
-   · Los botones «Builds de especialistas (OneTricks)» y «Lolalytics»
-     solo abren la web en tu navegador: LOL-E no lee nada de ellas.
-   · Puedes desactivar op.gg, el meta y los enfrentamientos en la pestaña
-     «Datos».
+     Analytics), el meta del parche y los enfrentamientos y builds
+     (Lolalytics, sin datos tuyos), las notas del parche (la web de
+     Riot) y tus estadísticas públicas de temporada (op.gg). Para esto
+     último se consulta tu nombre de invocador, igual que si buscaras
+     tu perfil en la web.
+   · Las runas, los hechizos y los objetos (nombre, coste e icono)
+     vienen de Data Dragon (Riot).
+   · Los botones que abren una web (por ejemplo, builds de
+     especialistas) solo la abren en tu navegador: LOL-E no lee nada.
+   · Puedes desactivar op.gg, el meta y los enfrentamientos en «Datos».
    · No hay cuenta, ni anuncios, ni envío de datos a nadie más.
 
 ¿Dónde se guardan mis datos y ajustes?
    En  C:\Users\TU_USUARIO\AppData\Local\LOL-E
    (botón «Abrir la carpeta de datos» en Ajustes). Tu historial está en
-   cache\history.json: no lo borres si quieres conservarlo.
+   la carpeta cache: no la borres si quieres conservarlo. LOL-E hace
+   una copia diaria y antes de cambiar el formato de tus datos.
 
 ¿Cómo lo desinstalo?
    Configuración de Windows > Aplicaciones > LOL-E > Desinstalar.
    Te preguntará si también quieres borrar tus datos.
 
 Ha salido un error o algo no va bien.
-   Mira si existe el archivo  cache\error.log  en la carpeta de datos
-   y guárdalo por si hay que revisarlo.
+   En Ajustes › Mantenimiento, «Copiar informe de diagnóstico» y pega
+   el texto al pedir ayuda (no lleva tu nombre ni tus partidas). El
+   registro de errores (cache\error.log, en la carpeta de datos) se
+   abre desde ese mismo sitio.
+
+
+ATAJOS Y EXTRAS
+---------------
+  Ctrl+1 … Ctrl+7   Cambian de pantalla (también las flechas).
+  F1                Abre la ayuda (qué es cada pantalla y preguntas).
+  Esc               Cierra Ajustes, el panel de aspecto o la guía.
+  Historial         «Exportar CSV» guarda en Documentos las partidas
+                    que estás viendo (con los filtros puestos) para
+                    abrirlas con Excel.
+  Una sola copia    Si abres LOL-E con otra copia ya abierta, trae la
+                    abierta al frente en vez de abrir dos.
 
 
 AVISO LEGAL

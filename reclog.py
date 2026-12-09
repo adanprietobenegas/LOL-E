@@ -43,6 +43,7 @@ def entry(r, now_ms):
     mine = next((c for c in r.get("cands") or [] if c["cid"] == cid), None)
     return {"t": now_ms, "q": (r.get("mode") or {}).get("id") or 0, "role": r["role"], "cid": cid,
             "top": [[c["cid"], round(float(c["score"]), 2)] for c in cands[:5]], "rank": rank, "n": len(cands),
+            "topparts": {str(c["cid"]): {k: round(float(v), 2) for k, v in (c.get("parts") or {}).items()} for c in cands[:5]},   # el desglose de las cinco primeras: para calibrar hace falta saber qué otras opciones había
             "parts": {k: round(float(v), 2) for k, v in (mine or {}).get("parts", {}).items()} if mine else {}}
 
 
@@ -61,7 +62,7 @@ def _add(cache, e, now_ms):
     if st == "unreadable":
         return False   # no se pisa el registro con una sola entrada porque ahora no se pudiera leer
     if data and data[-1].get("cid") == e["cid"] and now_ms - data[-1].get("t", 0) < 10 * 60 * 1000 and "w" not in data[-1]:
-        data[-1] = {**data[-1], **{k: e[k] for k in ("top", "rank", "n", "parts")}}   # la última, con lo más reciente que se vio
+        data[-1] = {**data[-1], **{k: e[k] for k in ("top", "rank", "n", "parts", "topparts")}}   # la última, con lo más reciente que se vio
     else:
         data.append(e)
     safeio.write(path(cache), data[-MAX:])

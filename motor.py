@@ -468,8 +468,11 @@ class Motor:
         if not (qkey and ciclo.rank_before and ciclo.rank_before.get(qkey) and not remake):
             return False
         dl = analysis.lp_delta(ciclo.rank_before[qkey], (yo.P.get("profile") or {}).get(qkey))
-        if dl and dl["d"] == 0 and ciclo.end_tries < 8:   # el rango tarda un poco más en actualizarse
+        if dl and dl["d"] == 0 and ciclo.end_tries < 15:   # el rango tarda en actualizarse (el servidor de Riot llegó a ir más de un minuto retrasado: 09/12/2026)
             return True
+        if dl and dl["d"] == 0:   # tras ganar o perder en ranked casi nunca son 0 PL: lo normal es que el rango no se haya movido aún, y un 0 guardado se enseñaría como «+0 PL»
+            nucleo.diag(f"Variación de PL ({qkey}): el rango no se ha movido tras {ciclo.end_tries} esperas (Riot va retrasado): no se guarda un 0")
+            return False
         if dl:
             analysis.save_lp(nucleo.CACHE, g["gameId"], dl)
             nucleo.diag(f"Variación de PL ({qkey}): {dl['d']:+d} PL, ahora {dl['tier']} {dl['now']} PL" + (f" ({dl['move']})" if dl["move"] else ""))

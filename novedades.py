@@ -10,6 +10,16 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.39.0", "fecha": "9 de diciembre de 2026", "titulo": 'Recomendaciones que miran lo que de verdad falta, cruces más honestos y una ficha piloto', "items": [
+        ('nuevo', '«Según tu equipo» bajo las recomendaciones: solo aparece si a tu equipo le falta de verdad daño mágico, daño físico o un tanque (o si los rivales casi no hacen un tipo de daño); pulsa un campeón y el carrusel salta a él.'),
+        ('mejora', 'Las recomendaciones ya no empujan a otro mago porque falte uno: con una sola fuente de daño mágico en tu equipo basta (el resto se arregla con objetos); solo empuja si no hay ninguna.'),
+        ('mejora', 'Con pocos datos de la partida (por ejemplo, si eres el primero en elegir) pesan más tu maestría y el meta del parche, y menos lo que le falta al equipo.'),
+        ('mejora', 'Un campeón que apenas has jugado ya no sube a lo alto solo por lo que le falta al equipo o por el meta: cuenta menos cuanto menos lo conoces.'),
+        ('mejora', 'En los cruces, el porcentaje va en verde o rojo solo si la diferencia con el 50 % no puede ser ruido (con pocas partidas sale en gris); «Mejores campeones contra tus rivales» ordena sin dejarse llevar por muestras pequeñas, y si el rango por defecto trae pocas partidas se miran todos los rangos.'),
+        ('nuevo', 'Primera ficha de campeón escrita a mano (Urgot), con runas y objetos con su porqué, orden de habilidades, plan por fases y consejos; es un borrador y no lleva puntuaciones de opinión. Sale al bloquear el campeón.'),
+        ('arreglo', 'Al acabar una partida, la variación de PL se anota cuando el cliente ya ha movido el rango (antes podía quedar como +0 PL).'),
+        ('arreglo', 'Textos cortados: «Ventana de intercambio» en la guía de la partida, y avisos repetidos de volver a base.'),
+    ]},
     {"v": "1.38.0", "fecha": "9 de diciembre de 2026", "titulo": 'Aspecto a tu gusto, objetivo semanal y una selección más completa', "items": [
         ("nuevo", 'Cambia el aspecto a un clic: el botón ◐ de la cabecera enseña 17 temas con su muestra de color y el modo claro u oscuro, y se aplica al instante.'),
         ("nuevo", 'Cuatro temas nuevos: Escarcha (el de las instalaciones nuevas), Ciruela, Grafito y Salvia. Si ya tenías la app, tu aspecto no cambia: Escarcha se te ofrece una vez en Inicio.'),

@@ -443,7 +443,7 @@ class MatchupView:
             row.pack(anchor="w")
             narrow = getattr(self, "width", 900) < 640
             ui.lbl(row, f"Tus partidas contra {ui.champs[enemy]['name']}: {g}" + ("" if narrow else "  ·  "), 10, "dim", anchor="w").pack(side="top" if narrow else "left", anchor="w")
-            ui.lbl(row, f"{wins}V {lost}D  ({wr} %)", 10, "good" if wins * 2 >= g else "bad", True, anchor="w").pack(side="top" if narrow else "left", anchor="w")
+            ui.lbl(row, f"{wins}V {lost}D  ({wr} %)", 10, matchups.tono(wins / g * 100, g), True, anchor="w").pack(side="top" if narrow else "left", anchor="w")
             vs = ((self.gui.ctx.get("info") or {}).get("vs_enemy") or {})
             det = vs.get(enemy) or vs.get(str(enemy)) or []
             if det:
@@ -565,6 +565,7 @@ class MatchupView:
         ui.lbl(self.host, f"{len(rows)} {'campeón' if len(rows) == 1 else 'campeones'} con datos contra {ui.champs[enemy]['name']} en {matchups.LANE_NAMES[lane].lower()}. "
                           "El porcentaje son las victorias del campeón frente al rival. Pulsa «Build» para ver runas, objetos y habilidades. "
                           "Baja «Mín. partidas» para ver también los que tienen pocas partidas (el orden «Más fiable» los pone en su sitio)."
+                          " El porcentaje va en verde o rojo solo si la diferencia con el 50 % no puede ser ruido (margen del 95 % según las partidas); en gris, no se puede asegurar."
                           + (" Hay pocos datos en tu rango: se usan los de todos los rangos." if allr else ""), 10, "dim", anchor="w",
                justify="left", wraplength=wl).pack(anchor="w", pady=(0, 8))
         if self.level == 0:
@@ -605,8 +606,8 @@ class MatchupView:
             ui.lbl(head, medals[i], 12, ui.acc if i == 0 else "dim", True, True).pack(side="left", padx=(0, 8))
             ui.champ(head, r["cid"], 44, False).pack(side="left")
             ui.lbl(inner, ui.champs[r["cid"]]["name"], 14, "fg", True, True).pack(pady=(8, 0))
-            ok = r["wr"] >= 50
-            ui.lbl(inner, f"{pct_es(r['wr'])} %", 22, "good" if ok else "bad", True, True).pack()
+            ok = matchups.tono(r["wr"], r["games"])
+            ui.lbl(inner, f"{pct_es(r['wr'])} %", 22, ok, True, True).pack()
             ui.lbl(inner, f"{'+' if r['delta'] >= 0 else '−'}{pct_es(abs(r['delta']))} sobre su media · {r['games']} {'partida' if r['games'] == 1 else 'partidas'}", 10, "dim").pack()
             tag, color = self.tag_of(r, g, owned)
             ui.chip(inner, tag, col(color) if color != "dim" else "dim").pack(pady=(8, 0))
@@ -641,15 +642,15 @@ class MatchupView:
             slot.pack(fill="x")
             inner = ui.frame(row)
             inner.pack(fill="x", padx=12, pady=4)
-            ok = r["wr"] >= 50
+            ok = matchups.tono(r["wr"], r["games"])
             ui.lbl(inner, str(start + i), 11, "dim", True, True, width=26, anchor="w").pack(side="left")
             ui.champ(inner, r["cid"], 28, False).pack(side="left", padx=(0, 8))
             ui.lbl(inner, ui.champs[r["cid"]]["name"], 12, "fg", True, width=130 - 0, anchor="w").pack(side="left")
             if lv >= 2:
-                mini_bar(ui, inner, (r["wr"] - 40) / 25, "good" if ok else "bad", 110).pack(side="left", padx=(0, 16))
-            ui.lbl(inner, f"{pct_es(r['wr'])} %", 12, "good" if ok else "bad", True, True, width=64, anchor="w").pack(side="left")
+                mini_bar(ui, inner, (r["wr"] - 40) / 25, ok, 110).pack(side="left", padx=(0, 16))
+            ui.lbl(inner, f"{pct_es(r['wr'])} %", 12, ok, True, True, width=64, anchor="w").pack(side="left")
             if lv >= 2:
-                ui.lbl(inner, f"{'+' if r['delta'] >= 0 else '−'}{pct_es(abs(r['delta']))}", 11, "good" if r["delta"] >= 0 else "bad",
+                ui.lbl(inner, f"{'+' if r['delta'] >= 0 else '−'}{pct_es(abs(r['delta']))}", 11, matchups.tono_ventaja(r["delta"], r["games"]),
                        width=78, anchor="w").pack(side="left")
             ui.lbl(inner, f"{r['games']}", 11, "dim", width=74, anchor="w").pack(side="left")
             tag, color = self.tag_of(r, g, owned)
@@ -697,14 +698,14 @@ class MatchupView:
         top.pack(fill="x")
         ui.lbl(top, str(n), 11, "dim", True, True, width=24, anchor="w").pack(side="left")
         ui.champ(top, r["cid"], 36, False).pack(side="left")
-        ok = r["wr"] >= 50
+        ok = matchups.tono(r["wr"], r["games"])
         mid = ui.frame(top)
         mid.pack(side="left", padx=12)
         ui.lbl(mid, ui.champs[r["cid"]]["name"], 13, "fg", True, anchor="w").pack(anchor="w")
         ui.lbl(mid, f"{'+' if r['delta'] >= 0 else '−'}{pct_es(abs(r['delta']))} sobre su media · {r['games']} {'partida' if r['games'] == 1 else 'partidas'}", 10, "dim",
                anchor="w").pack(anchor="w")
-        ui.lbl(top, f"{pct_es(r['wr'])} %", 15, "good" if ok else "bad", True, True).pack(side="right")
-        ui.bar(inner, [(min(max(r["wr"], 0), 100) / 100, "good" if ok else "bad")], 5).pack(fill="x", pady=(8, 8))
+        ui.lbl(top, f"{pct_es(r['wr'])} %", 15, ok, True, True).pack(side="right")
+        ui.bar(inner, [(min(max(r["wr"], 0), 100) / 100, ok)], 5).pack(fill="x", pady=(8, 8))
         foot = ui.frame(inner)
         foot.pack(fill="x")
         tag, color = self.tag_of(r, g, owned)

@@ -211,6 +211,41 @@ class VistoEnLaPartidaDel29(unittest.TestCase):
         recs.show_more(0)
         self.assertEqual((len(recs.visible()), recs.sel), (3, 0))
 
+    def test_segun_tu_equipo_solo_pinta_lo_que_puedes_elegir(self):
+        """09/12/2026: el bloque no sale sin situaciones y solo enseña campeones que pasan tus filtros (los que están en la lista visible)."""
+        import ui_sections as s
+        recs = s.Recs.__new__(s.Recs)
+        recs.ui = mock.MagicMock()
+        recs.ui.acc = "#fff"
+        recs.dyn, recs.width = object(), 900
+        recs.pct_text = lambda c: "50"
+        recs.r = {"situaciones": []}
+        recs.pool = lambda: [{"cid": 1, "why": []}, {"cid": 2, "why": ["cubre la falta de daño mágico"]}]
+        recs.situaciones()
+        recs.ui.frame.assert_not_called()
+        recs.r = {"situaciones": [{"clave": "dano_mag", "texto": "A tu equipo apenas le queda daño mágico", "cids": [9]}]}
+        recs.situaciones()
+        recs.ui.frame.assert_not_called()                 # el 9 no pasa tus filtros: no se enseña
+        recs.r = {"situaciones": [{"clave": "dano_mag", "texto": "A tu equipo apenas le queda daño mágico", "cids": [9, 2]}]}
+        recs.situaciones()
+        self.assertEqual(recs.ui.champ.call_count, 1)
+        self.assertEqual(recs.ui.champ.call_args[0][1], 2)
+
+    def test_ir_a_un_campeon_de_segun_tu_equipo_amplia_lo_visible(self):
+        import ui_sections as s
+        recs = s.Recs.__new__(s.Recs)
+        recs.ui = type("U", (), {"conf": {"compact": True, "top_n": 5, "filters": {}}})()
+        recs.r = {"mode": {"kind": "aram"}, "cands": [{"cid": i, "score": 100 - i} for i in range(20)]}
+        recs.extra, recs.sel, repintado = 0, 0, []
+        recs.render = lambda fade=False: repintado.append(fade)
+        recs.ir_a({"cid": 1})                  # ya se ve: solo se mueve la selección
+        self.assertEqual((recs.sel, recs.extra), (1, 0))
+        recs.ir_a({"cid": 6})                  # fuera de los 3 visibles: se enseñan hasta él
+        self.assertEqual((recs.sel, len(recs.visible())), (6, 7))
+        recs.ir_a({"cid": 999})                # no está entre tus recomendaciones: no hace nada
+        self.assertEqual(recs.sel, 6)
+        self.assertEqual(len(repintado), 2)
+
     def test_el_rival_probable_solo_si_esta_claro(self):
         old = asesor.lane_share
         reparto = {1: 0.97, 2: 0.05, 3: 0.55, 4: 0.30, 5: 0.65}

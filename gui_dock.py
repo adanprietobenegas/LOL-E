@@ -283,7 +283,7 @@ class DockMixin:
             lambda v: self.set("theme", THEMES[v]))
         import temas
         label("Tema de color")
-        self.rejilla_temas(sc, self.elegir_tema).pack(fill="x", padx=8, pady=2)
+        self.rejilla_temas(sc, self.elegir_tema, apilado=True).pack(fill="x", padx=8, pady=2)
         cur_theme = conf.get("color_theme", temas.DEFAULT_THEME)
         if temas.is_look(cur_theme):
             note(f"«{cur_theme}»: " + temas.FORMA_LOOKS[cur_theme]["nota"] + " Es un look completo: trae su propia tipografía y estilo de tarjetas.")

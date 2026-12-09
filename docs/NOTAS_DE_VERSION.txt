@@ -7,6 +7,17 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.39.0   (9 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · Recomendaciones (asesor.py): `pocos_datos` (más peso a maestría y meta, menos a composición, según cuánto se sabe de la partida), `familiarity`/`bonus_scale`
+    (lo que no depende de ti cuenta menos con un campeón que no conoces), `fuentes_de_dano`/`hueco_de_dano` (el hueco de daño solo existe si NINGUNA fuente de un tipo;
+    una sola basta) y `situaciones` (alternativas según el equipo y los rivales); ui_recs.situaciones/ir_a pintan «Según tu equipo» y saltan al campeón.
+  · Cruces (matchups.py): `margen`/`veredicto`/`tono`/`tono_ventaja` (verde/rojo solo fuera del margen del 95 %), `prudente` (orden con 100 partidas «imaginarias» al 50 %),
+    y la carga prueba «todos los rangos» si el rango por defecto trae menos de MIN_REF partidas. ui_matchup/ui_contrarrestos usan esa regla.
+  · Fichas (guias.py, ui_guias.py, assets/guias/Urgot.json): tres capas (medido, oficial, opinión); la valoración y los cruces de opinión son opcionales y Urgot no los lleva.
+  · Análisis: PL tras la partida (reclog/motor) y avisos de volver a base sin repetir (live.sin_repetir). Pruebas: 598.
+
 VERSIÓN 1.38.0   (9 de diciembre de 2026)
 ---------------------------------------------------------------------
 

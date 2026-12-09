@@ -11,7 +11,7 @@ def _rows(ui, parent, rows, width, lw=104):
     for title, text, *tone in rows:
         row = ui.frame(parent)
         row.pack(fill="x", pady=2)
-        ui.lbl(row, title.upper(), 9, tone[0] if tone and tone[0] in ("good", "bad") else "dim", True, width=lw, anchor="w").pack(side="left", anchor="n", pady=(4, 0))
+        ui.lbl(row, title.upper().replace("VENTANA DE INTERCAMBIO", "INTERCAMBIO"), 9, tone[0] if tone and tone[0] in ("good", "bad") else "dim", True, width=lw, anchor="w").pack(side="left", anchor="n", pady=(4, 0))   # «VENTANA DE INTERCAMBIO» no cabe en la columna
         ui.lbl(row, text, 11, "fg", anchor="w", justify="left", wraplength=max(220, width - lw - 150)).pack(side="left", fill="x", expand=True)
 
 

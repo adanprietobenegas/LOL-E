@@ -45,8 +45,8 @@ def main():
     with open(vinfo, "w", encoding="utf-8") as f:
         f.write(version.info_de_windows())
     run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--name", "LOL-E",
-         "--version-file", vinfo, "--icon", icon, "--collect-all", "customtkinter", "--collect-data", "certifi", "--hidden-import", "calibrar", "--hidden-import", "contratos", "--add-data", f"{HERE}\\assets\\icon.png;assets", "--add-data", f"{HERE}\\assets\\icon.ico;assets",
-         "--add-data", f"{HERE}\\assets\\fonts;assets\\fonts", "--add-data", f"{HERE}\\assets\\claves.json;assets", "--add-data", f"{HERE}\\assets\\danio.json;assets", "--distpath", os.path.join(TMP, "dist"),
+         "--version-file", vinfo, "--icon", icon, "--collect-all", "customtkinter", "--collect-data", "certifi", "--hidden-import", "calibrar", "--hidden-import", "contratos", "--hidden-import", "guias","--add-data", f"{HERE}\\assets\\icon.png;assets", "--add-data", f"{HERE}\\assets\\icon.ico;assets",
+         "--add-data", f"{HERE}\\assets\\fonts;assets\\fonts", "--add-data", f"{HERE}\\assets\\claves.json;assets", "--add-data", f"{HERE}\\assets\\guias;assets\\guias","--add-data", f"{HERE}\\assets\\danio.json;assets", "--distpath", os.path.join(TMP, "dist"),
          "--workpath", os.path.join(TMP, "work"), "--specpath", TMP, "--paths", HERE, os.path.join(HERE, "app.py")])
 
     step("3/5 Datos iniciales (campeones e iconos, sin datos personales)")
@@ -74,7 +74,8 @@ def main():
         with open(os.path.join(folder, dst), "w", encoding="utf-8-sig", newline="") as f:  # BOM: el Bloc de notas muestra bien los acentos
             f.write(text)
     html = open(os.path.join(DOCS, "guia.template.html"), encoding="utf-8").read()
-    for key, img in (("IMG_IDLE", "idle"), ("IMG_SELECT", "select"), ("IMG_SETTINGS", "settings"), ("IMG_TEAM", "equipo"), ("IMG_MATCHUP", "matchup"), ("IMG_DATOS", "datos"), ("IMG_HIST", "historial"), ("IMG_BUILD", "build"), ("IMG_REP", "repertorio")):
+    for key, img in (("IMG_IDLE", "idle"), ("IMG_ASPECTO", "aspecto"), ("IMG_SELECT", "select"), ("IMG_SETTINGS", "settings"), ("IMG_MATCHUP", "matchup"),
+                     ("IMG_DATOS", "datos"), ("IMG_HIST", "historial")):
         b64 = base64.b64encode(open(os.path.join(DOCS, "img", f"{img}.png"), "rb").read()).decode()
         html = html.replace("{{" + key + "}}", f"data:image/png;base64,{b64}")
     html = html.replace("{{VER}}", VER)

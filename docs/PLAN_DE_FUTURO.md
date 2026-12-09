@@ -1,6 +1,6 @@
 # LOL-E · Plan de futuro
 
-Actualizado el 13/11/2026 (versión del código 1.22.25). Sustituye a `HOJA_DE_RUTA.md` y a `ESTADO_Y_PENDIENTES.md`. Lo que ya está hecho
+Actualizado el 09/12/2026 (versión del código 1.38.0; el cuerpo del plan se escribió en noviembre y se tacha por partes: lo último hecho está en `docs/CONTINUAR.md` §2 y §9). Sustituye a `HOJA_DE_RUTA.md` y a `ESTADO_Y_PENDIENTES.md`. Lo que ya está hecho
 está en `docs/HISTORIAL_DE_SESIONES.md`; el estado de hoy, en `docs/CONTINUAR.md`. **Este plan se revisa al terminar cada fase: tacha lo
 hecho (con la versión) y reordena lo demás.** No es un compromiso de fechas.
 
@@ -110,7 +110,8 @@ Se mantiene «Qué NO hacer». Se añade: ni aceptar partida, ni elegir, ni bane
 
 ## P3 · Ideas a explorar (sin prometer)
 
-- **Sonidos propios para cada objetivo y para «objeto completado»** (idea del usuario, 07/12/2026; **HECHO el 08/12 en local, sin publicar**, falta oírlo en partida: `avisos.py`, ver CONTINUAR §8.12. Lo que sigue es la propuesta original). Hoy los avisos de objetivo (Barón, dragón, Heraldo y
+- **Guías de campeón y de cruces escritas a mano** (idea del usuario, 09/12/2026; **PILOTO en local, sin publicar**: `guias.py`, `assets/guias/Urgot.json`, ver CONTINUAR §9). Modelo del formato: la guía de Urgot de GoliathGames en Mobafire (valoración, runas con variantes, objetos con su porqué, plan por tramos de nivel y una ficha por cruce con 3-5 consejos). Lo que aporta frente a Lolalytics/op.gg es el porqué y el qué hacer en cada tramo. Reglas: solo el formato, nunca su texto (repositorio público); sin ficha no se enseña nada; «borrador» hasta que lo valide quien conoce el campeón (hoy solo Urgot, el usuario). Siguientes pasos: validar Urgot, pintarla en la app y crecer solo donde haya quien valide; los datos medibles (porcentajes, runas y objetos más usados) siguen viniendo de las fuentes estadísticas.
+- **Sonidos propios para cada objetivo y para «objeto completado»** (idea del usuario, 07/12/2026; **HECHO y PUBLICADO en la 1.38.0** (08-09/12/2026); oído en partida real: el «objeto completado» suena varias veces por partida, los de Barón, dragón y larvas siguen sin oírse en una Grieta real: `avisos.py`, ver CONTINUAR §8.12. Lo que sigue es la propuesta original). Hoy los avisos de objetivo (Barón, dragón, Heraldo y
   larvas, a 30 s de que salgan) suenan **todos igual** («Arpegio», `gui_vivo.objective_alert`) y el de «puedes pagar el siguiente objeto» es «Cristal» (`gui_vivo.buy_alert`); los sonidos
   son tonos sintetizados (`sounds.SOUNDS`, `sounds.play_alert`) y las fases de la selección ya admiten un `.wav` propio por fase (`phase_sounds`). Lo que se quiere: que se **distinga
   de oído** qué objetivo viene (sin mirar la pantalla) y cuándo se completa un objeto, con **sonidos por defecto más representativos** y, si encaja, elegibles en Ajustes como los de la
@@ -167,7 +168,7 @@ Se mantiene «Qué NO hacer». Se añade: ni aceptar partida, ni elegir, ni bane
   `publicar.py` ejecuta sobre el exe construido antes de dar nada por publicable; `--verificar` baja de verdad el instalador y comprueba su huella; la descarga va a un `.part` único, se
   comprueba contra el archivo en disco y que no se cortó; no se instala con cola/selección/partida/cierre de partida (se mira otra vez al terminar de bajar; el botón manual avisa);
   si no se puede lanzar el instalador la app sigue abierta y lo dice; un solo reintento pendiente; versión con formato X.Y.Z exigido al publicar; mensajes de error menos engañosos.
-  HECHO después: aviso al arrancar si una actualización no se completó (1.23.0), copia de seguridad antes de migrar (`migraciones.py`, 08/12/2026, sin publicar) y `build_release.py` solo
+  HECHO después: aviso al arrancar si una actualización no se completó (1.23.0), copia de seguridad antes de migrar (`migraciones.py`, 08/12/2026, publicada en la 1.38.0) y `build_release.py` solo
   sustituye `release/` cuando todo ha salido bien (08/12/2026).
 - **Saber desde dónde se usa LOL-E** (22/11/2026): HECHO el código (`stats.py`, `ui_stats.py`, `servidor/`; ver CONTINUAR), voluntario y anónimo. Desplegado y PUBLICADO en la 1.24.0 (el Worker funciona con `STATS_URL`; comprobado en la documentación el 08/12/2026). Lo de GitHub sigue en `herramientas/usuarios.py` (sin países). PENDIENTE: mirar el panel de vez en cuando con usuarios reales.
 - **Coaching con IA**: un resumen en lenguaje natural de la partida o de tu semana. Pide decidir dónde corre el modelo, clave de API o coste, y
@@ -186,7 +187,7 @@ Se mantiene «Qué NO hacer». Se añade: ni aceptar partida, ni elegir, ni bane
   puede ir siempre visible solo en selección). Antes de cualquier cosa que se acerque a eso, leer la política vigente de Riot.
 - **Seguimiento de tiempos de recarga de hechizos o ultis rivales** u otra información que el propio juego no muestre al jugador.
 - Reescribir en otra tecnología de interfaz mientras Tk dé lo que hace falta (el coste no compensa).
-- Más temas visuales antes de saber cuáles se usan.
+- Más temas visuales sin que nadie los pida: en la 1.38.0 se añadieron cuatro (Escarcha, Ciruela, Grafito, Salvia) con el botón ◐ porque un compañero no sabía que se podía cambiar el aspecto; ahora son 17 y no se añaden más hasta ver cuáles se usan.
 - Lanzar varias tareas a la vez en la misma sesión (agota el límite de uso).
 - Guardar o publicar datos de otros jugadores: lo guardado de depuración va sin nombres ni identificadores (ver `core.scrub`).
 
