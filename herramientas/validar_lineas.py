@@ -13,13 +13,16 @@ Solo lee. Hace falta el cliente abierto. Qué mirar en la salida:
 import collections, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import lol_advisor as l, history
+import asesor
+import cliente_lcu
+import nucleo
 
-found = l.find_client(l.load_conf())
+found = cliente_lcu.find_client(nucleo.load_conf())
 if not found:
     print("El cliente de League of Legends no está abierto.")
     sys.exit(2)
 import urllib.error
-lcu = l.LCU(*found)
+lcu = cliente_lcu.LCU(*found)
 try:
     lcu.get("/lol-gameflow/v1/gameflow-phase")
 except (urllib.error.URLError, ConnectionError, OSError):
@@ -27,7 +30,7 @@ except (urllib.error.URLError, ConnectionError, OSError):
     sys.exit(2)
 cuantas = int(sys.argv[1]) if len(sys.argv) > 1 else 30
 gs = lcu.get("/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=200", timeout=40)["games"]["games"]
-sr = [g for g in gs if g["queueId"] in l.SR_QUEUES][:cuantas]
+sr = [g for g in gs if g["queueId"] in asesor.SR_QUEUES][:cuantas]
 tab, equipos, cambia, n = collections.defaultdict(collections.Counter), collections.Counter(), collections.Counter(), 0
 for g in sr:
     d = lcu.get(f"/lol-match-history/v1/games/{g['gameId']}")

@@ -143,6 +143,12 @@ def clock(t):
     return f"{t // 60}:{t % 60:02d}"
 
 
+def after(t):
+    """Tiempo que falta, dicho como duración y no como hora de partida: «45 s» o «1:34 min» (un «0:45» pelado se lee como el minuto 0:45 de la partida)."""
+    t = max(0, int(t))
+    return f"{t} s" if t < 60 else f"{clock(t)} min"
+
+
 def money(v):
     """«12,4k» para el oro."""
     return f"{v / 1000:.1f}k".replace(".", ",")
@@ -225,7 +231,7 @@ def timers(snap):
     due = (kills[-1] + BARON_RESPAWN) if kills else BARON_SPAWN
     left = due - t
     if 0 < left <= BARON_WARN:
-        out.append(f"El Barón {'reaparece' if kills else 'aparece'} en {clock(left)} (estimado).")
+        out.append(f"El Barón {'reaparece' if kills else 'aparece'} en {after(left)} (estimado).")
     elif -300 < left <= 0:
         out.append("El Barón debería estar disponible (estimado).")
     dk = snap.get("drake_kills") or []
@@ -233,27 +239,27 @@ def timers(snap):
     if not soul and not any(str(k[1]).lower().startswith("elder") for k in dk):
         dl = ((dk[-1][0] + DRAKE_RESPAWN) if dk else DRAKE_SPAWN) - t
         if 0 < dl <= BARON_WARN:
-            out.append(f"El dragón {'reaparece' if dk else 'aparece'} en {clock(dl)} (estimado).")
+            out.append(f"El dragón {'reaparece' if dk else 'aparece'} en {after(dl)} (estimado).")
         elif -120 < dl <= 0:
             out.append("El dragón debería estar disponible (estimado).")
     grubs = sum((tm or {}).get("grubs", 0) for tm in (snap.get("teams") or {}).values())
     gl = GRUBS_SPAWN - t
     if 0 < gl <= BARON_WARN:
-        out.append(f"Las larvas del Vacío aparecen en {clock(gl)} (estimado).")
+        out.append(f"Las larvas del Vacío aparecen en {after(gl)} (estimado).")
     elif gl <= 0 < GRUBS_END - t and not grubs:
         out.append(f"Las larvas del Vacío siguen en la fosa hasta el minuto {clock(GRUBS_END)} (estimado).")
     heralds = sum((tm or {}).get("heralds", 0) for tm in (snap.get("teams") or {}).values())
     hl = HERALD_SPAWN - t
     if not heralds:
         if 0 < hl <= BARON_WARN:
-            out.append(f"El Heraldo de la Grieta aparece en {clock(hl)} (estimado).")
+            out.append(f"El Heraldo de la Grieta aparece en {after(hl)} (estimado).")
         elif hl <= 0 < HERALD_END - t:
             out.append(f"El Heraldo de la Grieta sigue en el mapa hasta el minuto {clock(HERALD_END)} (estimado).")
     down = sorted((tk + INHIB_RESPAWN - t, lost) for tk, lost in (snap.get("inhib_kills") or []) if 0 < tk + INHIB_RESPAWN - t <= INHIB_RESPAWN)
     mine = snap.get("me_team")
     for left, lost in down[:2]:   # los dos que antes reaparecen
         who = "Tu inhibidor" if mine and lost == mine else "Un inhibidor rival" if mine else "Un inhibidor"
-        out.append(f"{who} reaparece en {clock(left)} (estimado).")
+        out.append(f"{who} reaparece en {after(left)} (estimado).")
     return " ".join(out) or None
 
 
@@ -310,7 +316,7 @@ def recall_note(snap, affordable, warn=120, margin=45):
         left = key[1] - t
         if left >= margin:
             name = {"baron": "El Barón", "drake": "El dragón", "grubs": "Las larvas", "herald": "El Heraldo"}[key[0]]
-            return f"{name} sale en {clock(left)} y ya te llega para tu siguiente compra: si vuelves a base ahora, llegas con ella."
+            return f"{name} sale en {after(left)} y ya te llega para tu siguiente compra: si vuelves a base ahora, llegas con ella."
     return ""
 
 

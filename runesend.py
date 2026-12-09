@@ -11,6 +11,8 @@ import urllib.error
 
 import itemset
 import lol_advisor as core
+import cliente_lcu
+import nucleo
 
 PREFIX = "LOL-E"
 PAGES = "/lol-perks/v1/pages"
@@ -73,17 +75,17 @@ def send(conf, champ_name, rn, rd):
     if body is None:
         return False, "Faltan datos de esta página de runas: ponlas a mano."
     try:
-        found = core.find_client(conf)
+        found = cliente_lcu.find_client(conf)
         if not found:
             return False, "El cliente de League no está abierto."
         with _lock:
             try:
-                return apply(core.LCU(*found), body)
+                return apply(cliente_lcu.LCU(*found), body)
             except urllib.error.HTTPError as e:   # el cliente contesta a veces 500 un instante (visto el 03/12 al bloquear campeón): un reintento antes de dar el fallo
                 if e.code < 500:
                     raise
                 time.sleep(1.2)
-                return apply(core.LCU(*found), body)
+                return apply(cliente_lcu.LCU(*found), body)
     except urllib.error.HTTPError as e:
         return False, f"El cliente rechazó las runas (error {e.code}): ponlas a mano."
     except Exception as e:
@@ -98,6 +100,6 @@ def send_async(conf, champ_name, rn, rd, result, sent=None):
         ok, msg = send(conf, champ_name, rn, rd)
         if ok and sent:
             sent()   # lo que tiene ahora el cliente se apunta aquí, aunque la fila que lo envió ya no exista
-        core.diag(f"Runas de {champ_name}: " + ("enviadas" if ok else f"no enviadas. {msg}"))
+        nucleo.diag(f"Runas de {champ_name}: " + ("enviadas" if ok else f"no enviadas. {msg}"))
         result.update(state="done", ok=ok, msg=msg)
     threading.Thread(target=go, daemon=True).start()

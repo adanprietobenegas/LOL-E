@@ -10,6 +10,8 @@ import urllib.error
 
 import itemset
 import lol_advisor as core
+import cliente_lcu
+import nucleo
 
 SESSION = "/lol-champ-select/v1/session"
 FLASH = 4
@@ -64,17 +66,17 @@ def send(conf, wanted, names=None):
     if getattr(core, "DEMO_MODE", False):   # la demostración usa datos inventados: nunca escribe en tu cliente
         return False, "En la demostración no se envía nada a tu cliente."
     try:
-        found = core.find_client(conf)
+        found = cliente_lcu.find_client(conf)
         if not found:
             return False, "El cliente de League no está abierto."
         before = conf.get("flash_key")
         with _lock:
-            out = apply(core.LCU(*found), wanted, conf, names)
+            out = apply(cliente_lcu.LCU(*found), wanted, conf, names)
         if conf.get("flash_key") != before:
             try:
-                core.save_conf(dict(conf))   # copia: la ventana puede estar cambiando `conf` mientras se recorre
+                nucleo.save_conf(dict(conf))   # copia: la ventana puede estar cambiando `conf` mientras se recorre
             except Exception:
-                core.log_exc("Guardar la tecla de Destello")   # los hechizos ya están puestos: no se dice que falló
+                nucleo.log_exc("Guardar la tecla de Destello")   # los hechizos ya están puestos: no se dice que falló
 
         return out
     except urllib.error.HTTPError as e:
@@ -89,6 +91,6 @@ def send_async(conf, wanted, names, result):
 
     def go():
         ok, msg = send(conf, wanted, names)
-        core.diag("Hechizos: " + ("enviados" if ok else f"no enviados. {msg}"))
+        nucleo.diag("Hechizos: " + ("enviados" if ok else f"no enviados. {msg}"))
         result.update(state="done", ok=ok, msg=msg)
     threading.Thread(target=go, daemon=True).start()

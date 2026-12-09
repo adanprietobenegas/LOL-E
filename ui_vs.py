@@ -7,7 +7,8 @@ import tkinter as tk
 
 import customtkinter as ctk
 
-import lol_advisor as core
+import asesor
+import nucleo
 from ui_kit import PAL, ROLES_ES, TIER_COLORS, ctl
 from ui_player import ago, num, rank_line, signals
 from ui_player import build as profile_build
@@ -111,7 +112,7 @@ def team_stats(members, info, ui):
             wrs.append(p["wr10"])
         if x["cid"]:
             pts.append((p.get("mastery") or {}).get(x["cid"], 0))
-    comp = core.comp_stats([x["cid"] for x, _ in members if x["cid"]], ui.champs)
+    comp = asesor.comp_stats([x["cid"] for x, _ in members if x["cid"]], ui.champs)
     return {"n": n, "rank": sum(ranks) / len(ranks) if ranks else None, "wr": sum(wrs) / len(wrs) if wrs else None,
             "pts": sum(pts) / len(pts) if pts else None, "comp": comp}
 
@@ -153,7 +154,7 @@ def collapsible(ui, parent, title, summary, key, build, open_=True):
         st["open"] = not st["open"]
         folds[key] = st["open"]
         try:
-            core.save_conf(ui.conf)
+            nucleo.save_conf(ui.conf)
         except Exception:
             pass
         paint()
@@ -282,7 +283,7 @@ class Board:
                 continue
             ui.lbl(row, fmt(va) if va is not None else "s/d", 11, "good", True).pack(side="left")
             ui.lbl(row, f"  {title}  ", 10, "dim").pack(side="left")
-            ui.lbl(row, fmt(vb) if vb is not None else "s/d", 11, "bad", True).pack(side="left", padx=(0, 32))
+            ui.lbl(row, fmt(vb) if vb is not None else "s/d", 11, "bad", True).pack(side="left", padx=(0, 24))
 
     # ---------- las cinco líneas ----------
     def lanes(self, host, mine, theirs):
@@ -459,7 +460,7 @@ class Board:
         sub.append(rl or "Sin rango esta temporada")
         label(frame, "  ·  ".join(sub), 10, False, dim).pack(anchor="w")
         if x.get("cid") in ui.champs:   # lo que importa de este jugador ahora: cómo le va con el campeón que lleva y qué línea hace normalmente
-            cn = core.name(x["cid"], ui.champs)
+            cn = nucleo.name(x["cid"], ui.champs)
             pts = (p.get("mastery") or {}).get(x["cid"], 0)
             rc = next((c for c in (p.get("stats") or {}).get("champs") or [] if c["c"] == x["cid"]), None)
             txt = f"Con {cn}: " + (f"{rc['n']} {'partida reciente' if rc['n'] == 1 else 'partidas recientes'}, {round(100 * rc['w'] / rc['n'])} % de victorias" if rc else "ninguna partida reciente")

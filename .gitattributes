@@ -1,0 +1,7 @@
+# Texto normalizado a LF en el repositorio (cada Windows lo ve con CRLF si tiene autocrlf); lo binario, tal cual.
+* text=auto
+*.png binary
+*.ico binary
+*.wav binary
+*.exe binary
+*.zip binary

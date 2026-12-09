@@ -12,13 +12,16 @@ import tkinter as tk
 import customtkinter as ctk
 
 import history
-import lol_advisor as core
+import asesor
+import modos
+import nucleo
+import recurso
 import matchups
 from ui_analysis import AnalysisView
 from ui_build import build_panel
 from ui_history import fecha, mode_of
 from ui_kit import PAL, ROLES_ES
-from ui_views import small_btn
+from ui_controles import small_btn
 from auto_view import AutoView
 
 TABS = ["Plan", "Análisis"]
@@ -77,12 +80,12 @@ class GameView:
         ui.seg(top, TABS, self.tab, self.set_tab, width=150 if self.compact and self.width < 640 else 220, height=28).pack(side="right")   # primero: si falta sitio se recorta el nombre
         if self.compact:   # una sola fila: quién eres y contra quién, con las pestañas a la derecha
             cid, opp = plan["cid"], plan.get("opp") or 0
-            ui.champ(top, cid, 32, False, ui.hexm(ui.acc)).pack(side="left", padx=(0, 10))
-            line = core.name(cid, ui.champs) + (f" · {ROLES_ES.get(plan.get('role') or '', '').lower()}" if ROLES_ES.get(plan.get("role") or "") else "")
+            ui.champ(top, cid, 32, False, ui.hexm(ui.acc)).pack(side="left", padx=(0, 12))
+            line = nucleo.name(cid, ui.champs) + (f" · {ROLES_ES.get(plan.get('role') or '', '').lower()}" if ROLES_ES.get(plan.get("role") or "") else "")
             if opp and opp in ui.champs:
-                line += f" · contra {core.name(opp, ui.champs)}"
+                line += f" · contra {nucleo.name(opp, ui.champs)}"
             if self.width < 640:   # estrecha: sin la línea, para que quepan las pestañas
-                line = core.name(cid, ui.champs) + (f" · {core.name(opp, ui.champs)}" if opp and opp in ui.champs else "")
+                line = nucleo.name(cid, ui.champs) + (f" · {nucleo.name(opp, ui.champs)}" if opp and opp in ui.champs else "")
             ui.lbl(top, line, 14, "fg", True, True).pack(side="left")
         else:
             ui.lbl(top, "Tu partida", 16, "fg", True, True).pack(side="left")
@@ -94,13 +97,13 @@ class GameView:
         try:
             self.gui.paint_game_jump(self.anchors if self.compact else [], self.width)
         except Exception:
-            core.log_exc("Barra Ir a de la partida")
+            nucleo.log_exc("Barra Ir a de la partida")
         shown = (self.tab, self.gid)
         if shown != getattr(self, "_shown", shown):   # otra pestaña u otra partida: se empieza arriba (visto en una partida real: al acabar, la pantalla pasa sola
             try:                                      # a «Análisis» y, si mirabas la parte baja del bloque en vivo, quedaba en blanco: el desplazamiento no existe ya)
                 self.gui.body._parent_canvas.yview_moveto(0)
             except Exception:
-                core.log_exc("Volver arriba en Partida")
+                nucleo.log_exc("Volver arriba en Partida")
         self._shown = shown
 
     def set_tab(self, v):
@@ -136,12 +139,12 @@ class GameView:
         # se enseñan igualmente en lista (antes en esos modos no salía ninguno)
         if kind == "sr" and self.width >= ui_vs.MIN_WIDTH:   # con sitio: los 10 a la vez, cada línea frente a su rival; plegable para centrarse en la build
             opp = (plan or {}).get("opp")
-            summ = "5 contra 5" + (f" · tu rival: {core.name(opp, ui.champs)}" if opp and opp in ui.champs else "")
+            summ = "5 contra 5" + (f" · tu rival: {nucleo.name(opp, ui.champs)}" if opp and opp in ui.champs else "")
             def fill(c):
                 try:
                     ui_vs.Board(self).render(c, ctx, plan)
                 except Exception:
-                    core.log_exc("Tablero de jugadores")
+                    nucleo.log_exc("Tablero de jugadores")
                     ui.lbl(c, "No se pudo dibujar el tablero de jugadores. El motivo queda en Ajustes › «Abrir el registro de errores».", 10, "dim").pack(anchor="w")
             live = (plan or {}).get("state") == "game"   # en partida sale cerrado (primero tu build); fuera de ella, como lo dejaste
             self.roster_box = ui_vs.collapsible(ui, self.host, "Jugadores de la partida", summ, "game_roster_live" if live else "game_roster", fill, not live)
@@ -217,7 +220,7 @@ class GameView:
                 view.update(ctx["live"], (ctx.get("plan") or {}).get("opp") or 0, ctx.get("plan"))
                 return
         except Exception:
-            core.log_exc("Vista en vivo")
+            nucleo.log_exc("Vista en vivo")
         self.sig = None
         self.refresh(ctx, True)
 
@@ -236,7 +239,7 @@ class GameView:
             self.live_view = ui_live.LiveView(self.ui, strip, self.live_detail, self.width, compact=in_game, kind=kind)
             self.live_view.update(ctx["live"], (ctx.get("plan") or {}).get("opp") or 0, ctx.get("plan"))
         except Exception:
-            core.log_exc("Bloque en vivo")
+            nucleo.log_exc("Bloque en vivo")
             self.live_view = self.live_detail = None
 
     def place_live_detail(self):
@@ -252,13 +255,13 @@ class GameView:
         try:
             import patrones
             role, cid = plan.get("role") or "", plan.get("cid") or 0
-            p = patrones.current_for(core.CACHE, role, cid)
+            p = patrones.current_for(nucleo.CACHE, role, cid)
             until = patrones.until(p)
             if plan.get("state") == "game" and until:
                 if now >= until:
                     return None
                 self.goal_until = until
-            return patrones.goal(p, role, core.name(cid, self.ui.champs) if cid in self.ui.champs else "")
+            return patrones.goal(p, role, nucleo.name(cid, self.ui.champs) if cid in self.ui.champs else "")
         except Exception:
             return None
 
@@ -293,10 +296,10 @@ class GameView:
             txt.pack(side="left")
             ui.lbl(txt, STATE.get(plan.get("state"), "").upper() + (("  ·  bloqueado" if plan.get("locked") else "  ·  sin confirmar") if plan.get("state") == "select" else ""),
                    9, "dim", True).pack(anchor="w")
-            ui.lbl(txt, core.name(cid, ui.champs), 20, "fg", True, True).pack(anchor="w")
+            ui.lbl(txt, nucleo.name(cid, ui.champs), 20, "fg", True, True).pack(anchor="w")
             sub = ROLES_ES.get(role, "").lower()
             if opp and opp in ui.champs:
-                sub += f"  ·  contra {core.name(opp, ui.champs)}"
+                sub += f"  ·  contra {nucleo.name(opp, ui.champs)}"
             if sub or plan.get("kind") in (None, "sr"):   # en ARAM y los modos sin líneas no hay línea que asignar
                 ui.lbl(txt, sub or "sin línea asignada", 10, "dim").pack(anchor="w")
         try:   # tocado en las últimas notas del parche (solo lo ya guardado)
@@ -305,10 +308,10 @@ class GameView:
             if chip is not None:
                 chip.pack(anchor="w", pady=(2, 0))
         except Exception:
-            core.log_exc("Aviso de parche en Partida")
+            nucleo.log_exc("Aviso de parche en Partida")
         if plan.get("kind") in (None, "sr") and plan.get("enemies") and plan.get("state") == "game":
             from ui_sections import comp_line, team_bars
-            stats = core.comp_stats(plan.get("enemies") or [], ui.champs, True)
+            stats = asesor.comp_stats(plan.get("enemies") or [], ui.champs, True)
             if comp_line(stats):
                 team_bars(ui, host, (("Rivales", stats),), self.width, pady=(0, 8))   # igual que en la selección
         goal = self.goal_text(plan, (ctx.get("live") or {}).get("t", 0)) if plan.get("state") in ("select", "game") else None
@@ -324,7 +327,7 @@ class GameView:
             import ui_mayhem
             self.load_games()
             ui_mayhem.plan_block(ui, host, plan, ctx, self.games, self.width)
-            ui_mayhem.build_block(ui, host, plan["cid"], plan.get("qid") or 2400, self.width)
+            ui_mayhem.build_block(ui, host, plan["cid"], plan.get("qid") or modos.MAYHEM, self.width)
         elif plan.get("kind") == "aram" and plan.get("qid") == 450:
             import ui_mayhem
             ui_mayhem.build_block(ui, host, plan["cid"], 450, self.width)
@@ -335,7 +338,7 @@ class GameView:
             self.ui.lbl(self.host, "", 4, "dim").pack()
             self.mark("Build")
             build_panel(ui, host, cid, lane, opp or None, self.width - 110,
-                        core.comp_stats(plan.get("enemies") or [], ui.champs, True), in_game=plan.get("state") == "game",
+                        asesor.comp_stats(plan.get("enemies") or [], ui.champs, True), in_game=plan.get("state") == "game",
                         export=plan.get("state") != "done").pack(fill="x")   # al acabar la partida ya no hay nada que enviar
         if lane and plan.get("kind") in (None, "sr") and plan.get("enemies"):
             import ui_opp
@@ -344,7 +347,7 @@ class GameView:
                     pk_ = ui_opp.picker(ui, c, cid, lane, plan["enemies"], plan.get("opp_auto") or 0, ui.opp_now(), ui.set_opp, self.width - 130, guess=bool(plan.get("opp_guess")))
                     if pk_ is not None:
                         pk_.pack(fill="x", pady=(4, 8))
-                ui.reg("partida.rival", ui.fold(host, "Rival de línea", fill_opp, ("contra " + core.name(opp, ui.champs)) if opp and opp in ui.champs else "automático", "game_opp", False, padx=0))
+                ui.reg("partida.rival", ui.fold(host, "Rival de línea", fill_opp, ("contra " + nucleo.name(opp, ui.champs)) if opp and opp in ui.champs else "automático", "game_opp", False, padx=0))
             else:
                 pk = ui_opp.picker(ui, host, cid, lane, plan["enemies"], plan.get("opp_auto") or 0, ui.opp_now(), ui.set_opp, self.width - 110, guess=bool(plan.get("opp_guess")))
                 if pk is not None:
@@ -386,7 +389,7 @@ class GameView:
                     y = mark.winfo_rooty() - cv.winfo_rooty() + cv.canvasy(0)
                     cv.yview_moveto(max(0.0, min(1.0, y / total)))
                 except Exception:
-                    core.log_exc("Bajar a los jugadores")
+                    nucleo.log_exc("Bajar a los jugadores")
             go_roster.configure(cursor="hand2")
             go_roster.bind("<Button-1>", jump)
             self.jump_roster = jump
@@ -410,21 +413,8 @@ class GameView:
         from ui_sections import rival_lines
         rival_lines(ui, self.host, opp, plan.get("role"), cid, self.width - 110)
         key = (opp, plan.get("role"))
-        st = self.vs.get(key)
-        if isinstance(st, tuple) and time.time() - st[2] > 90:
-            st = None   # un fallo puntual (sin red, Lolalytics caído) se reintenta solo
-        if st is None:
-            self.vs[key] = "cargando"
-
-            def go():
-                try:
-                    rows = matchups.best_against(ui.champs, opp, lane, core.CACHE, min_games=20)
-                except Exception as e:
-                    rows = ("error", str(e), time.time())
-                self.vs[key] = rows
-                ui.notify("game_data")
-            threading.Thread(target=go, daemon=True).start()
-            st = "cargando"
+        st = recurso.cargar(self.vs, key, lambda: matchups.best_against(ui.champs, opp, lane, nucleo.CACHE, min_games=20),
+                            aviso=lambda: ui.notify("game_data"), reintento=90)
         if st == "cargando":
             ui.lbl(self.host, "Cargando datos del enfrentamiento…", 10, "dim").pack(anchor="w")
             return
@@ -433,7 +423,7 @@ class GameView:
             return
         mine = next((x for x in st if x["cid"] == cid), None)
         if not mine:
-            ui.lbl(self.host, f"Lolalytics no tiene suficientes partidas de {core.name(cid, ui.champs)} contra {core.name(opp, ui.champs)}.",
+            ui.lbl(self.host, f"Lolalytics no tiene suficientes partidas de {nucleo.name(cid, ui.champs)} contra {nucleo.name(opp, ui.champs)}.",
                    10, "dim", anchor="w").pack(anchor="w")
             return
         wr = mine["wr"]
@@ -444,20 +434,20 @@ class GameView:
         row = ui.frame(self.host)
         row.pack(anchor="w")
         ui.lbl(row, f"{wr:.1f} %".replace(".", ","), 22, col, True, True).pack(side="left")
-        ui.lbl(self.host, f"de victorias de {core.name(cid, ui.champs)} contra {core.name(opp, ui.champs)} en tu línea: enfrentamiento {verdict}",
+        ui.lbl(self.host, f"de victorias de {nucleo.name(cid, ui.champs)} contra {nucleo.name(opp, ui.champs)} en tu línea: enfrentamiento {verdict}",
                11, "dim", anchor="w", justify="left", wraplength=max(240, self.width - 110)).pack(anchor="w")
         better = [x for x in st if x["wr"] > wr + 1.5][:3]
         ui.lbl(self.host, f"Datos de {mine['games']:,} partidas de Lolalytics (todos los jugadores).".replace(",", ".") +
-               ("" if not better else "  Mejores contra él: " + ", ".join(f"{core.name(x['cid'], ui.champs)} {x['wr']:.1f} %".replace(".", ",")
+               ("" if not better else "  Mejores contra él: " + ", ".join(f"{nucleo.name(x['cid'], ui.champs)} {x['wr']:.1f} %".replace(".", ",")
                                                                            for x in better) + "."), 10, "dim", anchor="w", justify="left",
                wraplength=max(260, self.width - 110)).pack(anchor="w", pady=(2, 0))
 
     def tips_block(self, plan, role):
         ui = self.ui
         champs = ui.champs
-        ens = core.comp_stats(plan.get("enemies") or [], champs, True)
-        als = core.comp_stats(plan.get("allies") or [], champs)
-        tips = list(core.build_tips(champs[plan["cid"]], ens, als))
+        ens = asesor.comp_stats(plan.get("enemies") or [], champs, True)
+        als = asesor.comp_stats(plan.get("allies") or [], champs)
+        tips = list(asesor.build_tips(champs[plan["cid"]], ens, als))
         if role == "JUNGLE":
             tips.append(("Ruta en el mapa", "Ninguna fuente pública fiable da recorridos de jungla por campeón. Al acabar la partida, en «Análisis → Ruta en el mapa» "
                                       "ves por dónde fuiste tú, minuto a minuto, para compararlo con lo que querías hacer."))
@@ -475,7 +465,7 @@ class GameView:
     # ---- análisis (el dibujo vive en ui_analysis.py) ----
     def load_games(self):
         try:
-            self.games = history.load_all(history.hpath(core.CACHE), history.gpath(core.CACHE))[:30]
+            self.games = history.load_all(history.hpath(nucleo.CACHE), history.gpath(nucleo.CACHE))[:30]
         except Exception:
             self.games = []
         # al terminar una partida nueva se muestra esa, no la que se estaba mirando (antes seguía la anterior)

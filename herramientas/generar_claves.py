@@ -19,7 +19,7 @@ def main():
         cl.sort(key=lambda c: ORDEN.index(c["tipo"]))
         if cl:
             out[k] = {"n": v["nombre"], "c": [[c["tipo"], c["texto"].strip()] for c in cl[:TOPE]]}
-    data = {"patch": "26.22", "verificado": "2026-11-11", "champs": out}
+    data = {"patch": "26.24", "verificado": "2026-12-08", "champs": out}
     path = os.path.join(ROOT, "assets", "claves.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))

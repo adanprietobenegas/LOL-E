@@ -6,16 +6,18 @@ solo hay cuentas de veces elegidas y datos del juego, nunca victorias por mejora
 import json, os, threading
 from collections import Counter
 
-import lol_advisor as core
+import cliente_lcu
+import modos
+import nucleo
 
 TIERS = {"kSilver": "Plata", "kGold": "Oro", "kPrismatic": "Prismática"}
-MAYHEM_QUEUES = {2400}
+MAYHEM_QUEUES = modos.MAYHEM_QUEUES
 _cat = {}
 _lock = threading.Lock()
 
 
 def path(name):
-    return os.path.join(core.CACHE, name)
+    return nucleo.ruta(name)
 
 
 def catalog(lcu=None):
@@ -23,7 +25,7 @@ def catalog(lcu=None):
     with _lock:
         if _cat and (lcu is None or getattr(catalog, "fresh", False)):
             return _cat
-        saved = core.read_json(path("augments.json"), {})
+        saved = nucleo.read_json(path("augments.json"), {})
         if saved:
             _cat.update({int(k): v for k, v in saved.items()})
         if lcu is None or getattr(catalog, "fresh", False):
@@ -37,7 +39,7 @@ def catalog(lcu=None):
                 _cat.clear()
                 _cat.update(new)
                 catalog.fresh = True
-            core.write_json(path("augments.json"), {str(k): v for k, v in new.items()})
+            nucleo.write_json(path("augments.json"), {str(k): v for k, v in new.items()})
     except Exception:
         pass
     return _cat
@@ -60,7 +62,7 @@ def fetch_icons(ids, conf, done=None):
     def go():
         got = False
         try:
-            lcu = core.LCU(*core.find_client(conf))
+            lcu = cliente_lcu.LCU(*cliente_lcu.find_client(conf))
             catalog(lcu)
             os.makedirs(path("augicons"), exist_ok=True)
             for aid in ids:
@@ -89,7 +91,7 @@ def ensure_catalog(conf, done=None):
 
     def go():
         try:
-            catalog(core.LCU(*core.find_client(conf)))
+            catalog(cliente_lcu.LCU(*cliente_lcu.find_client(conf)))
         except Exception:
             pass
         if done:
@@ -193,11 +195,11 @@ def live_probe(conf, d=None):
             st["buckets"].add(b)
             os.makedirs(path("live_samples"), exist_ok=True)
             with open(path(os.path.join("live_samples", f"allgamedata_{int(gt)}s.json")), "w", encoding="utf-8") as f:
-                json.dump(core.scrub(d), f, ensure_ascii=False)   # sin los nombres de los 10 jugadores: solo interesa la forma de los datos
+                json.dump(nucleo.scrub(d), f, ensure_ascii=False)   # sin los nombres de los 10 jugadores: solo interesa la forma de los datos
     except Exception:
         pass
     try:
-        core.write_json(path("live_probe.json"), {"keys": list(d), "active_keys": list(d.get("activePlayer", {})),
+        nucleo.write_json(path("live_probe.json"), {"keys": list(d), "active_keys": list(d.get("activePlayer", {})),
                                                   "player_keys": list((d.get("allPlayers") or [{}])[0]), "game": d.get("gameData", {}),
                                                   "augment_fields": [(p, v) for p, v in found][:40]})
     except Exception:

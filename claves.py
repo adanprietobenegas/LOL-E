@@ -52,6 +52,10 @@ def patch_of(dd_version):
 
 
 def stale(dd_version):
-    """El parche actual si es distinto del verificado (los datos pueden haber cambiado); cadena vacía si coincide o no se sabe."""
+    """El parche actual si es posterior al verificado (los datos pueden haber cambiado); cadena vacía si no lo es o no se sabe."""
     cur, ver = patch_of(dd_version), load().get("patch", "")
-    return cur if cur and ver and cur != ver else ""
+    n = lambda v: tuple(int(x) for x in v.split("."))
+    try:
+        return cur if cur and ver and n(cur) > n(ver) else ""
+    except ValueError:
+        return ""

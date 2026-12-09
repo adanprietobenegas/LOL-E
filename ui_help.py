@@ -36,19 +36,19 @@ class HelpWindow:
         win.configure(fg_color=PAL["bg"])
         win.bind("<Escape>", lambda e: self.close())
         head = k.frame(win)
-        head.pack(fill="x", padx=20, pady=(16, 0))
+        head.pack(fill="x", padx=24, pady=(16, 0))
         k.clbl(head, "Ayuda", 22, "fg", True, True).pack(side="left")
         ctk.CTkButton(head, text="Cerrar", width=70, height=30, corner_radius=9, font=k.font(12), fg_color=PAL["card2"], hover_color=PAL["border"],
                       text_color=PAL["fg"], command=self.close).pack(side="right")
         demo = ctk.CTkButton(win, text="Ver la demostración guiada (la app con datos de ejemplo)  ›", height=38, corner_radius=10, font=k.font(12, True), fg_color=k.acc,
                              text_color=PAL["bg"], hover_color=k.acc, command=lambda: self.gui.launch_demo())
-        demo.pack(fill="x", padx=20, pady=(12, 0))
+        demo.pack(fill="x", padx=24, pady=(12, 0))
         self.here = k.frame(win)
-        self.here.pack(fill="x", padx=20, pady=(12, 0))
+        self.here.pack(fill="x", padx=24, pady=(12, 0))
         self.paint_here()
-        k.clbl(win, "PREGUNTAS FRECUENTES", 10, "dim", True).pack(anchor="w", padx=20, pady=(16, 4))
+        k.clbl(win, "PREGUNTAS FRECUENTES", 10, "dim", True).pack(anchor="w", padx=24, pady=(16, 4))
         self.entry = ctk.CTkEntry(win, placeholder_text="Busca: runas, partida, PL, no veo datos…", height=34, font=k.font(12), corner_radius=10)
-        self.entry.pack(fill="x", padx=20)
+        self.entry.pack(fill="x", padx=24)
         self.entry.bind("<KeyRelease>", lambda e: self.paint_list())
         self.scroll = ctk.CTkScrollableFrame(win, fg_color="transparent")
         self.scroll.pack(fill="both", expand=True, padx=12, pady=(8, 12))
@@ -78,7 +78,7 @@ class HelpWindow:
         card = ctk.CTkFrame(self.here, fg_color=PAL["card"], corner_radius=14, border_width=1, border_color=PAL["edge"])
         card.pack(fill="x")
         inner = k.frame(card)
-        inner.pack(fill="x", padx=14, pady=12)
+        inner.pack(fill="x", padx=16, pady=12)
         k.clbl(inner, "ESTA PANTALLA", 10, "dim", True).pack(anchor="w")
         k.clbl(inner, name, 17, "fg", True, True).pack(anchor="w")
         wl = 480
@@ -94,18 +94,18 @@ class HelpWindow:
         found = ayuda.search(self.entry.get())
         if not found:
             k.clbl(self.scroll, "Ninguna pregunta encaja. Prueba con otra palabra (por ejemplo «runas», «partida» o «datos»).", 11, "dim", wraplength=460,
-                   justify="left").pack(anchor="w", padx=8, pady=10)
+                   justify="left").pack(anchor="w", padx=8, pady=12)
             return
         for tid, question, answer, dest, _kw in found:
             card = ctk.CTkFrame(self.scroll, fg_color=PAL["card"], corner_radius=12)
-            card.pack(fill="x", padx=4, pady=3)
+            card.pack(fill="x", padx=4, pady=4)
             body = k.frame(card)
             opened = tid == self.open_id
             head = ctk.CTkButton(card, text=("▾  " if opened else "▸  ") + question, anchor="w", height=36, corner_radius=12, font=k.font(12, True), fg_color="transparent",
                                  hover_color=PAL["card2"], text_color=PAL["fg"], command=lambda t=tid: self.toggle(t))
             head.pack(fill="x")
             if opened:
-                body.pack(fill="x", padx=14, pady=(0, 10))
+                body.pack(fill="x", padx=16, pady=(0, 12))
                 k.clbl(body, answer, 11, "fg", wraplength=470, justify="left").pack(anchor="w")
                 label = "Enséñamelo: abrir Ajustes ›" if dest == "ajustes" else f"Enséñamelo: ir a {ayuda.PAGES[dest][0]} ›"
                 row = k.frame(body)

@@ -4,6 +4,7 @@ Fuente: la página pública de «counters» de Lolalytics. Una descarga por riva
 Si la web cambia o falla, la pestaña lo dice y el resto de la aplicación sigue igual.
 """
 import html as _html
+import nucleo
 import safeio
 import json, os, re, time, urllib.error, urllib.request
 
@@ -26,8 +27,11 @@ def slug(champ):
     return SLUG_FIX.get(s, s)
 
 
-def url_for(champ, lane, tier=None):
-    return f"https://lolalytics.com/lol/{slug(champ)}/counters/?lane={lane}" + (f"&tier={tier}" if tier else "")
+MIN_REF = 500   # partidas sumadas de los enfrentamientos: con menos (parche recién salido) se mira el anterior
+
+
+def url_for(champ, lane, tier=None, parche=""):
+    return f"https://lolalytics.com/lol/{slug(champ)}/counters/?lane={lane}" + (f"&tier={tier}" if tier else "") + (f"&patch={parche}" if parche else "")
 
 
 def vs_url(mine, enemy, lane, vslane=None):
@@ -53,7 +57,8 @@ def load(cache_dir, champ, lane, force=False):
     path = os.path.join(cache_dir, "matchups", f"{slug(champ)}_{lane}.json")
     try:
         saved = json.load(open(path, encoding="utf-8"))
-        if not force and time.time() - saved["ts"] < TTL:
+        ttl = 3 * 3600 if saved.get("patch", nucleo.parche_juego()) != nucleo.parche_juego() else TTL   # cambió el parche: se vuelve a mirar antes
+        if not force and time.time() - saved["ts"] < ttl:
             for r_ in saved["rows"]:   # las cachés viejas guardaron «Cho&#39;Gath»
                 r_["name"] = _html.unescape(r_["name"])
             return saved["rows"]
@@ -61,23 +66,33 @@ def load(cache_dir, champ, lane, force=False):
         pass
     rows = []
     failed = None
-    for tier in (None, "all"):  # primero el rango por defecto; si no hay datos, todos los rangos (campeones o líneas poco jugados)
-        try:
-            req = urllib.request.Request(url_for(champ, lane, tier), headers=UA)
-            with urllib.request.urlopen(req, timeout=30) as r:
-                rows = parse(r.read().decode("utf8", "replace"))
-        except ValueError:
-            rows = []
-        except urllib.error.HTTPError as e:
-            rows = []
-            if e.code != 404:   # 429 o 5xx: la fuente falla, no es «no hay datos»
-                failed = e
-        except (urllib.error.URLError, OSError) as e:   # sin red
-            rows, failed = [], e
-        if rows:
-            for r_ in rows:
-                r_["tier"] = tier or "default"
+    actual = nucleo.parche_juego()
+    parches = [nucleo.parche_pedido()] + ([nucleo.parche_anterior(actual)] if nucleo.parche_anterior(actual) else [])   # el tuyo y, de referencia, el anterior
+    total = lambda rs: sum(x["games"] for x in rs)
+    mejor = []
+    for parche in parches:
+        for tier in (None, "all"):  # primero el rango por defecto; si no hay datos, todos los rangos (campeones o líneas poco jugados)
+            try:
+                req = urllib.request.Request(url_for(champ, lane, tier, parche), headers=UA)
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    got = parse(r.read().decode("utf8", "replace"))
+            except ValueError:
+                got = []
+            except urllib.error.HTTPError as e:
+                got = []
+                if e.code != 404:   # 429 o 5xx: la fuente falla, no es «no hay datos»
+                    failed = e
+            except (urllib.error.URLError, OSError) as e:   # sin red
+                got, failed = [], e
+            if got:
+                for r_ in got:
+                    r_["tier"] = tier or "default"
+                if total(got) > total(mejor):
+                    mejor = got
+                break
+        if total(mejor) >= MIN_REF or failed is not None:
             break
+    rows = mejor
     if not rows and failed is not None:
         try:   # la fuente no responde: lo guardado, aunque haya caducado, vale más que nada
             return json.load(open(path, encoding="utf-8"))["rows"]
@@ -86,7 +101,7 @@ def load(cache_dir, champ, lane, force=False):
     if not rows:  # un campeón nuevo puede tener pocos enfrentamientos con datos: con alguno basta
         raise RuntimeError("Lolalytics no tiene todavía enfrentamientos de este campeón en esa línea. Prueba otra línea.")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    safeio.write(path, {"ts": time.time(), "rows": rows})
+    safeio.write(path, {"ts": time.time(), "patch": actual, "rows": rows})
     return rows
 
 

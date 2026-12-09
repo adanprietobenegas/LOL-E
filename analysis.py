@@ -13,6 +13,7 @@ import json, os, statistics, threading
 import safeio
 
 import history
+import modos
 
 VERSION = 5
 SMITE = 11
@@ -109,7 +110,8 @@ def compute(detail, tl, my_pid):
         for e in f.get("events", []):
             t, ts = e.get("type"), round(e.get("timestamp", 0) / 60000, 2)
             if t == "CHAMPION_KILL":
-                kills.append({"t": ts, "killer": e.get("killerId", 0), "victim": e.get("victimId", 0), "assists": e.get("assistingParticipantIds") or []})
+                kills.append({"t": ts, "killer": e.get("killerId", 0), "victim": e.get("victimId", 0), "assists": e.get("assistingParticipantIds") or [],
+                              **({"x": e["position"]["x"], "y": e["position"]["y"]} if isinstance(e.get("position"), dict) and "x" in e["position"] and "y" in e["position"] else {})})   # el punto exacto de la muerte (el cliente lo da en cada una)
             elif t == "ELITE_MONSTER_KILL":
                 objs.append({"t": ts, "killer": e.get("killerId", 0), "assists": e.get("assistingParticipantIds") or [],
                              "team": team.get(e.get("killerId")), "what": MONSTERS.get(e.get("monsterType"), (e.get("monsterType") or "").lower()),
@@ -142,8 +144,8 @@ def mates(a):
     return [p for p in a["players"].values() if p["team"] == a["team"]]
 
 
-ARAM_QUEUES = {450, 720, 2400}   # 720: ARAM Clash (la misma lista que lol_advisor)
-ARENA_QUEUES = {1700, 1710, 1740, 1750}
+ARAM_QUEUES = modos.ARAM_QUEUES
+ARENA_QUEUES = modos.ARENA_QUEUES
 
 
 def default_opp(a):
@@ -490,7 +492,7 @@ def advice(a, opp, champs=None):
 
 
 # ------------------------------------------------------------------ carga
-SR_QUEUES = {400, 420, 430, 440, 480, 490, 700, 710}   # las de la Grieta (la misma lista que lol_advisor.SR_QUEUES)
+SR_QUEUES = modos.SR_QUEUES   # las de la Grieta
 
 
 def _mode_key(q):
@@ -631,8 +633,21 @@ def fix_support(a):
     return a
 
 
-def load(lcu, gid, my_puuid, cache_dir):
-    """Análisis de la partida `gid`, guardado en caché; None si el cliente ya no guarda su línea de tiempo."""
+POS_TRIES = 3   # veces que se intenta rehacer un análisis antiguo antes de dejarlo como está
+
+
+def has_death_points(a):
+    """True si el análisis ya trae el punto exacto de todas tus muertes (o no tienes ninguna). Los guardados antes de la 1.38 no lo traen."""
+    try:
+        return all(k.get("x") is not None for k in a.get("kills") or [] if k.get("victim") == a.get("me"))
+    except Exception:
+        return True
+
+
+def load(lcu, gid, my_puuid, cache_dir, refresh=False):
+    """Análisis de la partida `gid`, guardado en caché; None si el cliente ya no guarda su línea de tiempo.
+    `refresh`: vuelve a calcular uno ya guardado (para añadirle lo que las versiones nuevas guardan, como el punto de cada muerte). Si el cliente ya no tiene la línea de
+    tiempo, se queda el guardado tal cual y se anota que se intentó, para no pedirlo en cada arranque."""
     path = os.path.join(cache_dir, "analysis", f"{gid}.json")
     saved = None
     try:
@@ -643,6 +658,19 @@ def load(lcu, gid, my_puuid, cache_dir):
         saved = None
     if saved and my_puuid and saved.get("owner") not in (None, my_puuid):
         saved = None   # lo guardó otra de tus cuentas en la misma partida: su «tú» no eres tú
+    if refresh and saved and saved.get("sure"):
+        detail = lcu.get(f"/lol-match-history/v1/games/{gid}", timeout=20)
+        tl = lcu.get(f"/lol-match-history/v1/game-timelines/{gid}", timeout=30)
+        if detail and tl and tl.get("frames") and my_pid_in(detail, saved.get("owner") or my_puuid) in (None, saved.get("me")):
+            new = compute(detail, tl, saved["me"])   # quién eres ya estaba comprobado: se conserva
+            new["sure"], new["owner"] = True, saved.get("owner") or my_puuid
+            if not has_death_points(new):
+                new["pos_tried"] = POS_TRIES   # el cliente no da el punto de alguna muerte: no se vuelve a pedir
+            _write(path, new)
+            return fix_support(new)
+        saved["pos_tried"] = int(saved.get("pos_tried") or 0) + 1   # un fallo pasajero del cliente (503 al cargar) no la deja para siempre: se rinde al tercer intento
+        _write(path, saved)
+        return fix_support(saved)
     if saved and saved.get("sure"):
         return fix_support(saved)
     if saved:  # guardado por una versión que podía equivocarse de jugador: se comprueba una vez y se corrige

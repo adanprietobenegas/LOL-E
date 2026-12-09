@@ -216,11 +216,11 @@ def cached(cache_dir, public_v, tier):
     return _ints(saved) if saved and saved.get("schema") == VERSION else None
 
 
-def risers(cache_dir, public_v, tier, lane=None, n=5):
+def risers(cache_dir, public_v, tier, lane=None, n=5, previo=None):
     """Los campeones que más suben en victorias este parche, solo los que superan el margen de error (ver `rankings`), de lo ya guardado en disco.
     Devuelve (filas, texto de aviso de datos provisionales) o None si aún no hay estadísticas guardadas del parche (o no hay con qué comparar)."""
     cur = cached(cache_dir, public_v, tier)
-    prev_v = prev_version(public_v)
+    prev_v = previo or prev_version(public_v)
     prev = cached(cache_dir, prev_v, tier) if prev_v else None
     if not cur or not prev:
         return None

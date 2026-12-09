@@ -13,7 +13,9 @@ import sys
 import tempfile
 import time
 
+import asesor
 import demo_data
+import nucleo
 
 PERSONAL = ("history*", "games*", "account*", "analysis", "last_*", "*.log", "live_samples", "lp.json", "opgg*", "*.tmp", "error*", "diag*", "archive*")
 TITLE = "LOL-E · Demostración"
@@ -30,8 +32,8 @@ class SinCliente:
 def prepare_cache(core, now_ms):
     """Carpeta temporal con la caché no personal de la app y los datos de ejemplo. Devuelve su ruta."""
     tmp = os.path.join(tempfile.mkdtemp(prefix="lole-demo-"), "cache")
-    if os.path.isdir(core.CACHE):
-        shutil.copytree(core.CACHE, tmp, ignore=shutil.ignore_patterns(*PERSONAL))
+    if os.path.isdir(nucleo.CACHE):
+        shutil.copytree(nucleo.CACHE, tmp, ignore=shutil.ignore_patterns(*PERSONAL))
     os.makedirs(os.path.join(tmp, "analysis"), exist_ok=True)
     import lpseries
     hist = demo_data.history_entries(now_ms)
@@ -56,21 +58,25 @@ class Demo:
 
     def __init__(self, menu=True):
         import lol_advisor as core
+        import asesor
+        import cliente_lcu
+        import nucleo
         self.core = core
+        cliente_lcu.SOLO_LECTURA = True   # y la capa que escribe en el cliente se niega a hacerlo
         core.DEMO_MODE = True   # los demás módulos lo consultan (p. ej. para no ofrecer la demostración dentro de la demostración)
         now = int(time.time() * 1000)
         self.tmp, self.hist, self.wins = prepare_cache(core, now)
         import history, meta, players
         self.history = history
-        core.CACHE = self.tmp
+        nucleo.CACHE = self.tmp
         history.ACCOUNT = ""
         import gui as g
         import ui_kit, ui_build, ui_guide
         g.CACHE = ui_kit.CACHE = self.tmp
         ui_build.CACHE_DIR = ui_guide.CACHE_DIR = self.tmp
-        g.save_conf = core.save_conf = lambda c: None          # la demo no guarda nada de configuración
+        g.save_conf = nucleo.save_conf = lambda c: None          # la demo no guarda nada de configuración
         self.champs = core.load_champions()
-        conf = core.load_conf()
+        conf = nucleo.load_conf()
         conf.update(auto_update=False, auto_install=False, beep=False, tab="asesor", start_tab="asesor", live_enabled=True)
         self.conf = conf
         P = core.load_player_data(SinCliente(), core.load_season(self.champs, conf))
@@ -79,7 +85,7 @@ class Demo:
         P["form"] = [True, True, False, True, True]   # las últimas 5 partidas, la más reciente primero
         self.P = P
         try:
-            core.META["data"] = meta.load(self.tmp, core.DD_VERSION or "16.21.1", meta.tier_for("GOLD"))
+            asesor.META["data"] = meta.load(self.tmp, nucleo.DD_VERSION or "16.21.1", meta.tier_for("GOLD"))
         except Exception:
             pass
         self.team, self.rivals = self.make_players(players)
@@ -126,14 +132,14 @@ class Demo:
 
     # ---- escenas ----
     def info(self):
-        return self.core.player_info(self.P)
+        return asesor.player_info(self.P)
 
     def push(self, session, mode=None, mine=0):
         s = copy.deepcopy(session)
         if mine:
             s["myTeam"][0]["championId"] = mine
             s["actions"] = [[{"actorCellId": 0, "type": "pick", "isInProgress": False, "completed": True, "championId": mine}]]
-        r = self.core.advise(s, self.champs, self.P, self.conf, mode) if mode else self.core.advise(s, self.champs, self.P, self.conf)
+        r = asesor.advise(s, self.champs, self.P, self.conf, mode) if mode else asesor.advise(s, self.champs, self.P, self.conf)
         r["party"], r["mates"] = ["fake1"], {"fake0": [5, 3], "fake1": [2, 0]}
         self.ui.show(s, r)
 
@@ -187,7 +193,7 @@ class Demo:
             gid = next((x["id"] for x in ui.game_view.games if str(x["id"]) == str(e["id"])), e["id"])
             ui.game_view.gid, ui.game_view.auto_try = gid, 99
             ui.ctx["plan"] = {**(ui.ctx.get("plan") or {}), "state": "done"}
-            ui.analysis(gid, self.core.read_json(os.path.join(self.tmp, "analysis", f"{e['id']}.json"), None))
+            ui.analysis(gid, nucleo.read_json(os.path.join(self.tmp, "analysis", f"{e['id']}.json"), None))
             ui.set_page("Partida")
             ui.game_view.set_tab("Análisis")
 

@@ -13,12 +13,29 @@ Ver docs/rediseno/PROPUESTA_REDISENO.md.
 """
 import customtkinter as ctk
 
+import nucleo
 import ui_kit
 
 DEFAULT_THEME, DEFAULT_STYLE = "Predeterminado", "Plano"
 
 # nombre -> {modo: {rol: color}}. Roles: bg, s1 (tarjeta), s2 (panel interior), text, text2, acento_consulta, acento_vivo, positivo, negativo, aliado, rival, aviso
-COLORES = {'Abisal': {'oscuro': {'bg': '#0C1220',
+COLORES = {'Ciruela': {'oscuro': {'bg': '#150A1E', 's1': '#26172F', 's2': '#35233F', 'text': '#F8EFFA', 'text2': '#BCA8C6', 'acento_consulta': '#4FDCD2',
+                                  'acento_vivo': '#F58FD3', 'positivo': '#90E882', 'negativo': '#FF546B', 'aliado': '#5DAEFF', 'rival': '#FFA13D', 'aviso': '#F2D04A'},
+                       'claro': {'bg': '#FAF3F9', 's1': '#EFE3EE', 's2': '#E0CFE0', 'text': '#26112D', 'text2': '#634A6B', 'acento_consulta': '#0B6168',
+                                 'acento_vivo': '#A0226D', 'positivo': '#1B681F', 'negativo': '#6D1324', 'aliado': '#1C58B1', 'rival': '#8E4800', 'aviso': '#735600'}},
+           'Escarcha': {'oscuro': {'bg': '#0C161B', 's1': '#162830', 's2': '#1F343D', 'text': '#EAF3F5', 'text2': '#9FB5BC', 'acento_consulta': '#FFB496',
+                                   'acento_vivo': '#A99BFF', 'positivo': '#7FF2D1', 'negativo': '#FF667B', 'aliado': '#5DB0FF', 'rival': '#FFA13D', 'aviso': '#F2D04A'},
+                        'claro': {'bg': '#F0F5F7', 's1': '#E0E9ED', 's2': '#CCDADF', 'text': '#0E1F26', 'text2': '#41575F', 'acento_consulta': '#9F3E1A',
+                                  'acento_vivo': '#5A40C2', 'positivo': '#00695D', 'negativo': '#711423', 'aliado': '#1D5AB5', 'rival': '#7F4000', 'aviso': '#6E5300'}},
+           'Grafito': {'oscuro': {'bg': '#0E0E10', 's1': '#1A1A1D', 's2': '#27272C', 'text': '#F5F5F3', 'text2': '#AEAEB2', 'acento_consulta': '#ECE9E2',
+                                  'acento_vivo': '#FF7AC6', 'positivo': '#31EAB6', 'negativo': '#FF4D65', 'aliado': '#5DAEFF', 'rival': '#FFA13D', 'aviso': '#F2D04A'},
+                       'claro': {'bg': '#F6F6F4', 's1': '#E8E8E5', 's2': '#D7D7D3', 'text': '#141416', 'text2': '#4C4C52', 'acento_consulta': '#26262B',
+                                 'acento_vivo': '#A3175F', 'positivo': '#00685C', 'negativo': '#701423', 'aliado': '#1C5AB3', 'rival': '#8F4800', 'aviso': '#6E5300'}},
+           'Salvia': {'oscuro': {'bg': '#0E130D', 's1': '#182017', 's2': '#242E22', 'text': '#EEF3EA', 'text2': '#A6B5A0', 'acento_consulta': '#F2A0D2',
+                                 'acento_vivo': '#4FD8CC', 'positivo': '#96E988', 'negativo': '#FF586E', 'aliado': '#5DAEFF', 'rival': '#FFA13D', 'aviso': '#F2D04A'},
+                      'claro': {'bg': '#F3F6EE', 's1': '#E3EADB', 's2': '#D0DAC5', 'text': '#18261C', 'text2': '#465848', 'acento_consulta': '#8E2A6C',
+                                'acento_vivo': '#00666E', 'positivo': '#1B6A1F', 'negativo': '#701325', 'aliado': '#1C59B3', 'rival': '#8F4800', 'aviso': '#6E5300'}},
+           'Abisal': {'oscuro': {'bg': '#0C1220',
                        's1': '#141C30',
                        's2': '#1D2740',
                        'text': '#EAF0FA',
@@ -325,7 +342,7 @@ FORMA_LOOKS = {
     "Océano":    {"radio": 1.7,  "bw": 1, "sombra": (0, 4), "borde": "claro",  "filo": True,  "sombra_color": "shadow", "doble": False, "titulo": "barra",
                   "fuentes": (None, "Segoe UI Semilight"), "nota": "Marea: verdes azulados, esquinas muy redondas y superficies suaves."},
 }
-NOMBRES = [DEFAULT_THEME] + list(COLORES) + list(LOOKS)
+NOMBRES = [DEFAULT_THEME] + sorted(COLORES, key=lambda n: n != nucleo.TEMA_PRINCIPAL) + list(LOOKS)   # el principal, el primero tras el de siempre
 LOOKS_NOMBRES = list(LOOKS)
 
 # Tokens de forma de los 3 estilos. radio: factor que se aplica a TODAS las esquinas redondeadas; bw: grosor del borde de las tarjetas;
@@ -405,6 +422,17 @@ def apply(conf):
     ui_kit.DISPLAY, ui_kit.BODY = f_disp or _DEFAULT_FONTS[0], f_body or _DEFAULT_FONTS[1]
     _state.update(style=st_name, theme=name, forma=forma, scale=forma["radio"])
     _patch_radios()
+
+
+def muestra(nombre, oscuro):
+    """(fondo, tarjeta, acento, positivo) del tema en el modo dado, para su cuadradito de muestra (los mismos colores que `apply` pone)."""
+    src = COLORES.get(nombre) or LOOKS.get(nombre)
+    if not src:   # el predeterminado vive en ui_kit como tuplas (claro, oscuro)
+        i = 1 if oscuro else 0
+        return (_DEFAULT_PAL["bg"][i], _DEFAULT_PAL["card"][i], ui_kit.ACCENTS["Dorado"][i], _DEFAULT_PAL["good"][i])
+    m = src["oscuro" if oscuro else "claro"]
+    p = _pal_from(m, oscuro)
+    return (p["bg"], p["card"], m["acento_consulta"], p["good"])
 
 
 def style():

@@ -8,21 +8,24 @@ import sys
 
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, D)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _comun
+_comun.exigir_sin_partida("una ventana de LOL-E en tu pantalla")
 W = int(sys.argv[1]) if len(sys.argv) > 1 else 960
 H = int(sys.argv[2]) if len(sys.argv) > 2 else 730
 OUT = os.path.join(D, "herramientas", "salida", sys.argv[3] if len(sys.argv) > 3 else "demo")
 os.makedirs(OUT, exist_ok=True)
 os.environ["LOLE_GEOMETRY"] = f"{W}x{H}+-1360+212"
 
-import lol_advisor as core
+import nucleo
 import demo_mode
 
 errs = []
 d = demo_mode.Demo(menu=False)
 ui = d.ui
 ui.root.report_callback_exception = lambda *a: (errs.append(a[1]), print("ERROR en callback:", repr(a[1]), flush=True))
-_log = core.log_exc
-core.log_exc = lambda where, exc_info=None: (print("ERROR registrado:", where, repr(sys.exc_info()[1]), flush=True), errs.append(where))
+_log = nucleo.log_exc
+nucleo.log_exc = lambda where, exc_info=None: (print("ERROR registrado:", where, repr(sys.exc_info()[1]), flush=True), errs.append(where))
 
 
 def grab(name):

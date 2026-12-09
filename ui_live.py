@@ -11,7 +11,8 @@ import customtkinter as ctk
 
 import builds
 import live
-import lol_advisor as core
+import asesor
+import nucleo
 import shopping
 import ui_vs
 from ui_build import _item
@@ -41,7 +42,7 @@ def _my_build(ui, snap, plan):
     if not lane or not yo or (yo.get("cid") and yo["cid"] != plan["cid"]):   # el plan es de otra partida (se abrió LOL-E con la partida ya en marcha): no se aplica su build
         return None
     opp = plan.get("opp") or 0
-    st = builds.peek(builds.request(core.CACHE, ui.champs[plan["cid"]], lane, ui.champs[opp] if opp in ui.champs else None))
+    st = builds.peek(builds.request(nucleo.CACHE, ui.champs[plan["cid"]], lane, ui.champs[opp] if opp in ui.champs else None))
     return (yo, st[1]) if st[0] == "ok" else None
 
 
@@ -87,7 +88,7 @@ def _buy_hint(ui, snap, plan):
                                      shopping.candidate_pool(ui.items, st))
         return (shopping.describe(res, ui.items, yo["items"]), res["id"], res["affordable"], res["upcoming"], res["parked"]) if res else None
     except Exception:
-        core.log_exc("Siguiente compra")
+        nucleo.log_exc("Siguiente compra")
         return None
 
 
@@ -101,7 +102,7 @@ def counter_hint(ui, snap, plan, other):
         res = shopping.counter_item(live.itemization(other, ui.items), shopping.candidate_pool(ui.items, st), ui.items, yo["items"])
         return (f"{res['why']} Opción de tu build: {ui.items[res['id']]['n']}.", res["id"]) if res else None
     except Exception:
-        core.log_exc("Objeto contra los rivales")
+        nucleo.log_exc("Objeto contra los rivales")
         return None
 
 
@@ -219,7 +220,7 @@ class NextSteps:
         line = ui.frame(self.row)
         line.pack(anchor="w")
         if upcoming:
-            ui.lbl(line, "Después:", 10, "dim").pack(side="left", padx=(0, 6))
+            ui.lbl(line, "Después:", 10, "dim").pack(side="left", padx=(0, 8))
             for iid in upcoming:
                 box = ui.frame(line)
                 box.pack(side="left", padx=(0, 4))
@@ -234,15 +235,15 @@ class NextSteps:
         if parked:   # piezas compradas para tenerlas ya: no mandan en la sugerencia, pero se recuerda lo que cuesta terminarlas
             half = ui.frame(self.row)
             half.pack(anchor="w", pady=(4, 0))
-            ui.lbl(half, "A medias:", 10, "dim").pack(side="left", padx=(0, 6))
+            ui.lbl(half, "A medias:", 10, "dim").pack(side="left", padx=(0, 8))
             for iid, left in parked:
                 box = ui.frame(half)
-                box.pack(side="left", padx=(0, 10))
+                box.pack(side="left", padx=(0, 12))
                 _item(ui, box, iid, 24)
                 ui.lbl(box, f"{(ui.items.get(iid) or {}).get('n', '')}: faltan {left}", 10, "dim").pack(side="left", padx=(4, 0))
                 ui.clickable(box, lambda i=iid: self.choose(i))
         if not self.shown:
-            self.row.pack(anchor="w", pady=(6, 0))
+            self.row.pack(anchor="w", pady=(8, 0))
             self.shown = True
 
     def choose(self, iid):
@@ -280,8 +281,8 @@ class Duel:
         self.cells = []
         for title in ("Nivel", "Súbditos", "Oro en objetos"):
             cell = ui.frame(strip)
-            cell.pack(side="left", padx=(0, 22))
-            ui.lbl(cell, title, 10, "dim").pack(side="left", padx=(0, 6))
+            cell.pack(side="left", padx=(0, 24))
+            ui.lbl(cell, title, 10, "dim").pack(side="left", padx=(0, 8))
             val = ui.lbl(cell, "", 13, "fg", True)
             val.pack(side="left")
             self.cells.append(val)
@@ -401,7 +402,7 @@ class LiveView:
         card.pack(fill="x")
         ui.reg("vivo.tira", card)
         box = tk.Frame(card, bg=ui.hexm(PAL["card2"]))
-        box.pack(fill="x", padx=12, pady=6 if compact else 12)
+        box.pack(fill="x", padx=12, pady=8 if compact else 12)
         head = ui.frame(box)
         head.pack(fill="x")
         self.clock = ui.lbl(head, "EN VIVO", 10, "fg", True)
@@ -549,7 +550,7 @@ class LiveView:
         self._damage(live.damage_split(items))
         self._threats([p for p in live.threats(snap["players"], kother, 3) if not opp_cid or p["cid"] != opp_cid][:2])   # tu rival de línea ya está en su barra
         apoyo = (plan or {}).get("role") in ("SUPPORT", "UTILITY")   # un apoyo no pega lo bastante para que «le afecta poco» le diga algo útil
-        frases = [f for f in live.reading(items, mine=0.0 if apoyo or not champ else core.lean(champ)) if not f.startswith("Daño del equipo rival")]   # va en barra
+        frases = [f for f in live.reading(items, mine=0.0 if apoyo or not champ else asesor.lean(champ)) if not f.startswith("Daño del equipo rival")]   # va en barra
         if self.counter.last:   # la sugerencia ya dice qué acumulan: no se repite
             frases = [f for f in frases if not f.startswith("Acumulan")]
         self._text(self.reading, "reading_on", " ".join(frases) + "  (orientativo)" if frases else "", 6)
@@ -568,10 +569,10 @@ class LiveView:
         if not hot:
             self.threat_row.configure(height=1)
             return
-        ui.lbl(self.threat_row, "Cuidado con", 10, "dim", True).pack(side="left", padx=(0, 10), pady=(6, 0))
+        ui.lbl(self.threat_row, "Cuidado con", 10, "dim", True).pack(side="left", padx=(0, 12), pady=(8, 0))
         for p in hot:
-            ui.champ(self.threat_row, p["cid"], 24, False, ui.hexm(PAL["bad"])).pack(side="left", pady=(6, 0))
-            ui.lbl(self.threat_row, f" {p['k']}/{p['d']}/{p['a']}  ", 11, "bad", True).pack(side="left", pady=(6, 0), padx=(2, 12))
+            ui.champ(self.threat_row, p["cid"], 24, False, ui.hexm(PAL["bad"])).pack(side="left", pady=(8, 0))
+            ui.lbl(self.threat_row, f" {p['k']}/{p['d']}/{p['a']}  ", 11, "bad", True).pack(side="left", pady=(8, 0), padx=(2, 12))
 
     def _damage(self, split):
         """El reparto físico/mágico del equipo rival como barra; solo aparece cuando llevan oro suficiente para que signifique algo."""
@@ -582,7 +583,7 @@ class LiveView:
             return
         self.damage_on = bool(split)
         if split:
-            self.damage.cv.pack(anchor="w", pady=(6, 0), before=self.threat_row)
+            self.damage.cv.pack(anchor="w", pady=(8, 0), before=self.threat_row)
         else:
             self.damage.cv.pack_forget()
             self.damage.cv.master.configure(height=1)

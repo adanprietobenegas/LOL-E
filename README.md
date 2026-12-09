@@ -21,7 +21,9 @@ No hace falta tener Python ni nada más. Se actualiza solo: al abrirse y cada po
 | Carpeta / archivo | Contenido |
 |---|---|
 | `app.py` | Punto de entrada |
-| `lol_advisor.py` | Motor de recomendación y lectura del cliente |
+| `motor.py` | El bucle que lee el cliente y avisa a la ventana |
+| `asesor.py`, `lol_advisor.py` | Recomendación; datos del jugador y op.gg |
+| `pantallas.py`, `plan_partida.py` | Lista de pantallas; el plan de la pestaña Partida |
 | `gui.py`, `ui_*.py` | Interfaz (ventana, historial, repertorio, enfrentamientos, build…) |
 | `meta.py`, `matchups.py`, `builds.py`, `trends.py`, `items.py`, `runes.py`, `players.py`, `history.py` | Datos y análisis |
 | `updater.py` | Actualización automática (lee un `latest.json`) |
@@ -35,7 +37,7 @@ No hace falta tener Python ni nada más. Se actualiza solo: al abrirse y cada po
 | `duo.py` | Tu historial con quien vas en dúo o en grupo |
 | `rivals.py` | Tu historial contra el rival de línea (resultados y minuto 10) |
 | `itemset.py`, `runesend.py`, `spellsend.py`, `sounds.py` | Envío al cliente (solo si se pide) del conjunto de objetos, de la página de runas «LOL-E» y de los hechizos; sonidos por fase |
-| `herramientas/` | Scripts de demo y pruebas de modos de juego; `tests_unitarios.py` (28 pruebas de la lógica, sin cliente ni ventana: `python herramientas/tests_unitarios.py`) |
+| `herramientas/` | Scripts de demo y pruebas de modos de juego; `tests_unitarios.py` lanza las pruebas de `tests/` (más de 500, sin cliente ni red: `python herramientas/tests_unitarios.py`) |
 
 ## Para desarrolladores: ejecutarlo desde el código
 

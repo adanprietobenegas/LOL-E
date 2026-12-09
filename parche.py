@@ -639,21 +639,33 @@ def changes(data):
     return out
 
 
-_EFFECT = {"mtime": None, "v": None, "by": {}}
+_EFFECT = {}   # versión -> (fecha del archivo, resultado)
 
 
-def latest_effect(cache_dir, champs):
-    """{id_campeón: {"v": versión, "verdict", "name", "text"}} con lo que las ÚLTIMAS notas guardadas en disco dicen de cada campeón (sin red). Sirve para avisar en la
-    selección y en «Partida» de que el campeón elegido se ha tocado. Vacío si aún no se han descargado las notas."""
+def anteriores(a, b):
+    """¿La versión `a` de las notas es anterior a `b`? (como números: 26.9 antes que 26.10)."""
     try:
-        lst = _read(_path(cache_dir, "lista.json")) or {}
-        vs = lst.get("versions") or []
-        if not vs:
+        return tuple(int(x) for x in a.split(".")) < tuple(int(x) for x in b.split("."))
+    except ValueError:
+        return False
+
+
+def latest_version(cache_dir):
+    vs = (_read(_path(cache_dir, "lista.json")) or {}).get("versions") or []
+    return vs[0] if vs else ""
+
+
+def latest_effect(cache_dir, champs, v=None):
+    """{id_campeón: {"v": versión, "verdict", "name", "text"}} con lo que dicen de cada campeón las notas guardadas en disco de la versión `v` (sin red; sin `v`, las
+    ÚLTIMAS). Sirve para avisar en la selección y en «Partida» de que el campeón elegido se ha tocado. Vacío si aún no se han descargado esas notas."""
+    try:
+        v = v or latest_version(cache_dir)
+        if not v:
             return {}
-        p = _path(cache_dir, f"notas_{vs[0]}.json")
-        mt = os.path.getmtime(p)
-        if _EFFECT["mtime"] == mt and _EFFECT["v"] == vs[0]:
-            return _EFFECT["by"]
+        p = _path(cache_dir, f"notas_{v}.json")
+        mt = (p, os.path.getmtime(p))
+        if v in _EFFECT and _EFFECT[v][0] == mt:
+            return _EFFECT[v][1]
         data = _read(p)
         if not data or data.get("schema") != VERSION:
             return {}
@@ -672,8 +684,8 @@ def latest_effect(cache_dir, champs):
             if first:
                 title, ln = first
                 text = f"{title + ': ' if title else ''}{ln['label'] + ' ' if ln['label'] else ''}{ln['before']} → {ln['after']}"
-            by[cid] = {"v": vs[0], "verdict": ch["verdict"], "name": ch["name"], "text": text[:140]}
-        _EFFECT.update(mtime=mt, v=vs[0], by=by)
+            by[cid] = {"v": v, "verdict": ch["verdict"], "name": ch["name"], "text": text[:140]}
+        _EFFECT[v] = (mt, by)
         return by
     except Exception:
         return {}

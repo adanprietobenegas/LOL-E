@@ -8,14 +8,16 @@ import time
 import customtkinter as ctk
 
 import itemset
-import lol_advisor as core
+import asesor
+import nucleo
 import meta as metamod
 import randomizer
 import runesend
 from ui_build import _chain, rune_icons
 from ui_kit import PAL
 from ui_sections import Section
-from ui_views import CLASSES, small_btn
+from ui_controles import small_btn
+from ui_matchup import CLASSES
 
 CLASES_ES = {v: k for k, v in CLASSES.items() if v}   # Marksman → Tirador
 PARTS = [("champion", "Campeón"), ("runes", "Runas"), ("spells", "Hechizos"), ("items", "Objetos"), ("skills", "Habilidades")]
@@ -47,9 +49,9 @@ class RandomCard(Section):
     def save(self):
         try:
             self.ui.conf["rand_opts"] = {**{k: v for k, v in self.opts.items()}, "lane": self.lane, "kind": self.kind, "open": self.open}
-            core.save_conf(self.ui.conf)
+            nucleo.save_conf(self.ui.conf)
         except Exception:
-            core.log_exc("Guardar las opciones del aleatorizador")
+            nucleo.log_exc("Guardar las opciones del aleatorizador")
 
     def changed(self):
         self.rev += 1
@@ -60,7 +62,7 @@ class RandomCard(Section):
     def pool(self):
         """Ids de los campeones que se juegan en la línea elegida (según la meta), o None si es «Cualquiera» o no hay datos."""
         role = LANE_OF.get(self.lane)
-        rows = ((core.META.get("data") or {}).get("lanes") or {}).get(metamod.LANES.get(role, ""), {}) if role else {}
+        rows = ((asesor.META.get("data") or {}).get("lanes") or {}).get(metamod.LANES.get(role, ""), {}) if role else {}
         return {cid for cid, v in rows.items() if (v.get("pr") or 0) >= 1.0} or None
 
     def roll(self):
@@ -109,10 +111,10 @@ class RandomCard(Section):
             def cb(k=k, var=var):
                 self.opts[k] = bool(var.get())
                 self.save()
-            ctk.CTkSwitch(grid, text=label, variable=var, font=ui.font(10), progress_color=ui.acc, command=cb).grid(row=n // 3, column=n % 3, sticky="w", padx=(0, 14), pady=2)
+            ctk.CTkSwitch(grid, text=label, variable=var, font=ui.font(10), progress_color=ui.acc, command=cb).grid(row=n // 3, column=n % 3, sticky="w", padx=(0, 16), pady=2)
         for title, values, cur, attr in (("Línea", LANE_SEG, self.lane, "lane"), ("Objetos de tipo", KIND_SEG, self.kind, "kind")):
             row = ui.frame(card)
-            row.pack(fill="x", pady=(6, 0))
+            row.pack(fill="x", pady=(8, 0))
             ui.lbl(row, title.upper(), 10, "dim", True, anchor="w").pack(anchor="w")
 
             def pick(v, attr=attr):
@@ -127,12 +129,12 @@ class RandomCard(Section):
         ui, r = self.ui, self.result
         champs = ui.champs
         body = ui.frame(card)
-        body.pack(fill="x", pady=(10, 0))
+        body.pack(fill="x", pady=(12, 0))
         cid = self.cid
         if r.get("champion"):
             row = ui.frame(body)
             row.pack(anchor="w")
-            ui.champ(row, cid, 48, False, ui.hexm(ui.acc)).pack(side="left", padx=(0, 10))
+            ui.champ(row, cid, 48, False, ui.hexm(ui.acc)).pack(side="left", padx=(0, 12))
             txt = ui.frame(row)
             txt.pack(side="left")
             ui.lbl(txt, champs[cid]["name"], 16, "fg", True, True).pack(anchor="w")

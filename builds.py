@@ -5,6 +5,7 @@ página «contra un rival» para ver la build en un enfrentamiento concreto. Se 
 None y la aplicación sigue sin la build.
 """
 import json, os, re, threading, time, urllib.request
+import nucleo
 import safeio
 
 import matchups
@@ -17,8 +18,11 @@ _lock = threading.Lock()
 LANES_OK = set(matchups.LANE_NAMES)
 
 
-def url(champ, lane, enemy=None, tier=None):
-    t = f"&tier={tier}" if tier else ""
+MIN_REF = 100   # partidas de la build: con menos (parche recién salido) se mira el anterior
+
+
+def url(champ, lane, enemy=None, tier=None, parche=""):
+    t = (f"&tier={tier}" if tier else "") + (f"&patch={parche}" if parche else "")
     if enemy:
         return f"https://lolalytics.com/lol/{matchups.slug(champ)}/vs/{matchups.slug(enemy)}/build/?lane={lane}&vslane={lane}{t}"
     return f"https://lolalytics.com/lol/{matchups.slug(champ)}/build/?lane={lane}{t}"
@@ -133,10 +137,10 @@ def parse_rune_pages(d):
     return out
 
 
-def fetch_rune_pages(champ, lane, tier):
+def fetch_rune_pages(champ, lane, tier, parche=""):
     """Las páginas de runas del campeón en esa línea y rango; [] si la fuente no responde o cambió (la build sigue con la suya)."""
     try:
-        u = RUNE_URL.format(champ=matchups.slug(champ), lane=lane, tier="all" if tier == "all" else "emerald_plus")
+        u = RUNE_URL.format(champ=matchups.slug(champ), lane=lane, tier="all" if tier == "all" else "emerald_plus") + (f"&patch={parche}" if parche else "")
         with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=25) as r:
             return parse_rune_pages(json.loads(r.read().decode("utf8")))
     except Exception:
@@ -155,32 +159,50 @@ def load(cache_dir, champ, lane, enemy=None, force=False):
         saved = json.load(open(path, encoding="utf-8"))
         if saved["data"].get("v") == 3:
             old = saved["data"]
-        if not force and old and time.time() - saved["ts"] < TTL:
+        otro = old and old.get("patch") and old["patch"] != nucleo.publico(nucleo.parche_juego())   # de otro parche: se vuelve a mirar antes
+        if not force and old and time.time() - saved["ts"] < (3 * 3600 if otro and nucleo.parche_juego() else TTL):
             return old
     except Exception:
         pass
     last, changed = None, False
-    for tier in (None, "all"):  # primero tu rango; si no hay datos suficientes, todos los rangos
-        try:
-            req = urllib.request.Request(url(champ, lane, enemy, tier), headers=UA)
-            with urllib.request.urlopen(req, timeout=40) as r:
-                page = r.read().decode("utf8", "replace")
-                data = parse(page)
-                if not data and len(page) > 5000 and "Primary Runes" not in page:
-                    changed = True   # la página llegó entera pero ya no tiene la estructura que sabemos leer
-                if data:
-                    data["patch"], data["read"] = patch_of(page), time.time()   # de qué parche son los datos y cuándo se leyeron
-            if data and enemy and ((data.get("stats") or {}).get("core") or {}).get("games", 10 ** 6) < MIN_VS:
-                data = None  # muy pocas partidas contra ese rival: es mejor la build general que una cifra sin respaldo
-            if data:
-                data["rune_pages"] = fetch_rune_pages(champ, lane, tier)
-                data["tier"] = tier or "default"
-                data["vs"] = bool(enemy)
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                safeio.write(path, {"ts": time.time(), "data": data})
-                return data
-        except Exception as e:
-            last = e
+    pedido, actual = nucleo.parche_pedido(), nucleo.parche_juego()
+    parches = [pedido] + ([nucleo.parche_anterior(actual)] if nucleo.parche_anterior(actual) else [])   # el tuyo y, de referencia, el anterior
+    partidas = lambda d: ((d.get("stats") or {}).get("core") or {}).get("games", 10 ** 6)
+    mejor = None   # (build, rango, parche) con pocas partidas, por si no hay nada mejor
+    elegido = None
+    for parche in parches:
+        sin_red = False
+        for tier in (None, "all"):  # primero tu rango; si no hay datos suficientes, todos los rangos
+            try:
+                req = urllib.request.Request(url(champ, lane, enemy, tier, parche), headers=UA)
+                with urllib.request.urlopen(req, timeout=40) as r:
+                    page = r.read().decode("utf8", "replace")
+                    data = parse(page)
+                    if not data and len(page) > 5000 and "Primary Runes" not in page:
+                        changed = True   # la página llegó entera pero ya no tiene la estructura que sabemos leer
+                    if data:
+                        data["patch"], data["read"] = patch_of(page), time.time()   # de qué parche son los datos y cuándo se leyeron
+                if data and enemy and partidas(data) < MIN_VS:
+                    data = None  # muy pocas partidas contra ese rival: es mejor la build general que una cifra sin respaldo
+                if data and partidas(data) >= MIN_REF:
+                    elegido = (data, tier, parche)
+                    break
+                if data and (not mejor or partidas(data) > partidas(mejor[0])):
+                    mejor = (data, tier, parche)
+            except Exception as e:
+                last = e
+                sin_red = getattr(e, "code", None) != 404   # un 404 es «no hay datos de ese parche»; lo demás, la fuente no responde
+        if elegido or sin_red:
+            break
+    elegido = elegido or mejor
+    if elegido:
+        data, tier, parche = elegido
+        data["rune_pages"] = fetch_rune_pages(champ, lane, tier, parche)
+        data["tier"] = tier or "default"
+        data["vs"] = bool(enemy)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        safeio.write(path, {"ts": time.time(), "data": data})
+        return data
     if old and not enemy:   # no se pudo actualizar: mejor lo último que se guardó (con su antigüedad en la nota de procedencia) que nada
         return {**old, "stale": True}
     if enemy:  # sin datos del enfrentamiento concreto: la build general de la línea

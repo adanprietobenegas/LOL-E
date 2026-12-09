@@ -1,0 +1,199 @@
+{
+ "eventos": [
+  [
+   "status",
+   "Abre el cliente de League of Legends…"
+  ],
+  [
+   "status",
+   "Conectado. Cargando tus datos…"
+  ],
+  [
+   "link",
+   true
+  ],
+  [
+   "idle",
+   {
+    "champ_vs": "dict(0)",
+    "form": "list(0)",
+    "games": 0,
+    "ladder": null,
+    "mastery_all": "dict(2)",
+    "mastery_top": "list(2)",
+    "modes": "list(1)",
+    "opp": "dict(0)",
+    "owned": "list(3)",
+    "pool": "list(0)",
+    "profile": "dict(9)",
+    "rank": "",
+    "record": "",
+    "region": "",
+    "season": "dict(0)",
+    "stats": "dict(0)",
+    "vs_enemy": "dict(0)"
+   },
+   "Conectado al cliente. Entra en una cola cuando quieras."
+  ],
+  [
+   "status",
+   ""
+  ],
+  [
+   "history_updated",
+   []
+  ],
+  [
+   "phase",
+   "None"
+  ],
+  [
+   "phase",
+   "Matchmaking"
+  ],
+  [
+   "sonido",
+   "found"
+  ],
+  [
+   "phase",
+   "ReadyCheck"
+  ],
+  [
+   "phase",
+   "ChampSelect"
+  ],
+  [
+   "fetch_team"
+  ],
+  [
+   "show",
+   [
+    "dict",
+    "dict"
+   ]
+  ],
+  [
+   "sonido",
+   "pick"
+  ],
+  [
+   "show",
+   [
+    "dict",
+    "dict"
+   ]
+  ],
+  [
+   "sonido",
+   "locked"
+  ],
+  [
+   "sonido",
+   "start"
+  ],
+  [
+   "phase",
+   "InProgress"
+  ],
+  [
+   "idle",
+   {
+    "champ_vs": "dict(0)",
+    "form": "list(0)",
+    "games": 0,
+    "ladder": null,
+    "mastery_all": "dict(2)",
+    "mastery_top": "list(2)",
+    "modes": "list(1)",
+    "opp": "dict(0)",
+    "owned": "list(3)",
+    "pool": "list(0)",
+    "profile": "dict(9)",
+    "rank": "",
+    "record": "",
+    "region": "",
+    "season": "dict(0)",
+    "stats": "dict(0)",
+    "vs_enemy": "dict(0)"
+   },
+   "Partida en curso. LOL-E espera a que acabe."
+  ],
+  [
+   "roster",
+   [
+    "list"
+   ]
+  ],
+  [
+   "fetch_roster"
+  ],
+  [
+   "phase",
+   "EndOfGame"
+  ],
+  [
+   "idle",
+   {
+    "champ_vs": "dict(1)",
+    "form": "list(1)",
+    "games": 1,
+    "ladder": null,
+    "mastery_all": "dict(2)",
+    "mastery_top": "list(2)",
+    "modes": "list(2)",
+    "opp": "dict(1)",
+    "owned": "list(3)",
+    "pool": "list(0)",
+    "profile": "dict(9)",
+    "rank": "",
+    "record": "",
+    "region": "",
+    "season": "dict(0)",
+    "stats": "dict(1)",
+    "vs_enemy": "dict(1)"
+   },
+   "Partida terminada. Historial actualizado. Esperando la siguiente…"
+  ],
+  [
+   "history_updated",
+   []
+  ],
+  [
+   "analysis.load",
+   "900",
+   "yo-puuid-0001"
+  ],
+  [
+   "analysis",
+   [
+    "str",
+    "dict"
+   ]
+  ],
+  [
+   "phase",
+   "None"
+  ]
+ ],
+ "diag": [
+  "Cliente de LoL encontrado",
+  "Cuenta yo-puuid: historial propio nuevo",
+  "Historial: el cliente entregó 2 partidas, 2 reconocidas como tuyas",
+  "Conectado: cuenta yo-puuid, historial leído, 0 partidas de Grieta guardadas",
+  "Fase: _ -> None",
+  "Fase: None -> Matchmaking",
+  "Fase: Matchmaking -> ReadyCheck",
+  "Fase: ReadyCheck -> ChampSelect",
+  "Selección de campeón: cola 420, tipo sr",
+  "Selección lista para pintar: 0.0 s preparando los datos, 40.0 s desde la lectura anterior sin selección",
+  "Fase: ChampSelect -> InProgress",
+  "Selección terminada: empieza la partida",
+  "Jugadores de la partida 900: 10 leídos, 0 con perfil oculto, 0 sin campeón, 0 sin línea",
+  "Fase: InProgress -> EndOfGame",
+  "Historial: el cliente entregó 3 partidas, 3 reconocidas como tuyas",
+  "Sin el rango de antes de la partida (solo): no se puede calcular la variación de PL",
+  "Partida terminada: 900 (cola 420), esperas 0",
+  "Fase: EndOfGame -> None"
+ ]
+}

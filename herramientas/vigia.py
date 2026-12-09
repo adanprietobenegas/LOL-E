@@ -27,6 +27,8 @@ pos = {n: size(os.path.join(CACHE, n)) for n in ("diag.log", "error.log")}
 phase, last_hash, last_shot, last_told, minimised = (sys.argv[1] if len(sys.argv) > 1 else "None"), "", 0.0, time.time(), False
 sys.path.insert(0, os.path.dirname(HERE))
 import lol_advisor as core
+import cliente_lcu
+import nucleo
 
 lcu, pages_seen = None, None
 
@@ -35,7 +37,7 @@ def client_pages():
     """Solo lee: página de runas seleccionada y páginas propias."""
     global lcu
     try:
-        lcu = lcu or core.LCU(*core.find_client(core.load_conf()))
+        lcu = lcu or cliente_lcu.LCU(*cliente_lcu.find_client(nucleo.load_conf()))
         pages = [p for p in lcu.get("/lol-perks/v1/pages") if p.get("isEditable")]
         current = next((p["name"] for p in pages if p.get("current")), "(una de serie)")
         return f"seleccionada «{current}»; propias: {[p['name'] for p in pages]}"

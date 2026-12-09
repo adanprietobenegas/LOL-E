@@ -7,10 +7,12 @@ Las lecciones (`LESSONS`) son datos: cada paso dice a qué situación llevar la 
 `Tour` es la tarjeta: Anterior, Siguiente, Salir, «Saltar lección», progreso «Paso n de N» en texto y atajos de teclado (flechas e Intro, Esc). Un clic fuera de la tarjeta no la cierra ni
 avanza; el elemento resaltado lleva un borde ámbar y la etiqueta «AQUÍ», para que el color no sea la única señal."""
 
+import pantallas
 import parche
 
 # id de elemento -> cómo encontrarlo en la ventana (`ui` es gui.GUI)
 TARGETS = {
+    "boton.aspecto": lambda ui: ui.aspecto_btn,
     "nav.inicio": lambda ui: ui.tab_seg.btns["Asesor"],
     "nav.partida": lambda ui: ui.tab_seg.btns["Partida"],
     "nav.enfrentamiento": lambda ui: ui.tab_seg.btns["Enfrentamiento"],
@@ -40,7 +42,7 @@ def find(ui, tid):
 
 SCENES = ("idle", "queue", "select", "locked", "aram", "arena", "game", "end")
 ACTS = ("rival", "ajustes", "cerrar_ajustes", "abrir_jugadores", "abrir_anio", "parche_notas", "parche_estadisticas")
-PAGES = ("Asesor", "Partida", "Enfrentamiento", "Repertorio", "Historial", "Parche", "Datos")
+PAGES = tuple(p.clave for p in pantallas.TODAS)
 
 
 def step(title, text, scene=None, page=None, target=None, when=None, source=None, act=None, try_it=None):
@@ -110,6 +112,7 @@ LESSONS.update({
         step("Qué aprender", "Si en una línea dependes mucho de un solo campeón, te propone hasta tres alternativas con buena tasa en el parche.", target="cuerpo", source="Lolalytics."),
     ]},
     "personalizar": {"title": "Personalizar la app", "steps": [
+        step("Cambiar el aspecto", "El botón ◐ de la cabecera enseña los temas de color con su muestra y el claro u oscuro; se aplica al instante.", scene="idle", page="Asesor", target="boton.aspecto"),
         step("Ajustes y datos", "Aquí cambias el tema, el color, el tamaño, la barra lateral, los avisos sonoros y los datos en vivo.", scene="idle", page="Asesor", act="ajustes", target="boton.ajustes"),
         step("Datos", "Arriba de Ajustes está el acceso a la página Datos, que explica de dónde sale todo.", target="boton.ajustes"),
         step("Cerrar Ajustes", "Los cambios se aplican al instante y se guardan solos.", act="cerrar_ajustes", target="boton.ajustes"),

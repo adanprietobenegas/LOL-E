@@ -53,7 +53,7 @@ def seleccion_entera():
 
 
 def main():
-    ui.link(True); ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."); pump(2500)
+    ui.link(True); ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."); pump(2500)
     medir("inicio: repintar entero", lambda: [s.refresh(ui.make_ctx(), True) for s in ui.idle_secs])
     push(ses); ui.players(team); pump(4000)
     medir("seleccion: repintar entera", seleccion_entera)

@@ -1,4 +1,4 @@
-"""Unifica los espaciados de la interfaz (padx / pady de los ui*.py y gui.py) en una escala corta.
+"""Unifica los espaciados de la interfaz (padx / pady de los ui*.py y gui*.py) en una escala corta.
 
     python herramientas/espaciado.py            # solo cuenta lo que cambiaría
     python herramientas/espaciado.py --aplicar  # reescribe los archivos
@@ -38,7 +38,7 @@ def procesar(texto):
 
 def main(aplicar):
     total, por_valor = 0, {}
-    for f in sorted(glob.glob(os.path.join(D, "ui*.py")) + [os.path.join(D, "gui.py")]):
+    for f in sorted(glob.glob(os.path.join(D, "ui*.py")) + glob.glob(os.path.join(D, "gui*.py"))):
         with open(f, encoding="utf-8", newline="") as fh:
             s = fh.read()
         n, cambios = procesar(s)

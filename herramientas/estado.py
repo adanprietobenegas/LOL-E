@@ -8,6 +8,8 @@ Solo lee: no cambia nada. Complementa a docs/CONTINUAR.md (que cuenta el porqué
 import json, os, re, subprocess, sys, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _comun
 
 
 def sh(*cmd, timeout=60):
@@ -24,6 +26,8 @@ def linea(titulo, valor):
 
 def main():
     import lol_advisor as core
+    import cliente_lcu
+    import nucleo
     core.install_certs()
     ver = core.APP_VERSION
     print(f"\n=== LOL-E · estado del proyecto ({time.strftime('%d/%m/%Y %H:%M')}) ===\n")
@@ -34,7 +38,7 @@ def main():
     publicada = out.split()[0].lstrip("v") if rc == 0 and out else ""
     if not publicada:
         try:
-            with urllib.request.urlopen(urllib.request.Request(core.DEFAULT_CONF["update_url"], headers={"User-Agent": "LOL-E"}), timeout=15) as r:
+            with urllib.request.urlopen(urllib.request.Request(nucleo.DEFAULT_CONF["update_url"], headers={"User-Agent": "LOL-E"}), timeout=15) as r:
                 publicada = json.loads(r.read().decode("utf8"))["version"]
         except Exception:
             publicada = ""
@@ -70,11 +74,11 @@ def main():
         linea("Unitarias:", "no ejecutadas (usa --pruebas); la comprobación completa es herramientas/comprobar_todo.py")
 
     print("\nCliente de LoL")
-    juego = "League of Legends.exe" in sh("tasklist")[1]
+    juego = _comun.partida_en_curso()
     linea("Partida en curso:", "SÍ: no construir ni subir instaladores" if juego else "no")
     try:
-        found = core.find_client(core.load_conf())
-        fase = core.LCU(*found).get("/lol-gameflow/v1/gameflow-phase") if found else None
+        found = cliente_lcu.find_client(nucleo.load_conf())
+        fase = cliente_lcu.LCU(*found).get("/lol-gameflow/v1/gameflow-phase") if found else None
         linea("Cliente / fase:", f"abierto, fase {fase}" if found else "cerrado")
     except Exception:
         linea("Cliente / fase:", "cerrado (o sin responder)")

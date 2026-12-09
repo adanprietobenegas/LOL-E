@@ -1,6 +1,7 @@
 """Analizar en segundo plano las últimas partidas de la Grieta que aún no tienen análisis, para que el objetivo y los patrones no dependan de haber
 jugado con LOL-E abierto. Solo LEE el cliente (detalle y línea de tiempo de tus partidas), una partida cada pocos segundos y únicamente fuera de
 cola, selección y partida: en cuanto entras en una, se para y sigue otro rato."""
+import json
 import os
 import threading
 import urllib.error
@@ -37,15 +38,40 @@ def pending(cache_dir, limit=LIMIT):
             if str(g["id"]) not in _gone and not os.path.exists(os.path.join(cache_dir, "analysis", f"{g['id']}.json"))]
 
 
+def stale(cache_dir, limit=LIMIT, puuid=None):
+    """Ids de las `limit` últimas partidas de la Grieta cuyo análisis guardado no trae el punto exacto de tus muertes (se hizo con una versión anterior) y que no se han
+    intentado ya: se rehacen en segundo plano para que el mapa de «Dónde mueres» se llene sin esperar a partidas nuevas."""
+    games = history.load_all(history.hpath(cache_dir), history.gpath(cache_dir))
+    recent = [g for g in games if g.get("q") in patrones.QUEUES and not g.get("rm") and g.get("t")][:limit]
+    out = []
+    for g in recent:
+        gid = str(g["id"])
+        path = os.path.join(cache_dir, "analysis", f"{gid}.json")
+        if gid in _gone or not os.path.exists(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                a = json.load(f)
+        except Exception:
+            continue
+        if not isinstance(a, dict) or (puuid and a.get("owner") not in (None, puuid)):
+            continue   # de otra de tus cuentas: no se toca
+        if isinstance(a, dict) and a.get("sure") and int(a.get("pos_tried") or 0) < analysis.POS_TRIES and not analysis.has_death_points(a):
+            out.append(gid)
+    return out
+
+
 def run(lcu, puuid, cache_dir, say=lambda t: None, wait=None):
-    """Analiza lo pendiente mientras se pueda. Devuelve cuántas partidas nuevas quedaron analizadas."""
+    """Analiza lo pendiente mientras se pueda (primero las partidas sin análisis, después las que se rehacen). Devuelve cuántas partidas quedaron analizadas."""
     wait = wait or _idle_wait
-    done, todo = 0, pending(cache_dir)
+    new = pending(cache_dir)
+    todo = new + [g for g in stale(cache_dir, puuid=puuid) if g not in new]
+    done = 0
     for gid in todo:
         if not _idle.is_set():
             break
         try:
-            result = analysis.load(lcu, int(gid), puuid, cache_dir)
+            result = analysis.load(lcu, int(gid), puuid, cache_dir, refresh=gid not in new)
         except (urllib.error.URLError, ConnectionError, OSError):
             _fails[gid] = _fails.get(gid, 0) + 1
             if _fails[gid] >= 2:
@@ -56,13 +82,13 @@ def run(lcu, puuid, cache_dir, say=lambda t: None, wait=None):
             say(f"Análisis en segundo plano: la partida {gid} no se pudo analizar ({type(e).__name__})")
         if result is None:
             _gone.add(gid)
-        else:
+        elif gid in new or analysis.has_death_points(result):   # una partida rehecha solo cuenta si de verdad ha cambiado
             done += 1
         if not wait(PAUSE):
             break
     if done:
         patrones.reset(cache_dir)   # el patrón se recalcula ya con lo nuevo
-        say(f"Análisis en segundo plano: {done} {'partida nueva' if done == 1 else 'partidas nuevas'} (quedan {len(pending(cache_dir))})")
+        say(f"Análisis en segundo plano: {done} {'partida' if done == 1 else 'partidas'} (quedan {len(pending(cache_dir)) + len(stale(cache_dir, puuid=puuid))})")
     return done
 
 

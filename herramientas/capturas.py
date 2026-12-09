@@ -5,10 +5,13 @@
 Abre la ventana en el monitor secundario (-1366,209), recorre las pantallas y guarda un PNG por pantalla (y por página
 de desplazamiento) en herramientas/salida/<carpeta>. No escribe la configuración y deja cache/last_plan.json como estaba.
 """
-import copy, glob, json, os, random, shutil, sys, time
+import copy, glob, json, os, random, re, shutil, sys, time
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "salida")
 sys.path.insert(0, D)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _comun
+_comun.exigir_sin_partida("una ventana de LOL-E en tu pantalla")
 W = int(sys.argv[1]) if len(sys.argv) > 1 else 560
 H = int(sys.argv[2]) if len(sys.argv) > 2 else 730
 OUT = os.path.join(SP, sys.argv[3] if len(sys.argv) > 3 else f"auditoria_{W}")
@@ -17,14 +20,16 @@ os.environ["LOLE_GEOMETRY"] = f"{W}x{H}+-1360+212"   # monitor secundario; adem�
 
 from PIL import ImageGrab
 import lol_advisor as l, meta, players
+import asesor
+import nucleo
 import gui as g
 import ui_sections
 
-g.save_conf = l.save_conf = ui_sections.core.save_conf = lambda c: None
+g.save_conf = nucleo.save_conf = lambda c: None
 if os.environ.get("LOLE_VIGILA"):   # si el recorrido pasa de estos segundos, vuelca dónde está cada hilo (un cuelgue deja así su causa)
     import faulthandler
     faulthandler.dump_traceback_later(int(os.environ["LOLE_VIGILA"]), exit=False, file=sys.stderr)
-PLAN = os.path.join(l.CACHE, "last_plan.json")
+PLAN = os.path.join(nucleo.CACHE, "last_plan.json")
 PLAN_BAK = PLAN + ".captura"
 if os.path.exists(PLAN):
     shutil.copy2(PLAN, PLAN_BAK)
@@ -37,7 +42,7 @@ class SinCliente:
     post = put = get
 
 
-conf = l.load_conf()
+conf = nucleo.load_conf()
 conf.update(auto_update=False, auto_install=False, beep=False, animations=False)
 conf.update(json.loads(os.environ.get("LOLE_CONF", "{}")))   # p. ej. {"theme": "light", "scale": 1.3, "compact": true, "color_theme": "Papel"}
 champs = l.load_champions()
@@ -46,7 +51,7 @@ P["profile"] = {"name": "Jugador", "tag": "EUW", "level": 214, "icon": 29, "puui
                 "solo": {"key": "GOLD", "tier": "Oro", "div": "II", "lp": 47, "w": 58, "l": 51, "wr": 58 / 109},
                 "flex": {"key": "SILVER", "tier": "Plata", "div": "I", "lp": 12, "w": 9, "l": 7, "wr": 9 / 16}, "prem": None, "extra": {"peak": {"key": "GOLD", "tier": "Oro", "div": "I"}, "prev": {"key": "GOLD", "tier": "Oro", "div": "III"}}}
 P["rank"], P["record"], P["puuid"] = "Oro II · 47 PL", "58V · 51D · 53%", "yo"
-l.META["data"] = meta.load(l.CACHE, l.DD_VERSION or "16.21.1", meta.tier_for("GOLD"))
+asesor.META["data"] = meta.load(nucleo.CACHE, nucleo.DD_VERSION or "16.21.1", meta.tier_for("GOLD"))
 import lpseries, time as _t   # una serie de rango de ejemplo (el cache del proyecto no tiene lp.json): la gráfica sale en el inicio
 _pts, _v = [], 1000 + 3 * 100 + 35   # Oro II
 _now = int(_t.time() * 1000)
@@ -115,8 +120,8 @@ if os.environ.get("LOLE_PERFIL"):
     ui.kit.open_prof = {"fake0"}
 errs = []
 ui.root.report_callback_exception = lambda *a: (errs.append(a[1]), print("ERROR en callback:", repr(a[1]), flush=True), os.environ.get("LOLE_TRAZA") and __import__("traceback").print_exception(*a))
-_log = l.log_exc
-l.log_exc = g.core.log_exc = lambda where, exc_info=None: (print("ERROR registrado:", where, repr(sys.exc_info()[1]), flush=True), errs.append(where))
+_log = nucleo.log_exc
+nucleo.log_exc = g.nucleo.log_exc = lambda where, exc_info=None: (print("ERROR registrado:", where, repr(sys.exc_info()[1]), flush=True), errs.append(where))
 
 
 PARTY = ['fake1']   # los compañeros de grupo de la escena (una escena puede cambiarlo: dúo, trío o equipo entero)
@@ -136,7 +141,7 @@ def push(s, mode=None, mine=0):
     if mine:
         s["myTeam"][0]["championId"] = mine
         s["actions"] = [[{"actorCellId": 0, "type": "pick", "isInProgress": False, "completed": True, "championId": mine}]]
-    r = l.advise(s, champs, P, conf, mode) if mode else l.advise(s, champs, P, conf)
+    r = asesor.advise(s, champs, P, conf, mode) if mode else asesor.advise(s, champs, P, conf)
     r["party"], r["mates"] = list(PARTY), {"fake0": [5, 3], "fake1": [2, 0]}
     ui.show(s, r)
 
@@ -207,13 +212,13 @@ def resumen_final():
     analysis.lp_for = lambda *a_: {"d": 20, "tier": "Oro II", "now": 47, "move": ""}
     ui.set_page("Partida")
     ui.game_view.tab = "Análisis"
-    fs = [f for f in sorted(glob.glob(os.path.join(l.CACHE, "analysis", "*.json"))) if (l.read_json(f, None) or {}).get("queue") in (400, 420, 440)]
+    fs = [f for f in sorted(glob.glob(os.path.join(nucleo.CACHE, "analysis", "*.json"))) if (nucleo.read_json(f, None) or {}).get("queue") in (400, 420, 440)]
     if not fs:
         return
     ui.game_view.load_games()
     gid = ui.game_view.games[0]["id"]
     ui.game_view.gid, ui.game_view.auto_try = gid, 99
-    ui.analysis(gid, l.read_json(fs[-1], None))
+    ui.analysis(gid, nucleo.read_json(fs[-1], None))
 
 
 def ejemplo_duo():
@@ -226,16 +231,32 @@ def ejemplo_duo():
 
 def analisis_guardado(grieta=False):
     """Enseña el análisis de la partida guardada más reciente en cache/analysis (no hace falta el cliente); con `grieta`, la más reciente de la Grieta."""
-    fs = sorted(glob.glob(os.path.join(l.CACHE, "analysis", "*.json")))
+    fs = sorted(glob.glob(os.path.join(nucleo.CACHE, "analysis", "*.json")))
     if grieta:
-        fs = [f for f in fs if (l.read_json(f, None) or {}).get("queue") in (400, 420, 440, 490)]
+        fs = [f for f in fs if (nucleo.read_json(f, None) or {}).get("queue") in (400, 420, 440, 490)]
     if not fs:
         return
-    data = l.read_json(fs[-1], None)
+    data = nucleo.read_json(fs[-1], None)
     gid = os.path.basename(fs[-1])[:-5]
     ui.game_view.load_games()
     gid = next((x["id"] for x in ui.game_view.games if str(x["id"]) == gid), gid)   # mismo tipo que usa la lista de partidas
     ui.game_view.gid, ui.game_view.auto_try = gid, 99
+    ui.analysis(gid, data)
+
+
+def analisis_con_muertes():
+    """El análisis de la Grieta más reciente con el punto exacto en cada muerte tuya (el de ejemplo es de antes de guardarlo), mirando la ruta en el mapa."""
+    fs = sorted(f for f in glob.glob(os.path.join(nucleo.CACHE, "analysis", "*.json")) if (nucleo.read_json(f, None) or {}).get("queue") in (400, 420, 440, 490))
+    if not fs:
+        return
+    data = nucleo.read_json(fs[-1], None)
+    mine = [k for k in data["kills"] if k["victim"] == data["me"]]
+    for n, k in enumerate(mine):
+        k["x"], k["y"] = 3000 + n * 900, 4200 + (n * 1700) % 7000
+    gid = os.path.basename(fs[-1])[:-5]
+    ui.game_view.load_games()
+    gid = next((x["id"] for x in ui.game_view.games if str(x["id"]) == gid), gid)
+    ui.game_view.gid, ui.game_view.auto_try, ui.game_view.chart = gid, 99, "Ruta en el mapa"
     ui.analysis(gid, data)
 
 
@@ -289,13 +310,38 @@ def vista(v):
     ui.set("rec_view", v, redraw=True)
 
 
+_SEMANA_REAL = None
+
+
+def semana(clave, abierta=False):
+    """Inicio con la línea del objetivo semanal, con datos de ejemplo y sin escribir nada. `False` la deja como estaba."""
+    global _SEMANA_REAL
+    import patrones, ui_semana
+    _SEMANA_REAL = _SEMANA_REAL or patrones.week_state
+    ui_semana.ELIGIENDO[0] = abierta
+    if clave is False:
+        patrones.week_state = _SEMANA_REAL
+    else:
+        marcas = [True, False, True, True, False]
+        estado = {"week": {"clave": clave, "desde": 0} if clave else None, "suggested": "muertes_pronto",
+                  "progress": {"ok": 3, "n": 5, "marcas": marcas, "dias": 4, "over": False} if clave else None}
+        patrones.week_state = lambda *a, **k: estado
+    ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras.")
+
+
 # (nombre, acción, espera en ms antes de capturar)
 PASOS = [
-    ("01_espera_sin_cliente", lambda: (ui.link(False), ui.idle(l.player_info(P), "Abre el cliente de League of Legends para empezar.")), 3500),
-    ("02_inicio_conectado", lambda: (ui.link(True), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras.")), 3500),
-    ("02a_actualizacion_pendiente", lambda: (ui.link(True), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."), setattr(ui, "update_info", {"version": "1.99.0"}), ui.show_update_button(), ui.update_link()), 2500),
+    ("01_espera_sin_cliente", lambda: (ui.link(False), ui.idle(asesor.player_info(P), "Abre el cliente de League of Legends para empezar.")), 3500),
+    ("02_inicio_conectado", lambda: (ui.link(True), ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras.")), 3500),
+    ("02a_actualizacion_pendiente", lambda: (ui.link(True), ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."), setattr(ui, "update_info", {"version": "1.99.0"}), ui.show_update_button(), ui.update_link()), 2500),
     ("02a2_sin_actualizacion", lambda: (ui.update_btn.pack_forget(), setattr(ui, "update_info", None)), 800),
-    ("02b_inicio_aleatorio", lambda: (ui.link(True), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."), setattr(ui.idle_secs[5], "open", True), ui.idle_secs[5].roll()), 4500),
+    ("02b_inicio_aleatorio", lambda: (ui.link(True), ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."), setattr(ui.idle_secs[5], "open", True), ui.idle_secs[5].roll()), 4500),
+    ("02c_semana_sin_elegir", lambda: semana(None), 2500),
+    ("02d_semana_elegida", lambda: semana("muertes_pronto"), 2500),
+    ("02e_semana_lista", lambda: semana("muertes_pronto", True), 2500),
+    ("02f_semana_fin", lambda: semana(False), 800),
+    ("02g_aspecto_abierto", lambda: ui.abrir_aspecto(), 1200),
+    ("02h_aspecto_cerrado", lambda: ui.cerrar_aspecto(), 600),
     ("03_seleccion_turno", lambda: (push(ses), ui.players(team)), 6000),
     ("03b_seleccion_baneos", lambda: push({**ses, "timer": {**ses["timer"], "phase": "PLANNING"}, "actions": [[{"actorCellId": 0, "type": "ban", "isInProgress": True, "completed": False}]]}), 4000),
     ("03c_baneos_con_historial", lambda: (P.__setitem__("opp", {**(P.get("opp") or {}), 122: (4, 3)}), P.__setitem__("oppr", {("TOP", 122): (4, 3)}),
@@ -322,10 +368,11 @@ PASOS = [
     ("10h_vivo_a_medias", lambda: (boton("Volver al orden"), ui.live(vivo_aparcado())), 2500),   # una pieza aparcada (Chaleco de zarzas)
     ("10f_vivo_detalle", lambda: (ui.conf.setdefault("folds", {}).__setitem__("live_board", True), ui.game_view.refresh(ui.make_ctx(), True),
                                   ui.root.after(1200, lambda: ui.live(vivo2()))), 4500),   # el pliegue de los diez abierto y una segunda lectura con cambios: se actualiza en sitio
-    ("10e_fin_con_scroll", lambda: (ui.body._parent_canvas.yview_moveto(1.0), ui.root.after(300, lambda: (ui.idle(l.player_info(P), "Partida terminada. Historial actualizado. Esperando la siguiente…"), ui.phase("None"), analisis_guardado()))), 3500),   # el usuario miraba la parte baja del bloque en vivo cuando acabó la partida: no debe quedar la pantalla en blanco
+    ("10e_fin_con_scroll", lambda: (ui.body._parent_canvas.yview_moveto(1.0), ui.root.after(300, lambda: (ui.idle(asesor.player_info(P), "Partida terminada. Historial actualizado. Esperando la siguiente…"), ui.phase("None"), analisis_guardado()))), 3500),   # el usuario miraba la parte baja del bloque en vivo cuando acabó la partida: no debe quedar la pantalla en blanco
     ("11_partida_analisis", lambda: (fin_partida(), tab_partida("Análisis")), 5000),
     ("11b_analisis_guardado", analisis_guardado, 5000),
     ("11c_analisis_grieta", lambda: analisis_guardado(True), 5000),
+    ("11d_ruta_muertes", analisis_con_muertes, 4000),   # la ruta con tus muertes (el análisis de ejemplo no trae el punto: se añade a mano en el paso de abajo)
     ("11e_resumen", lambda: resumen_final(), 5000),
     ("11f_resumen_completo", lambda: ui.game_view.an.show_full(), 5000),
     ("11d_plan_terminado", lambda: tab_partida("Plan"), 4000),
@@ -334,16 +381,17 @@ PASOS = [
     ("14_historial", lambda: ui.set_page("Historial"), 4000),
     ("14c_ayuda", lambda: (ui.set_page("Historial"), ui.open_help(), ui.root.after(600, lambda: (ui.help_win.toggle("runas_builds")))), 3500),   # la ayuda abierta con una pregunta desplegada
     ("14b_historial_anio", lambda: (ui.conf.setdefault("folds", {}).__setitem__("hist_wrapped", True), ui.set_page("Historial"), ui.refresh_current(True)), 5000),   # el resumen «Tu año en LoL» desplegado
+    ("14c_historial_muertes", lambda: (setattr(__import__("muertes"), "collect", lambda an: [{"x": 11000 + (k * 137) % 1800, "y": 6000 + (k * 311) % 2400, "t": 3 + k * 1.7, "zone": "jungla rival", "phase": __import__("muertes").phase_of(3 + k * 1.7), "exact": k % 4 != 0, "role": "TOP", "game": k % 6} for k in range(20)] + [{"x": 2500 + k * 200, "y": 2500 + k * 150, "t": 6 + k, "zone": "línea", "phase": "temprana", "exact": True, "role": "TOP", "game": k % 6} for k in range(8)]), ui.conf.setdefault("folds", {}).__setitem__("hist_muertes", True), ui.set_page("Historial"), ui.refresh_current(True)), 5000),   # «Dónde mueres» desplegado con muertes inventadas
     ("15_datos", lambda: ui.set_page("Datos"), 4000),
-    ("17_inicio_modos", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
+    ("17_inicio_modos", lambda: (ui.set_page("Asesor"), ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
                                  ui.root.after(900, lambda: ui.idle_secs[6].switch("Modos"))), 3500),
-    ("17b_inicio_pl", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
+    ("17b_inicio_pl", lambda: (ui.set_page("Asesor"), ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
                                ui.root.after(900, lambda: (ui.idle_secs[6].switch("Rango y logros"), ui.root.after(400, lambda: ui.idle_secs[6].toggle("lp"))))), 3500),   # la ficha «Tus PL guardados» abierta (gráfico)
-    ("17c_pl_hover", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
+    ("17c_pl_hover", lambda: (ui.set_page("Asesor"), ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
                               ui.root.after(900, lambda: (ui.idle_secs[6].switch("Rango y logros"), ui.root.after(500, lambda: (lambda ch: ch.hover(type("E", (), {"x": int(ch.px(ch.pts[-7]["t"]))})()))(ui.idle_secs[6].lp_chart))))), 3500),   # el cuadro con el campeón, el resultado y los PL de una partida
-    ("17d_pl_7_dias", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
+    ("17d_pl_7_dias", lambda: (ui.set_page("Asesor"), ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
                         ui.root.after(900, lambda: (ui.idle_secs[6].switch("Rango y logros"), ui.root.after(500, lambda: ui.idle_secs[6].lp_chart.set_range("7 días"))))), 3500),   # el tramo cambia el eje
-    ("17e_pl_90_dias", lambda: (ui.set_page("Asesor"), ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
+    ("17e_pl_90_dias", lambda: (ui.set_page("Asesor"), ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
                         ui.root.after(900, lambda: (ui.idle_secs[6].switch("Rango y logros"), ui.root.after(500, lambda: ui.idle_secs[6].lp_chart.set_range("90 días"))))), 3500),   # el tramo cambia el eje
     ("18_repertorio", lambda: ui.set_page("Repertorio"), 4500),
     ("18b_repertorio_detalle", lambda: (ui.pool_view.panel.__setattr__("dtab", "Partidas"), ui.pool_view.panel.render()), 3000),
@@ -357,13 +405,13 @@ PASOS = [
     ("24_perfil_completo", lambda: (ui.kit.__dict__.update(open_prof={"fake0"}), conf["folds"].update(lobby=True, sel_team=True, team=True),
                                     ui.set_page("Asesor"), push(ses), ui.players(team)), 7000),
     ("25_arena", lambda: push(ses, {"id": 1700, "group": "Arena", "kind": "other"}), 5000),
-    ("25b_arena_seleccion", lambda: push(l.sanitize_session(arena_ses), {"id": 1740, "group": "Arena", "kind": "other"}), 4000),
+    ("25b_arena_seleccion", lambda: push(asesor.sanitize_session(arena_ses), {"id": 1740, "group": "Arena", "kind": "other"}), 4000),
     ("25c_arena_partida", lambda: (en_arena(), ui.root.after(900, lambda: ui.live(__import__("live").summarize(__import__("cliente_falso").live_sample(), champs)))), 6000),
     ("26_mayhem", lambda: push(aram, {"id": 2400, "group": "ARAM: Mayhem", "kind": "aram"}, mine=103), 6000),
     ("27_filtros_abiertos", lambda: (ui.set_page("Asesor"), push(ses), ui.players(team),
                                      ui.root.after(2500, lambda: (ui.recs.toggle_filters(), ui.recs.set_filter("clase", "Tanque")))), 6000),
     ("17f_pl_recien_instalado", lambda: (setattr(lpseries, "series", lambda *a, **k: []), setattr(ui.kit, "epoch", ui.kit.epoch + 1), ui.set_page("Asesor"),
-                                         ui.idle(l.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
+                                         ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
                                          ui.root.after(900, lambda: (ui.idle_secs[6].switch("Rango y logros"), ui.root.after(400, lambda: ui.idle_secs[6].toggle("lp"))))), 4000),
     ("16_ajustes", lambda: (ui.set_page("Asesor"), ui.open_dock()), 4500),
     ("16b_ajustes_buscar", lambda: (ui.dock_finder.insert(0, "sonido"), ui.dock_refilter()), 2500),
@@ -406,7 +454,31 @@ def pw_grab(x, y, w, h, widget=None):
         return None
 
 
+TEXTOS = {}
+
+
+def textos_visibles(w, out):
+    """Los textos que hay en pantalla (también los que quedan fuera por el desplazamiento), en el orden de los elementos."""
+    try:
+        if not w.winfo_ismapped():
+            return
+        if w.winfo_class() == "Canvas":
+            out += [w.itemcget(i, "text") for i in w.find_all() if w.type(i) == "text" and w.itemcget(i, "state") != "hidden"]
+        elif "text" in w.keys() and str(w.cget("text")):
+            out.append(str(w.cget("text")))
+    except Exception:
+        pass
+    for hijo in w.winfo_children():
+        textos_visibles(hijo, out)
+
+
 def grab(name):
+    if not re.search(r"_p\d+$", name):   # una vez por escena (las demás «páginas» son el mismo contenido desplazado); lo usa comparar_capturas.py
+        ui.root.update_idletasks()
+        TEXTOS[name] = []
+        textos_visibles(ui.root, TEXTOS[name])
+        with open(os.path.join(OUT, "textos.json"), "w", encoding="utf-8") as f:
+            json.dump(TEXTOS, f, ensure_ascii=False, indent=1)
     if os.environ.get("LOLE_SINFOTO"):   # solo recorrer las pantallas (lo usa comprobar_todo.py): sin guardar imágenes
         ui.root.update_idletasks()
         return

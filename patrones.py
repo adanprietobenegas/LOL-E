@@ -5,8 +5,10 @@ Sin ventana ni red. Entrada: los análisis guardados en cache/analysis (uno por 
 import glob
 import json
 import os
+import time
 
 import analysis
+import safeio
 
 QUEUES = {400, 420, 430, 440}
 MIN_GAMES, MIN_LOSSES, MIN_WINS = 8, 4, 3
@@ -144,8 +146,8 @@ def goal(p, role="", champ=""):
     if not p or p.get("clave") not in GOAL or not applies(p["clave"], role):
         return None
     scope = p.get("ambito")
-    head = ("Tu objetivo" + (f" con {champ}" if scope == "campeon" and champ else f" {ROLE_NAMES[role]}" if scope == "linea" and role in ROLE_NAMES
-                             else " en línea" if scope == "lineas" else ""))
+    head = ("Tu objetivo" + (" de la semana" if scope == "semana" else f" con {champ}" if scope == "campeon" and champ
+                             else f" {ROLE_NAMES[role]}" if scope == "linea" and role in ROLE_NAMES else " en línea" if scope == "lineas" else ""))
     text = GOAL[p["clave"]]
     if p["clave"] == "oro_15" and role in ("JUNGLE", "SUPPORT"):
         text = GOLD_JUNGLE if role == "JUNGLE" else GOLD_SUPPORT
@@ -181,8 +183,10 @@ _FOR = {}   # (cache_dir, línea, campeón) -> (instante, patrón)
 
 
 def current_for(cache_dir, role="", champ=0, every=30):
-    """Como current(), pero para tu línea y campeón de ahora."""
-    import time
+    """Como current(), pero para tu línea y campeón de ahora. Si has elegido un objetivo para la semana y vale para esa línea, es ese."""
+    week = weekly(cache_dir)
+    if week and not week_over(week) and applies(week["clave"], role):
+        return {"clave": week["clave"], "ambito": "semana"}
     key = (cache_dir, role, champ)
     t, p = _FOR.get(key, (0, None))
     if time.time() - t < every:
@@ -198,8 +202,80 @@ def current_for(cache_dir, role="", champ=0, every=30):
 def reset(cache_dir):
     """Hay análisis nuevos: todo se recalcula."""
     _NOW.pop(cache_dir, None)
+    _SEMANA.pop(cache_dir, None)
     for key in [k for k in _FOR if k[0] == cache_dir]:
         _FOR.pop(key, None)
+
+
+# ---------- el objetivo de la semana: UNA cosa, elegida por ti ----------
+WEEK_MS = 7 * 86400 * 1000
+
+
+def _week_path(cache_dir):
+    import history
+    return os.path.join(cache_dir, f"semana_{history.ACCOUNT}.json" if history.ACCOUNT else "semana.json")
+
+
+def weekly(cache_dir):
+    """{clave, desde} del objetivo que elegiste, o None."""
+    d, _ = safeio.read(_week_path(cache_dir))
+    return d if isinstance(d, dict) and d.get("clave") in GOAL and isinstance(d.get("desde"), int) else None
+
+
+def choose_week(cache_dir, key, now_ms=None):
+    """Empieza una semana con ese objetivo; con None se deja de seguir."""
+    safeio.write(_week_path(cache_dir), {"clave": key, "desde": now_ms or int(time.time() * 1000)} if key in GOAL else {})
+
+
+def week_over(week, now_ms=None):
+    return (now_ms or int(time.time() * 1000)) >= week["desde"] + WEEK_MS
+
+
+def week_progress(week, games, now_ms=None):
+    """{ok, n, marcas, dias, over}: en cuántas partidas de la semana lo cumpliste, y los días que quedan. `games`: [(instante en ms, análisis)].
+    Solo cuentan las de la Grieta, de 15 minutos o más, jugadas dentro de la semana y en las que se puede saber (la visión, solo de apoyo)."""
+    now_ms = now_ms or int(time.time() * 1000)
+    marcas = []
+    for t, a in sorted(games, key=lambda g: g[0]):
+        if not (week["desde"] <= t < week["desde"] + WEEK_MS) or (a.get("dur") or 900) < 900:
+            continue
+        done = result(a, {"clave": week["clave"]})
+        if done is not None:
+            marcas.append(bool(done[0]))
+    left = week["desde"] + WEEK_MS - now_ms
+    return {"ok": sum(marcas), "n": len(marcas), "marcas": marcas, "dias": max(0, -(-left // 86400000)), "over": left <= 0}
+
+
+def week_text(p):
+    """«Cumplido en 3 de 5 partidas · quedan 4 días.»"""
+    count = f"Cumplido en {p['ok']} de {p['n']} {'partida' if p['n'] == 1 else 'partidas'}" if p["n"] else "Aún no has jugado ninguna partida que cuente"
+    if p["over"]:
+        return f"La semana ha terminado. {count}."
+    d = p["dias"]
+    return f"{count} · " + ("queda 1 día." if d == 1 else f"quedan {d} días.")
+
+
+def games_with_times(cache_dir):
+    """[(instante en ms, análisis)] de tus partidas analizadas, para `week_progress`."""
+    import history
+    when = {str(e.get("id")): e.get("t", 0) for e in history.load_all(history.hpath(cache_dir), history.gpath(cache_dir))}
+    return [(when[str(a.get("gid"))], a) for a in load(cache_dir) if str(a.get("gid")) in when]
+
+
+_SEMANA = {}   # cache_dir -> (instante, estado)
+
+
+def week_state(cache_dir, every=30):
+    """Lo que enseña la tarjeta de Inicio: {week, progress, suggested}, o None si no hay ni objetivo elegido ni partidas analizadas."""
+    t, estado = _SEMANA.get(cache_dir, (0, None))
+    if time.time() - t < every:
+        return estado
+    week, games = weekly(cache_dir), games_with_times(cache_dir)
+    estado = None
+    if week or games:
+        estado = {"week": week, "progress": week_progress(week, games) if week else None, "suggested": (current(cache_dir) or {}).get("clave")}
+    _SEMANA[cache_dir] = (time.time(), estado)
+    return estado
 
 
 def result(a, p):
@@ -220,27 +296,33 @@ MAP = 14800                  # lado del mapa de la Grieta en unidades del juego
 
 def zone(x, y, team):
     """Dónde cae un punto del mapa para el equipo `team` (100 azul, abajo a la izquierda; 200 rojo, arriba a la derecha): «río», «línea»,
-    «jungla propia» o «jungla rival». Es una clasificación aproximada por geometría del mapa, no por los límites exactos del juego."""
-    if abs(x + y - MAP) < 1800:
-        return "río"
+    «jungla propia» o «jungla rival» (y «base» cerca de las esquinas). Es una clasificación aproximada por geometría del mapa, no por los límites exactos del juego.
+    Las líneas se miran antes que el río: la franja del río pasa por las esquinas de las líneas laterales y por el centro de la central."""
+    if x * x + y * y < 3000 ** 2 or (MAP - x) ** 2 + (MAP - y) ** 2 < 3000 ** 2:
+        return "base"
     edge = 2600
     lane = (x < edge or y < edge or x > MAP - edge or y > MAP - edge or abs(x - y) < 1500)
     if lane:
         return "línea"
+    if abs(x + y - MAP) < 1800:
+        return "río"
     side = (x + y - MAP) * (1 if team == 100 else -1)      # >0: mitad del equipo rojo (para el azul, territorio rival)
     return "jungla rival" if side > 0 else "jungla propia"
 
 
 def death_spots(a):
-    """Zonas aproximadas de tus muertes en una partida: la posición se toma del fotograma de minuto más cercano (error de hasta 30 s)."""
+    """Zonas aproximadas de tus muertes en una partida: la posición se toma del fotograma de minuto más cercano (error de hasta 30 s: unas 10 000 unidades si te mueves rápido)."""
     out = []
     pos = analysis.me(a).get("pos") or []
     mins = a.get("minutes") or []
     for k in a.get("kills") or []:
+        if k.get("victim") == a["me"] and k.get("x") is not None and k.get("y") is not None:
+            out.append(zone(k["x"], k["y"], a.get("team")))   # el punto exacto de la muerte, si el análisis lo guardó
+            continue
         if k.get("victim") != a["me"] or not pos or not mins:
             continue
         i = min(range(len(mins)), key=lambda j: abs(mins[j] - k.get("t", 0)))
-        if i < len(pos) and pos[i] and abs(mins[i] - k.get("t", 0)) <= 1.2:
+        if i < len(pos) and pos[i] and abs(mins[i] - k.get("t", 0)) <= 0.6:
             out.append(zone(pos[i][0], pos[i][1], a.get("team")))
     return out
 
@@ -266,13 +348,13 @@ def death_sentence(dm):
     if not dm:
         return None
     total = sum(dm.values())
-    z, n = max(((k, v) for k, v in dm.items() if k != "línea"), key=lambda kv: kv[1], default=(None, 0))
+    z, n = max(((k, v) for k, v in dm.items() if k not in ("línea", "base")), key=lambda kv: kv[1], default=(None, 0))
     if z and n / total >= 0.4:
         return f"Dónde mueres (aprox.): el {round(n / total * 100)} % de tus {total} muertes localizadas ocurren en {ZONAS.get(z, z)}."
     return None
 
 
-ZONAS = {"río": "el río", "jungla rival": "la jungla rival", "jungla propia": "tu jungla", "jungla": "la jungla"}
+ZONAS = {"río": "el río", "jungla rival": "la jungla rival", "jungla propia": "tu jungla", "jungla": "la jungla", "base": "las bases"}
 _CACHE = {}
 _NOW = {}      # cache_dir -> (instante, patrón): lo calculado se reutiliza unos segundos, porque el Plan se repinta a menudo
 

@@ -1,5 +1,5 @@
 {
- "_estado": "VERIFICADO EN DOS PASADAS (11/11/2026, parche 26.22 / Data Dragon 16.22.1). Pasada 1: solo wiki oficial. Pasada 2: verificadores independientes con notas de parche de Riot, Data Dragon, CommunityDragon, Meraki y Lolalytics. Solo se muestran las claves confirmadas o corregidas; las refutadas o sin confirmar están en no_mostrar. Las claves nuevas las aportó un solo verificador (con fuentes). Los órdenes de habilidades salen de Lolalytics 16.22 (Emerald+). Aun así NO es verdad absoluta: revisar al cambiar el parche.",
+ "_estado": "VERIFICADO EN DOS PASADAS (11/11/2026, parche 26.22 / Data Dragon 16.22.1). Pasada 1: solo wiki oficial. Pasada 2: verificadores independientes con notas de parche de Riot, Data Dragon, CommunityDragon, Meraki y Lolalytics. Solo se muestran las claves confirmadas o corregidas; las refutadas o sin confirmar están en no_mostrar. Las claves nuevas las aportó un solo verificador (con fuentes). Los órdenes de habilidades salen de Lolalytics 16.22 (Emerald+). Aun así NO es verdad absoluta: revisar al cambiar el parche. Repaso del 08/12/2026 con las notas de Riot 26.23 y 26.24 (solo los campeones y objetos que tocan): corregidas Ivern, Kennen y Vayne.",
  "campeones": {
   "Aatrox": {
    "nombre": "Aatrox",
@@ -1195,7 +1195,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Maleza (W): sus ataques en maleza hacen 20-50 de daño mágico adicional (3 s tras salir) y los de aliados cercanos 10-30 (1,5 s). Hasta 3 cargas de maleza (recarga 20 s).",
+     "texto": "Maleza (W): sus ataques en maleza hacen 20-60 (+30 % AP) de daño mágico adicional (3 s tras salir) y los de aliados cercanos 10-30 (1,5 s). Hasta 3 cargas de maleza (recarga 20 s).",
      "estado": "corregida",
      "fuentes": [
       "https://raw.communitydragon.org/16.22/game/data/characters/ivern/ivern.bin.json",
@@ -1205,7 +1205,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Escudo de E 75-235 (+50 % AP) que explota a los 2 s; si no golpea a ningún campeón se vuelve a aplicar sin explosión. Se puede poner también a Margarita.",
+     "texto": "Escudo de E 75-215 (+60 % AP) que explota a los 2 s; si no golpea a ningún campeón se vuelve a aplicar sin explosión. Se puede poner también a Margarita.",
      "estado": "corregida",
      "fuentes": [
       "https://raw.communitydragon.org/16.22/game/data/characters/ivern/ivern.bin.json",
@@ -1816,7 +1816,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Al terminar E gana 50-90 % de velocidad de ataque durante 4 s y los críticos extienden el efecto 1 s (26.20: ahora 50-90 %).",
+     "texto": "Al terminar E gana 50-110 % de velocidad de ataque durante 5 s y los críticos extienden el efecto 1 s.",
      "estado": "corregida",
      "fuentes": [
       "https://raw.communitydragon.org/16.22/game/data/characters/kennen/kennen.bin.json",
@@ -3621,7 +3621,7 @@
     },
     {
      "tipo": "objetos",
-     "texto": "Baraja de cartas: velocidad de ataque pasiva y cada cuarto ataque inflige 65-165 de dano magico (+20 % de AD adicional, +40 % de AP). Admite objetos mixtos de AP y velocidad de ataque.",
+     "texto": "Baraja de cartas: velocidad de ataque pasiva y cada cuarto ataque inflige 65-165 de daño mágico (+20 % de AD adicional, +40 % de AP). Admite objetos mixtos de AP y velocidad de ataque.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/TwistedFate.json",
@@ -3653,7 +3653,7 @@
    "claves": [
     {
      "tipo": "acumulacion",
-     "texto": "Veneno mortal: hasta 6 acumulaciones durante 6 s. Lo aplican los ataques basicos y tambien Barril de veneno y la zona de Contaminar (el barril, max. 4). Estructuras inmunes.",
+     "texto": "Veneno mortal: hasta 6 acumulaciones durante 6 s. Lo aplican los ataques básicos y también Barril de veneno y la zona de Contaminar (el barril, máx. 4). Estructuras inmunes.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Twitch.json",
@@ -3663,7 +3663,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Contaminar: 20-60 de dano fisico base mas 15-35 por acumulacion (+35 % de AD adicional por acumulacion). Es su dano de rafaga, no la Q.",
+     "texto": "Contaminar: 20-60 de daño físico base más 15-35 por acumulación (+35 % de AD adicional por acumulación). Es su daño de ráfaga, no la Q.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Twitch.json"
@@ -3672,7 +3672,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Vacia el cargador: +30/45/60 de AD adicional y +300 de alcance 6 s; las flechas atraviesan y los enemigos adicionales reciben el 60 % del dano.",
+     "texto": "Vacía el cargador: +30/45/60 de AD adicional y +300 de alcance 6 s; las flechas atraviesan y los enemigos adicionales reciben el 60 % del daño.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Twitch.json"
@@ -3741,7 +3741,7 @@
    "claves": [
     {
      "tipo": "objetos",
-     "texto": "Carcaj infectado: 3 acumulaciones de Infeccion; las demas habilidades las detonan por un % de vida maxima que escala con AP. Admite builds de letalidad, efectos al golpear o AP.",
+     "texto": "Carcaj infectado: 3 acumulaciones de Infección; las demás habilidades las detonan por un % de vida máxima que escala con AP. Admite builds de letalidad, efectos al golpear o AP.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Varus.json",
@@ -3751,7 +3751,7 @@
     },
     {
      "tipo": "orden_habilidades",
-     "texto": "Flecha penetrante: cargarla completa aumenta alcance y dano; si no se lanza, se cancela y reembolsa el 50 % del mana. Tras W con acumulaciones, detona la vida maxima.",
+     "texto": "Flecha penetrante: cargarla completa aumenta alcance y daño; si no se lanza, se cancela y reembolsa el 50 % del maná. Tras W con acumulaciones, detona la vida máxima.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Varus.json",
@@ -3761,7 +3761,7 @@
     },
     {
      "tipo": "acumulacion",
-     "texto": "Venganza viviente: tras baja o asistencia gana velocidad de ataque temporal y AD/AP proporcionales a ella (mayor contra campeon); el tope de velocidad de ataque sube a 3,33.",
+     "texto": "Venganza viviente: tras baja o asistencia gana velocidad de ataque temporal y AD/AP proporcionales a ella (mayor contra campeón); el tope de velocidad de ataque sube a 3,33.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Varus.json",
@@ -3783,7 +3783,7 @@
    "claves": [
     {
      "tipo": "aviso",
-     "texto": "Proyectiles de plata: el tercer golpe inflige dano verdadero en % de la vida maxima, con minimo, y tope fijo contra monstruos.",
+     "texto": "Proyectiles de plata: el tercer golpe inflige daño verdadero en % de la vida máxima, con mínimo, y tope fijo contra monstruos.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Vayne.json",
@@ -3793,7 +3793,7 @@
     },
     {
      "tipo": "objetos",
-     "texto": "Pirueta añade 75-115 % de AD adicional (+50 % de AP) al golpe preparado; valora el AD frente a la velocidad de ataque. Enfriamiento 6 a 2 s.",
+     "texto": "Pirueta añade 85-125 % de AD adicional (+50 % de AP) al golpe preparado; valora el AD frente a la velocidad de ataque. Enfriamiento 6 a 2 s.",
      "estado": "confirmada",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Vayne.json",
@@ -3899,7 +3899,7 @@
    "claves": [
     {
      "tipo": "forma",
-     "texto": "Una baja en 3 s tras danar crea un espectro 8 s. Atacarlo posee al muerto 10 s: usa sus ataques, habilidades basicas y objetos (sin activas) y recibe una cura del 2 % de su vida maxima mas escalados.",
+     "texto": "Una baja en 3 s tras dañar crea un espectro 8 s. Atacarlo posee al muerto 10 s: usa sus ataques, habilidades básicas y objetos (sin activas) y recibe una cura del 2 % de su vida máxima más escalados.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Viego.json",
@@ -3909,7 +3909,7 @@
     },
     {
      "tipo": "objetos",
-     "texto": "Q inflige 2-6 % de la vida actual (minimo 10-30; tope 80 vs monstruos) con ataques basicos: compensa estar justo en efectos al golpear.",
+     "texto": "Q inflige 2-6 % de la vida actual (mínimo 10-30; tope 80 vs monstruos) con ataques básicos: compensa estar justo en efectos al golpear.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Viego.json"
@@ -4000,7 +4000,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Mareas de sangre: sacrifica hasta el 2-8 % de tu vida maxima segun la carga y daña con 1,5-6 % de vida maxima (+AP); la vida adicional lo potencia.",
+     "texto": "Mareas de sangre: sacrifica hasta el 2-8 % de tu vida máxima según la carga y daña con 1,5-6 % de vida máxima (+AP); la vida adicional lo potencia.",
      "estado": "nueva_un_verificador",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Vladimir.json",
@@ -4145,7 +4145,7 @@
    "claves": [
     {
      "tipo": "objetos",
-     "texto": "Su probabilidad de critico se duplica (50 % real = 100 %) y el exceso sobre 100 % da 0,5 de AD por 1 %.",
+     "texto": "Su probabilidad de crítico se duplica (50 % real = 100 %) y el exceso sobre 100 % da 0,5 de AD por 1 %.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Yasuo.json",
@@ -4174,7 +4174,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "El escudo de flujo se activa al recibir dano de un campeon o monstruo con el flujo lleno y dura 1 s.",
+     "texto": "El escudo de flujo se activa al recibir daño de un campeón o monstruo con el flujo lleno y dura 1 s.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Yasuo.json"
@@ -4195,7 +4195,7 @@
    "claves": [
     {
      "tipo": "objetos",
-     "texto": "Su probabilidad de critico se duplica; el exceso sobre 100 % da 0,5 de AD por 1 %.",
+     "texto": "Su probabilidad de crítico se duplica; el exceso sobre 100 % da 0,5 de AD por 1 %.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Yone.json",
@@ -4224,7 +4224,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Alma liberada (E) guarda parte del dano que infliges a campeones y lo detona como dano verdadero al reactivar o morir el marcado; Destino sellado (R) hace dano mixto escalado con AD adicional.",
+     "texto": "Alma liberada (E) guarda parte del daño que infliges a campeones y lo detona como daño verdadero al reactivar o morir el marcado; Destino sellado (R) hace daño mixto escalado con AD adicional.",
      "estado": "nueva_un_verificador",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Yone.json",
@@ -4300,7 +4300,7 @@
    "claves": [
     {
      "tipo": "objetos",
-     "texto": "Sus golpes criticos infligen dano magico adicional.",
+     "texto": "Sus golpes críticos infligen daño mágico adicional.",
      "estado": "corregida",
      "fuentes": [
       "Data Dragon es_ES 16.22.1",
@@ -4310,7 +4310,7 @@
     },
     {
      "tipo": "acumulacion",
-     "texto": "Florescencia del espiritu: cada ataque da acumulaciones de Desatar (mas contra campeones). La activa las consume y da velocidad de ataque y dano magico al impactar.",
+     "texto": "Florescencia del espíritu: cada ataque da acumulaciones de Desatar (más contra campeones). La activa las consume y da velocidad de ataque y daño mágico al impactar.",
      "estado": "corregida",
      "fuentes": [
       "Data Dragon es_ES 16.22.1",
@@ -4352,7 +4352,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Con el mejor amigo, la ralentizacion de Q siempre es la potenciada contra campeones. La pasiva cura a Yuumi y al aliado vinculado.",
+     "texto": "Con el mejor amigo, la ralentización de Q siempre es la potenciada contra campeones. La pasiva cura a Yuumi y al aliado vinculado.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Yuumi.json",
@@ -4384,7 +4384,7 @@
    "claves": [
     {
      "tipo": "aviso",
-     "texto": "Redencion funesta (R): pasiva de penetracion de armadura; activa cura un % del dano a campeones. El borde de Impulso aureo (E) daña un % de vida maxima magico.",
+     "texto": "Redención funesta (R): pasiva de penetración de armadura; activa cura un % del daño a campeones. El borde de Impulso áureo (E) daña un % de vida máxima mágico.",
      "estado": "corregida",
      "fuentes": [
       "Data Dragon es_ES 16.22.1"
@@ -4416,7 +4416,7 @@
    "claves": [
     {
      "tipo": "objetos",
-     "texto": "Materia inestable inflige 4-8 % de la vida maxima del objetivo (+3 % por 100 de AP). Golpes estiradores escala con la vida maxima de Zac. Prioriza vida.",
+     "texto": "Materia inestable inflige 4-8 % de la vida máxima del objetivo (+3 % por 100 de AP). Golpes estiradores escala con la vida máxima de Zac. Prioriza vida.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Zac.json",
@@ -4426,7 +4426,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Division celular: al caer se divide en 4 particulas y revive si una sobrevive (con el 50 % de su vida maxima); enfriamiento 300 s.",
+     "texto": "División celular: al caer se divide en 4 partículas y revive si una sobrevive (con el 50 % de su vida máxima); enfriamiento 300 s.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Zac.json"
@@ -4435,7 +4435,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Honda elastica: alcance 1200-1800 segun rango; cancelarla reembolsa el 50 % del coste y enfriamiento.",
+     "texto": "Honda elástica: alcance 1200-1800 según rango; cancelarla reembolsa el 50 % del coste y enfriamiento.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Zac.json"
@@ -4577,7 +4577,7 @@
    "claves": [
     {
      "tipo": "aviso",
-     "texto": "Semillas del jardin: una cada 13,6 s (baja con el nivel), max. 8 a la vez. Q o E cerca de una semilla crean una planta de 8 s.",
+     "texto": "Semillas del jardín: una cada 13,6 s (baja con el nivel), máx. 8 a la vez. Q o E cerca de una semilla crean una planta de 8 s.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Zyra.json"
@@ -4596,7 +4596,7 @@
     },
     {
      "tipo": "aviso",
-     "texto": "Tuercespinas: las plantas del matorral ganan +50 % de vida maxima y +25 % de tamano durante 10 s.",
+     "texto": "Tuercespinas: las plantas del matorral ganan +50 % de vida máxima y +25 % de tamaño durante 10 s.",
      "estado": "corregida",
      "fuentes": [
       "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Zyra.json"

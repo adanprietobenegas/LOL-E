@@ -7,6 +7,18 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.38.0   (9 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · Aspecto: gui_aspecto (botón ◐, rejilla de muestras reutilizada en gui_dock), ui_aspecto (oferta del tema nuevo dentro de TourOffer), temas.muestra,
+    4 temas nuevos en temas.COLORES (contraste WCAG ≥ 4,5), nucleo.TEMA_PRINCIPAL = Escarcha. Config v2: tema_oferta, tema_oferta_vista, aspecto_visto
+    (migración 1→2: solo se ofrece a quien tiene tema, acento y estilo de fábrica; nunca se cambia el tema solo).
+  · Semana: patrones.week_state/choose_week, ui_semana (una línea en «Tu última partida»). Sonidos: avisos.py, gui_sonido (objetivos, compra, objeto completado).
+  · Análisis: muertes.py (mapa), motor.cerrar_partida/apuntar_pl (resumen antes de los PL), gui.new_cycle (resumen en cola), players.complete_roster (10 jugadores).
+  · Selección: danio.py/assets/danio.json (daño medido y «mezclado»), asesor.comp_stats «mix», ui_seleccion.team_bars. Parche: nucleo.parche_juego, motor.mirar_parche.
+  · Reorden por dentro (sin cambio visible): ui_inicio, ui_seleccion, ui_patch, ui_analysis, ui_history y ui_recs partidos en módulos nuevos; nucleo, contratos,
+    recurso, cliente_lcu, migraciones, modos, motor, pantallas y herramientas/_comun.py; subir_version.py y version_local.py.
+
 VERSIÓN 1.37.1   (6 de diciembre de 2026)
 ---------------------------------------------------------------------
 

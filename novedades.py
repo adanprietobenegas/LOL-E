@@ -10,6 +10,17 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.38.0", "fecha": "9 de diciembre de 2026", "titulo": 'Aspecto a tu gusto, objetivo semanal y una selección más completa', "items": [
+        ("nuevo", 'Cambia el aspecto a un clic: el botón ◐ de la cabecera enseña 17 temas con su muestra de color y el modo claro u oscuro, y se aplica al instante.'),
+        ("nuevo", 'Cuatro temas nuevos: Escarcha (el de las instalaciones nuevas), Ciruela, Grafito y Salvia. Si ya tenías la app, tu aspecto no cambia: Escarcha se te ofrece una vez en Inicio.'),
+        ("nuevo", 'Objetivo de la semana: eliges uno (por ejemplo, morir como mucho una vez antes del 15) y «Tu última partida» te dice en una línea cómo vas.'),
+        ("nuevo", 'Sonidos distintos para Barón, dragón, larvas y Heraldo, y para tus compras, más un aviso al completar un objeto. En Ajustes puedes escucharlos.'),
+        ("nuevo", 'Mapa «Dónde mueres» en el Historial, y tus muertes también en «Ruta en el mapa» de cada análisis.'),
+        ("mejora", 'Al acabar la partida el análisis sale al momento, sin esperar a los PL, y si buscas otra partida «En vivo» conserva el resumen.'),
+        ("mejora", 'En la selección, la barra «Tu equipo» cuenta tu propio pick, el daño de cada campeón es el medido (con «mezclado» para los que hacen de los dos) y salen los 10 jugadores aunque el cliente dé 8.'),
+        ("mejora", 'El día que sale un parche se usa el de tu cliente y, mientras no haya cifras de él, las del anterior.'),
+        ("arreglo", 'Los avisos de objetivos ya suenan también desde la segunda partida, y se arreglan varios textos cortados en ventana estrecha.'),
+    ]},
     {"v": "1.37.1", "fecha": "6 de diciembre de 2026", "titulo": "Una app con más carácter: barra lateral, cabeceras y tarjetas destacadas", "items": [
         ("mejora", 'Barra lateral con fondo propio y una franja de acento en la pantalla activa; iconos nuevos para «Partida» (una mira) e «Historial» (un reloj).'),
         ("mejora", 'Cada pantalla de consulta (Enfrentamiento, Campeones, Historial, Parche y Datos) abre con un título grande y una línea que dice para qué sirve.'),

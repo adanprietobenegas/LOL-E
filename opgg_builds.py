@@ -8,6 +8,8 @@ import json, os, re, subprocess, threading, time
 import safeio
 
 import lol_advisor as core
+import cliente_lcu
+import nucleo
 import matchups
 
 TTL = 24 * 3600
@@ -57,12 +59,12 @@ def parse(html):
 
 
 def _fetch(champ, lane):
-    tmp = os.path.join(core.CACHE, f"opgg_build_{os.getpid()}_{threading.get_ident()}.tmp")   # uno por petición: dos descargas a la vez no se pisan
-    os.makedirs(core.CACHE, exist_ok=True)
+    tmp = nucleo.ruta(f"opgg_build_{os.getpid()}_{threading.get_ident()}.tmp")   # uno por petición: dos descargas a la vez no se pisan
+    os.makedirs(nucleo.CACHE, exist_ok=True)
     ps = ("Invoke-WebRequest -UseBasicParsing -TimeoutSec 40 -Headers @{'User-Agent'='Mozilla/5.0';'Accept-Language'='en'} "
-          f"-Uri '{url(champ, lane)}' -OutFile '{core.ps_quote(tmp)}'")
+          f"-Uri '{url(champ, lane)}' -OutFile '{cliente_lcu.ps_quote(tmp)}'")
     subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps], check=True, timeout=90,
-                   capture_output=True, **{k: v for k, v in core.quiet().items() if k != "stdin"})
+                   capture_output=True, **{k: v for k, v in cliente_lcu.quiet().items() if k != "stdin"})
     try:
         with open(tmp, encoding="utf-8", errors="replace") as f:
             return f.read()

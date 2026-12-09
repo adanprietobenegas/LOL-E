@@ -12,10 +12,12 @@ import customtkinter as ctk
 import history
 import learn
 import lol_advisor as core
+import asesor
+import nucleo
 from ui_build import build_panel
 from ui_history import fecha, mode_of
 from ui_kit import PAL, ROLES_ES
-from ui_views import mini_bar, small_btn
+from ui_controles import mini_bar, small_btn
 
 SORTS = ["Más jugados", "Mejor porcentaje", "Maestría", "Reciente"]
 SCOPES = ["Grieta (temporada)", "Todos los modos"]
@@ -61,7 +63,8 @@ class PoolPanel:
                         "form": [e["w"] for e in games[:5]][::-1]})
         key = {"Mejor porcentaje": lambda r: (-r["wr"], -r["g"]), "Maestría": lambda r: -r["mast"], "Reciente": lambda r: -r["last"]}.get(
             self.sort, lambda r: (-r["g"], -r["wr"]))
-        return sorted(out, key=key)
+        # los empates se resuelven siempre igual (el más reciente primero, luego por id), no según el orden de entrada de op.gg
+        return sorted(out, key=lambda r: (key(r), -r["last"], r["cid"]))
 
     # ---- montaje ----
     def mount(self, parent):
@@ -125,7 +128,7 @@ class PoolPanel:
         sure = [r for r in rows if r["g"] >= 5]
         best = max(sure, key=lambda r: (r["wr"], r["g"]), default=None)
         worst = min((r for r in sure if r["wr"] < 0.45), key=lambda r: (r["wr"], -r["g"]), default=None)
-        nm = lambda r: core.name(r["cid"], ui.champs)
+        nm = lambda r: nucleo.name(r["cid"], ui.champs)
         if best:
             line = f"Tu mejor campeón es {nm(best)}: {round(best['wr'] * 100)} % en {best['g']} partidas."
             if worst and worst["cid"] != best["cid"]:
@@ -228,7 +231,7 @@ class PoolPanel:
             cv.create_image(S(10), S(8), image=ph, anchor="nw")
             cv.image.append(ph)
         x = 10 + 34 + 8
-        cv.create_text(S(x), S(15), text=ui.fit(core.name(r["cid"], ui.champs), f12b, S(wcol)), font=f12b, fill=fg, anchor="w")
+        cv.create_text(S(x), S(15), text=ui.fit(nucleo.name(r["cid"], ui.champs), f12b, S(wcol)), font=f12b, fill=fg, anchor="w")
         roles = Counter(ROLES_ES.get(e["r"], "") for e in r["games"] if e["r"] and mode_of(e) not in NO_LANE_MODES)
         sub = roles.most_common(1)[0][0] if roles and roles.most_common(1)[0][0] else ""
         if sub:
@@ -284,7 +287,7 @@ class PoolPanel:
             lab.image = im
             lab.pack()
         except Exception:
-            ui.lbl(inner, core.name(cid, ui.champs), 18, "fg", True, True, anchor="w").pack(anchor="w")
+            ui.lbl(inner, nucleo.name(cid, ui.champs), 18, "fg", True, True, anchor="w").pack(anchor="w")
         ui.lbl(inner, f"{r['w']} {'victoria' if r['w'] == 1 else 'victorias'} y {r['g'] - r['w']} {'derrota' if r['g'] - r['w'] == 1 else 'derrotas'} · {round(r['wr'] * 100)} %" + (f" · maestría {r['mast'] // 1000} k" if r["mast"] >= 1000 else ""),
                10, "dim", anchor="w").pack(anchor="w", pady=(8, 8))
         ui.seg(inner, ["Resumen", "Partidas", "Build"], self.dtab, self.set_dtab, height=26).pack(fill="x", pady=(0, 12))
@@ -303,14 +306,14 @@ class PoolPanel:
         """«Qué aprender»: si una línea que juegas mucho depende de un solo campeón, propone un segundo de los que ya tienes (ver learn.py)."""
         ui, info = self.ui, self.ctx["info"] or {}
         try:
-            items = learn.advice(self.hist, core.META.get("data"), set(info.get("owned") or []), {int(k): v for k, v in (info.get("mastery_all") or {}).items()})
+            items = learn.advice(self.hist, asesor.META.get("data"), set(info.get("owned") or []), {int(k): v for k, v in (info.get("mastery_all") or {}).items()})
         except Exception:
-            core.log_exc("Qué aprender")
+            nucleo.log_exc("Qué aprender")
             return
         items = [it for it in items if it["main"] in ui.champs]
         if not items:
             return
-        nm = lambda c: core.name(c, ui.champs)
+        nm = lambda c: nucleo.name(c, ui.champs)
         box = ctk.CTkFrame(self.root, fg_color=PAL["card2"], corner_radius=12)
         box.pack(fill="x", pady=(12, 0))
         inner = ui.frame(box)
@@ -412,7 +415,7 @@ class PoolPanel:
                     cell.pack(side="left", padx=(0, 12))
                     ui.champ(cell, opp, 24, False).pack(side="left")
                     ui.lbl(cell, f" {ww} de {gg}", 10, color, True).pack(side="left")
-        nm = core.name(r["cid"], ui.champs)
+        nm = nucleo.name(r["cid"], ui.champs)
         acts = ui.frame(p)
         acts.pack(anchor="w", pady=(12, 0))
         small_btn(ui, acts, "Verlo como rival", lambda: ui.goto_matchup(r["cid"]), 120).pack(side="left", padx=(0, 8))
@@ -436,7 +439,7 @@ class PoolPanel:
             ui.lbl(row, f"{e['k']} / {e['de']} / {e['a']}" if e.get("k") is not None else "—", 10, "fg", True, width=84, anchor="w").pack(side="left")
             ui.lbl(row, f"{e['d'] // 60}:{e['d'] % 60:02d}" if e.get("d") else "—", 10, "dim", width=52, anchor="w").pack(side="left")
             ui.lbl(row, "Victoria" if e["w"] else "Derrota", 10, "good" if e["w"] else "bad", True).pack(side="left")
-        nm = core.name(r["cid"], ui.champs)
+        nm = nucleo.name(r["cid"], ui.champs)
         small_btn(ui, p, "Verla en el Historial" if len(games) == 1 else f"Ver las {len(games)} en el Historial", lambda: ui.goto_history(nm), 190).pack(anchor="w", pady=(12, 0))
 
     def best_lane(self, r):
@@ -445,7 +448,7 @@ class PoolPanel:
         if rl:
             return ROLE_LANE.get(rl.most_common(1)[0][0], "middle")
         try:
-            sh = core.metamod.lane_shares(core.META["data"], r["cid"])
+            sh = core.metamod.lane_shares(asesor.META["data"], r["cid"])
             if sh:
                 return ROLE_LANE.get(max(sh, key=sh.get), "middle")
         except Exception:
@@ -477,7 +480,7 @@ class PoolView:
 
     def load_hist(self):
         try:
-            self.hist = [e for e in history.load_all(history.hpath(core.CACHE), history.gpath(core.CACHE)) if not e.get("rm")]
+            self.hist = [e for e in history.load_all(history.hpath(nucleo.CACHE), history.gpath(nucleo.CACHE)) if not e.get("rm")]
         except Exception:
             self.hist = []
 

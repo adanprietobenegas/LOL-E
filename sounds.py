@@ -14,9 +14,20 @@ SOUNDS = {
 }
 
 
+# Avisos de la partida: aparte de los de arriba para que no salgan en los menús de la selección. Elegidos de oído por el usuario (herramientas/probar_sonidos.py).
+GAME_SOUNDS = {
+    "baron": [(392, .40, 0), (784, .20, 0), (277, .70, .42), (554, .45, .42), (831, .25, .42)],
+    "drake": [(587, .14, 0), (880, .14, .11), (587, .14, .30), (880, .30, .41)],
+    "pit": [(392, .14, 0), (587, .14, 0), (392, .14, .19), (587, .14, .19), (523, .55, .40), (784, .55, .40)],   # larvas y Heraldo
+    "done": [(262, .08, 0), (523, .10, 0), (784, .55, .12), (988, .55, .12), (1175, .55, .12), (1568, .40, .12)],
+    "buy": [(1976, .06, 0), (2637, .28, .07)],
+}
+GAME_VOLUME = {"baron": 1.0, "drake": 1.0, "pit": 0.8, "done": 0.8, "buy": 0.6}   # sobre el volumen elegido: lo que más importa suena más
+
+
 def synth_wav(path, name, volume):
     rate = 22050
-    notes = SOUNDS.get(name) or SOUNDS["Doble tono"]
+    notes = SOUNDS.get(name) or GAME_SOUNDS.get(name) or SOUNDS["Doble tono"]
     n = int((max(s + d for _, d, s in notes) + 0.05) * rate)
     buf = [0.0] * n
     for f, d, s in notes:
@@ -25,7 +36,7 @@ def synth_wav(path, name, volume):
             if a + i >= n:
                 break
             t = i / rate
-            buf[a + i] += math.sin(2 * math.pi * f * t) * min(1.0, t / 0.004) * math.exp(-3.2 * t / d)
+            buf[a + i] += math.sin(2 * math.pi * f * t) * min(1.0, t / 0.004, (d - t) / 0.005) * math.exp(-3.2 * t / d)   # (entra y sale sin chasquido)
     peak = max(abs(v) for v in buf) or 1
     scale = 32767 * 0.9 * max(0.0, min(1.0, volume)) / peak
     tmp = f"{path}.{os.getpid()}.tmp"
@@ -106,6 +117,24 @@ def play_alert(sound, volume):
         if not os.path.exists(path):
             os.makedirs(os.path.dirname(path), exist_ok=True)
             synth_wav(path, sound, step / 20)
+        winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
+    except Exception:
+        pass
+
+
+def play_game(key, volume):
+    """Un aviso de la partida («baron», «drake», «pit», «done», «buy») al volumen elegido, cada uno con su peso."""
+    volume = volume * GAME_VOLUME.get(key, 1.0)
+    if volume <= 0 or key not in GAME_SOUNDS:
+        return
+    try:
+        import winsound
+        step = max(1, round(volume * 20))
+        huella = hashlib.md5(str(GAME_SOUNDS[key]).encode()).hexdigest()[:8]   # si cambian las notas, no se reutiliza el archivo viejo
+        path = os.path.join(CACHE_DIR, "sounds", f"game_{key}_{huella}_{step}.wav")
+        if not os.path.exists(path):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            synth_wav(path, key, step / 20)
         winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
     except Exception:
         pass

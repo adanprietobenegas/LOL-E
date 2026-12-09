@@ -3,13 +3,14 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import history
+import modos
 
 TIERS_ES = {"IRON": "Hierro", "BRONZE": "Bronce", "SILVER": "Plata", "GOLD": "Oro", "PLATINUM": "Platino",
             "EMERALD": "Esmeralda", "DIAMOND": "Diamante", "MASTER": "Maestro", "GRANDMASTER": "Gran Maestro",
             "CHALLENGER": "Aspirante"}
 APEX = ("MASTER", "GRANDMASTER", "CHALLENGER")
-SR_QUEUES = {400, 420, 430, 440, 480, 490, 700, 710}
-RANKED_QUEUES = {420, 440, 710}
+SR_QUEUES = modos.SR_QUEUES
+RANKED_QUEUES = modos.RANKED_QUEUES
 CACHE_TTL = 600  # los datos de un jugador valen 10 minutos
 
 
@@ -255,6 +256,13 @@ def game_roster(gf, my_puuid):
     if not one and not two:
         return None
     spells = {s.get("puuid"): [s.get("spell1Id", 0), s.get("spell2Id", 0)] for s in gd.get("playerChampionSelections") or [] if s.get("puuid")}
+    # Las listas de equipo pueden venir cortas aunque la de selecciones traiga a los diez (visto el 09/12: un equipo con 3). Si solo le falta gente a uno,
+    # los que no están en ninguno son de ese: con cuenta, campeón y hechizos (la línea la pone luego el juego en vivo).
+    dentro = {p.get("puuid") for p in one + two}
+    fuera = [{"puuid": s["puuid"], "championId": s["championId"]} for s in gd.get("playerChampionSelections") or []
+             if s.get("puuid") and s["puuid"] not in dentro and s.get("championId")]
+    if fuera and max(len(one), len(two)) == 5 and min(len(one), len(two)) == 5 - len(fuera):
+        one, two = (one + fuera, two) if len(one) < 5 else (one, two + fuera)
     mine = next((t for t in (one, two) if any(p.get("puuid") == my_puuid for p in t)), None) if my_puuid else None
     if mine is None:
         return None
@@ -278,10 +286,17 @@ def complete_roster(roster, snap):
         return None
     if len(roster) > 10 or len((snap or {}).get("players") or []) > 10:   # Arena (equipos de tres, todos «ORDER» en la API en vivo): no es 5 contra 5, no se completa nada
         return None
-    added = []
+    added, lineas = [], False
+    roster = [dict(x) for x in roster]
     for team in ("ally", "enemy"):
         have = [x for x in roster if x["team"] == team]
         seen = [p for p in snap.get("players") or [] if (p["team"] == mine) == (team == "ally")]
+        for x in have:   # los que llegaron sin línea la toman del juego en vivo, si nadie de su equipo la tiene ya
+            if x["cid"] and not x["role"]:
+                role = next(((p.get("pos") or "").upper() for p in seen if p["cid"] == x["cid"]), "")
+                role = "SUPPORT" if role == "UTILITY" else role
+                if role in ROLE_ORDER and not any(y["role"] == role for y in have):
+                    x["role"], lineas = role, True
         if len(have) >= len(seen) or any(not x["cid"] for x in have):   # con alguien sin campeón no se sabe cuál falta
             continue
         left = [x["cid"] for x in have]
@@ -292,7 +307,7 @@ def complete_roster(roster, snap):
                 role = (p.get("pos") or "").upper()
                 role = "SUPPORT" if role == "UTILITY" else role
                 added.append({"team": team, "cid": p["cid"], "puuid": "", "role": role if role in ROLE_ORDER else "", "spells": [], "me": False, "icon": 0})
-    if not added:
+    if not added and not lineas:
         return None
     return sorted(roster + added, key=lambda x: (x["team"] != "ally", ROLE_ORDER.index(x["role"]) if x["role"] else 9))
 

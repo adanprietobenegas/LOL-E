@@ -32,17 +32,17 @@ class VentanaUso:
         win, ui = self.win, self.ui
         for w in win.winfo_children():
             w.destroy()
-        tk.Label(win, text="Tu uso de LOL-E", bg=self.c(PAL["bg"]), fg=self.c(PAL["fg"]), font=("Segoe UI", 15, "bold")).pack(anchor="w", padx=16, pady=(14, 0))
+        tk.Label(win, text="Tu uso de LOL-E", bg=self.c(PAL["bg"]), fg=self.c(PAL["fg"]), font=("Segoe UI", 15, "bold")).pack(anchor="w", padx=16, pady=(16, 0))
         tk.Label(win, text="Solo en tu ordenador: tiempo mirando cada pantalla, sin nombres ni partidas. No se envía nada.", bg=self.c(PAL["bg"]), fg=self.c(PAL["dim"]),
                  font=("Segoe UI", 9), wraplength=580, justify="left").pack(anchor="w", padx=16, pady=(2, 8))
         data, nombres = ui.uso.data, self.nombres()
         filas = [f for f in uso.filas(data) if f[1] >= 1]
         if not filas:
-            tk.Label(win, text="Todavía no hay datos: usa LOL-E un rato y vuelve.", bg=self.c(PAL["bg"]), fg=self.c(PAL["fg"]), font=("Segoe UI", 11)).pack(anchor="w", padx=16, pady=20)
+            tk.Label(win, text="Todavía no hay datos: usa LOL-E un rato y vuelve.", bg=self.c(PAL["bg"]), fg=self.c(PAL["fg"]), font=("Segoe UI", 11)).pack(anchor="w", padx=16, pady=24)
         top = max((f[1] for f in filas), default=1)
         for page, total, veces, por in filas:
             row = tk.Frame(win, bg=self.c(PAL["bg"]))
-            row.pack(fill="x", padx=16, pady=3)
+            row.pack(fill="x", padx=16, pady=4)
             tk.Label(row, text=nombres.get(page, page), width=14, anchor="w", bg=self.c(PAL["bg"]), fg=self.c(PAL["fg"]), font=("Segoe UI", 10, "bold")).pack(side="left")
             c = tk.Canvas(row, width=300, height=16, bg=self.c(PAL["bg"]), highlightthickness=0)
             c.pack(side="left")
@@ -54,11 +54,11 @@ class VentanaUso:
                     x += w
             tk.Label(row, text=f"{uso.tiempo(total)} · {veces} veces", bg=self.c(PAL["bg"]), fg=self.c(PAL["dim"]), font=("Segoe UI", 9)).pack(side="left", padx=8)
         leyenda = tk.Frame(win, bg=self.c(PAL["bg"]))
-        leyenda.pack(fill="x", padx=16, pady=(10, 0))
+        leyenda.pack(fill="x", padx=16, pady=(12, 0))
         for m in uso.MOMENTOS:
             tk.Label(leyenda, text="■ " + uso.ETIQUETA[m], bg=self.c(PAL["bg"]), fg=self.c(PAL.get(COLOR[m], PAL["fg"])), font=("Segoe UI", 9)).pack(side="left", padx=(0, 12))
         botones = tk.Frame(win, bg=self.c(PAL["bg"]))
-        botones.pack(fill="x", padx=16, pady=14)
+        botones.pack(fill="x", padx=16, pady=16)
         tk.Button(botones, text="Copiar resumen", command=self.copiar).pack(side="left")
         tk.Button(botones, text="Borrar mis contadores", command=self.borrar).pack(side="left", padx=8)
 

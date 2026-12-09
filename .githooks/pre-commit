@@ -1,0 +1,6 @@
+#!/bin/sh
+# Opcional: git config core.hooksPath .githooks
+# Antes de cada commit: nombres sin definir y datos personales en lo que se sube (rápido, sin ventana ni red).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+python herramientas/nombres.py || exit 1
+python herramientas/tests_unitarios.py HigieneDelRepositorio || exit 1

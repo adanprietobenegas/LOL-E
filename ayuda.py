@@ -123,7 +123,7 @@ TOPICS = [
      "Builds y porcentajes: Lolalytics y op.gg. Tu historial y rango: tu cliente. El marcador en vivo: la API local del juego. Los datos con pocas partidas se marcan, y "
      "los avisos de objetivos son estimaciones.", "Datos", "fuentes de donde sale informacion fiable lolalytics opgg datos"),
     ("personalizar", "¿Cómo la personalizo?",
-     "En Ajustes y datos: tema y color, tamaño, barra lateral, avisos sonoros, si la ventana va siempre encima y los datos en vivo.", "ajustes",
+     "El botón ◐ de la cabecera cambia el tema de color y el claro u oscuro al momento. En Ajustes y datos: estilo, acento, tamaño, barra lateral, avisos sonoros, si la ventana va siempre encima y los datos en vivo.", "ajustes",
      "personalizar ajustes tema color tamaño sonido barra"),
     ("sin_datos", "¿Por qué no veo datos o no se detecta el cliente?",
      "Abre League of Legends e inicia sesión: LOL-E se conecta solo (arriba debe poner «Conectado a LoL»). Si ya está abierto y no conecta, reinicia LOL-E. "

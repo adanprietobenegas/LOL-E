@@ -3,7 +3,9 @@
 Solo cuentan partidas de la Grieta con datos (duración de 15 minutos o más, sin rehacer, con K/D/A). Se compara tu media de las últimas N con la media de
 las M anteriores: no hay opiniones, solo tus propios números. Si no hay muestra suficiente en alguno de los dos grupos, no se dice nada.
 """
-SR_QUEUES = {400, 420, 430, 440, 480, 490, 700, 710}   # las de la Grieta (la misma lista que analysis.SR_QUEUES)
+import modos
+
+SR_QUEUES = modos.SR_QUEUES   # las de la Grieta
 MIN_SECS = 900          # una partida más corta es un remake o una rendición temprana: no dice nada de tu forma
 RECENT, BEFORE = 10, 20  # las últimas partidas, y las anteriores con las que se comparan
 MIN_RECENT, MIN_BEFORE = 5, 8

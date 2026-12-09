@@ -43,7 +43,7 @@ class Vistazo:
         win.protocol("WM_DELETE_WINDOW", self.cerrar)
         for key, size, bold in (("reloj", 34, True), ("compra", 20, True), ("aviso", 16, False)):
             lab = tk.Label(win, text="", bg=self.c(PAL["bg"]), fg=self.c(PAL["fg"]), font=("Segoe UI", size, "bold" if bold else "normal"), wraplength=420, justify="left", anchor="w")
-            lab.pack(fill="x", padx=18, pady=(14 if key == "reloj" else 8, 0))
+            lab.pack(fill="x", padx=16, pady=(16 if key == "reloj" else 8, 0))
             self.lbls[key] = lab
         self.tick()
 

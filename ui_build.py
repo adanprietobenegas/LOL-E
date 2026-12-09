@@ -6,20 +6,21 @@ import customtkinter as ctk
 import builds
 import opgg_builds
 import lol_advisor as core
+import nucleo
 import runes as runemod
 import itemtext
 import shopping
 import ui_opp
 from ui_kit import PAL, ctl, ON_FILL
 
-CACHE_DIR = core.CACHE   # (en render() «core» es una lista de objetos)
+CACHE_DIR = nucleo.CACHE   # (en render() «core» es una lista de objetos)
 
 SKILLS = {"q": "Q", "w": "W", "e": "E", "r": "R"}
 
 
 def current_patch():
     """Parche del juego instalado, con la numeración pública (26.22). A nivel de módulo porque en render() «core» es otra cosa."""
-    return core.metamod.public_patch(core.DD_VERSION) if core.DD_VERSION else ""
+    return nucleo.publico(nucleo.parche_juego())
 
 
 def source_note(d, current="", now=None):
@@ -37,7 +38,10 @@ def source_note(d, current="", now=None):
     if d.get("stale"):
         txt += " No se pudo actualizar ahora: son los últimos datos guardados."
     if d.get("patch") and current and d["patch"] != current:
-        txt += f" Es de un parche anterior al actual ({current}): puede haber cambiado."
+        if nucleo.orden(d["patch"]) < nucleo.orden(current):
+            txt += f" Es de un parche anterior al actual ({current}): puede haber cambiado."
+        else:
+            txt += f" Es de un parche que aún no está en tu juego (tienes el {current})."
     return txt
 
 
@@ -57,7 +61,7 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
     y la build (tu historial contra el rival): así los botones quedan a la vista."""
     box = ui.frame(parent)
     champs = ui.champs
-    key = builds.request(core.CACHE, champs[cid], lane, champs[enemy] if enemy else None)
+    key = builds.request(nucleo.CACHE, champs[cid], lane, champs[enemy] if enemy else None)
     content = ui.frame(box)
     content.pack(fill="x")
     # la vista elegida se recuerda por campeón y línea: en la selección el panel se reconstruye con cada pick y volvía a "Más usada"
@@ -95,11 +99,11 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
             if auto:   # antes de pintar: vale con cualquier vista abierta
                 auto_send(ui, box, champs, cid, d, (cid, lane, enemy))
             if not in_game and export:   # arriba del todo: en la selección es lo primero que se pulsa (durante la partida enviarlo ya no sirve)
-                export_row(ui, content, d, champs, cid, enemy, lane, build_blocks(ui, d, cid, lane, ens))
+                export_row(ui, content, d, champs, cid, enemy, lane, build_blocks(ui, d, cid, lane, ens), auto=auto)
             if intro:
                 intro(content)
             if lane:   # los peores y mejores enfrentamientos de este campeón en su línea
-                ui_opp.strip(ui, content, cid, lane, width, enemy=enemy or 0, folded=in_game).pack(fill="x", pady=(0, 6))
+                ui_opp.strip(ui, content, cid, lane, width, enemy=enemy or 0, folded=in_game).pack(fill="x", pady=(0, 8))
             if rich and cols > 1:
                 # cabe en el ancho: se ven todas las vistas a la vez, en columnas
                 grid = ui.frame(content)
@@ -223,7 +227,7 @@ def _chain(ui, parent, ids, notes=None):
 def other_source(ui, parent, d, champs, cid, width, lane, again):
     """Builds de op.gg junto a las de Lolalytics: cada web calcula con su muestra, y ver las dos enseña en qué hay acuerdo."""
     ui.lbl(parent, "SEGÚN OP.GG", 10, "dim", True, anchor="w").pack(anchor="w", pady=(16, 4))
-    key = opgg_builds.request(core.CACHE, champs[cid], lane)
+    key = opgg_builds.request(nucleo.CACHE, champs[cid], lane)
     st = opgg_builds.peek(key)
     if st[0] == "loading":
         ui.lbl(parent, "Consultando op.gg…", 10, "dim").pack(anchor="w")
@@ -429,6 +433,25 @@ _SENT = {}  # uid -> lo último enviado con él: no se repite en cada repintado,
 _VS = {}   # uid -> rival del «contra X» enviado; conjuntos que en esta selección ya salieron «contra X»
 
 
+def apuntar_envio(uid, title, content, enemy):
+    """Recuerda lo que se manda con este identificador (y contra quién)."""
+    if " vs " in title:
+        _VS[uid] = enemy
+    else:
+        _VS.pop(uid, None)
+    _SENT[uid] = content
+
+
+def toca_enviar(uid, title, content, enemy):
+    """Envío automático: ¿hay que mandar este conjunto? Si sí, queda apuntado. No se repite lo mismo, y si ya salió el de «contra X» y ahora
+    el rival está en duda o sin datos, no se pisa con el genérico."""
+    if _SENT.get(uid) == content or (" vs " not in title and uid in _VS and enemy in (None, 0, "", _VS[uid])):
+        return False
+    apuntar_envio(uid, title, content, enemy)
+    nucleo.diag(f"Objetos {uid}: rival {enemy or 0} ({'con' if ' vs ' in title else 'sin'} datos contra él)")   # para ver por qué cambia entre «contra X» y el genérico
+    return True
+
+
 def item_content(d, champs, cid, enemy, lane, blocks):
     """(identificador, título, contenido) del conjunto de objetos de esta build."""
     import itemset
@@ -446,14 +469,9 @@ def auto_items(ui, widget, champs, d, cid, enemy, lane, blocks):
     if not blocks or not ui.conf.get("auto_itemset"):
         return
     uid, title, content = item_content(d, champs, cid, enemy, lane, blocks)
-    if _SENT.get(uid) == content or (" vs " not in title and uid in _VS and enemy in (None, 0, "", _VS[uid])):   # ya enviaste el de «contra X» y ahora el rival está en duda o sin datos: no se pisa
+    if not toca_enviar(uid, title, content, enemy):
         return
-    if " vs " in title:
-        _VS[uid] = enemy
-    else:
-        _VS.pop(uid, None)
-    _SENT[uid], res = content, {}
-    core.diag(f"Objetos {uid}: rival {enemy or 0} ({'con' if ' vs ' in title else 'sin'} datos contra él)")   # para ver por qué cambia entre «contra X» y el genérico
+    res = {}
     itemset.send_async(ui.conf, uid, title, cid, blocks, res, champs[cid].get("icon"))
 
     def check():
@@ -470,8 +488,9 @@ def send_button(ui, row, what, command):
                          hover_color=PAL["border"], border_width=1, border_color=ui.acc, text_color=PAL["fg"], text_color_disabled=PAL["dim"], command=command)
 
 
-def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
-    """Botón «Enviar al cliente» (y envío automático opcional): crea en League un conjunto de objetos propio con esta build."""
+def export_row(ui, parent, d, champs, cid, enemy, lane, blocks, auto=False):
+    """Botón «Enviar al cliente» (y envío automático opcional): crea en League un conjunto de objetos propio con esta build.
+    `auto`: es la build de TU campeón ya bloqueado; las demás (las que solo estás mirando) nunca se envían solas."""
     import itemset
     if not blocks:
         return
@@ -495,7 +514,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
                 _SENT.pop(uid, None)   # no llegó: se puede volver a intentar solo
 
     def go():
-        _SENT[uid] = content
+        apuntar_envio(uid, title, content, enemy)
         btn.configure(state="disabled")
         msg.configure(text="Enviando al cliente…")
         itemset.send_async(ui.conf, uid, title, cid, blocks, res, champs[cid].get("icon"))
@@ -534,7 +553,7 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
 
     def toggle():
         ui.conf["auto_itemset"] = bool(var.get())
-        core.save_conf(ui.conf)
+        nucleo.save_conf(ui.conf)
         if var.get():
             go_auto()
     sw = ctk.CTkSwitch(parent, text="Enviar los objetos siempre al elegir campeón", variable=var, font=ui.font(10), progress_color=ui.acc, command=toggle)
@@ -546,9 +565,9 @@ def export_row(ui, parent, d, champs, cid, enemy, lane, blocks):
     ui.tip(sw, explica)
 
     def go_auto():
-        if _SENT.get(uid) != content:
+        if auto and row.winfo_exists() and toca_enviar(uid, title, content, enemy):
             go()
-    if ui.conf.get("auto_itemset"):
+    if auto and ui.conf.get("auto_itemset"):
         row.after(400, go_auto)
 
 
@@ -740,7 +759,7 @@ def rune_send_row(ui, parent, champs, cid, rn, rd, key, width, auto=False):
 
     def toggle():
         ui.conf["auto_runes"] = bool(var.get())
-        core.save_conf(ui.conf)
+        nucleo.save_conf(ui.conf)
         if var.get() and auto:
             go_auto()
 
@@ -749,7 +768,7 @@ def rune_send_row(ui, parent, champs, cid, rn, rd, key, width, auto=False):
             _RUNE_AUTO["sent"] = (cid, tuple(sorted(ids)))
             go()
     sw = ctk.CTkSwitch(row, text="Enviar las runas solas al bloquear campeón", variable=var, font=ui.font(10), progress_color=ui.acc, command=toggle)
-    sw.pack(anchor="w", pady=(6, 0), before=msg)
+    sw.pack(anchor="w", pady=(8, 0), before=msg)
     ui.tip(sw, "Apagado: solo se envían con el botón, para esta partida. Encendido: al bloquear campeón se envían las que se estén enseñando, "
                "y otra vez si cambian (por el rival o porque elijas la otra página).")
     if auto:

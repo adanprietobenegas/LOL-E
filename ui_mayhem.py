@@ -118,12 +118,12 @@ OPEN_MORE = set()   # (campeón, modo) con «Otras builds» abiertas: un repinta
 def build_block(ui, host, cid, mode_id, width):
     """Build sugerida (op.gg) y, en Mayhem, mejoras sugeridas. Se rellena sola cuando llegan los datos."""
     import aram_builds
-    import lol_advisor as core
+    import nucleo
     mode = aram_builds.MODES.get(mode_id)
     if not mode or cid not in ui.champs:
         return
     mayhem = mode_id in augments.MAYHEM_QUEUES
-    key = aram_builds.request(core.CACHE, ui.champs[cid], mode)
+    key = aram_builds.request(nucleo.CACHE, ui.champs[cid], mode)
     box = ui.frame(host)
     box.pack(fill="x", pady=(12, 0))
     wrap = max(260, width - 110)
@@ -204,7 +204,7 @@ def build_block(ui, host, cid, mode_id, width):
                     chip(ui, r, a, 30).pack(side="left", padx=2)
                 narrow = wrap < 520
                 ui.lbl(box if narrow else r, ", ".join(augments.info(a)["n"] for a, _ in mine), 10, "dim", anchor="w", justify="left",
-                       wraplength=max(220, wrap - 100) if narrow else max(200, wrap - 200)).pack(side="top" if narrow else "left", anchor="w", padx=(84 if narrow else 8, 0))
+                       wraplength=max(220, wrap - 100) if narrow else max(200, wrap - 200)).pack(side="top" if narrow else "left", anchor="w", padx=(24 if narrow else 8, 0))
             rest = [n for n in d["augments"] if n not in known]
             if rest:
                 ui.lbl(box, "Mejoras de op.gg que no encuentro en tu cliente (sin icono): " + ", ".join(rest), 10, "dim", anchor="w", justify="left", wraplength=wrap).pack(anchor="w", pady=(2, 0))

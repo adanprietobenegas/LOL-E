@@ -3,6 +3,7 @@
 import customtkinter as ctk
 
 import analysis
+import modos
 from ui_kit import PAL
 
 # métrica -> (clave o función, etiqueta de valor, formato)
@@ -48,7 +49,7 @@ def body(an, host, a):
     an.aram_sort = getattr(an, "aram_sort", "Daño")
     an.aram_team = getattr(an, "aram_team", "Los 10")
     an.folds["aram"] = ui.fold(host, "Clasificación de los 10 jugadores", lambda p: ranking(an, p, a), f"por {an.aram_sort.lower()}", "an_aram", True, padx=0)
-    if a.get("queue") in (2400,) and any(p.get("aug") for p in a["players"].values()):
+    if a.get("queue") in modos.MAYHEM_QUEUES and any(p.get("aug") for p in a["players"].values()):
         import ui_mayhem
         ui.fold(host, "Mejoras elegidas", lambda p: ui_mayhem.analysis_block(ui, p, a, gv.width), "las de los 10 jugadores", "an_aug", True, padx=0)
     mine = sum(1 for e in ev if e["cat"] == "kd")
@@ -67,7 +68,7 @@ def header(an, host, a):
     ui.champ(row, m["champ"], 84, False, an.hx(ui.acc)).pack(side="left", padx=(0, 16))
     t = ui.frame(row)
     t.pack(side="left")
-    ui.lbl(t, "TÚ  ·  " + ("ARAM: MAYHEM" if a.get("queue") == 2400 else "ARAM"), 10, "dim", True).pack(anchor="w")
+    ui.lbl(t, "TÚ  ·  " + ("ARAM: MAYHEM" if a.get("queue") == modos.MAYHEM else "ARAM"), 10, "dim", True).pack(anchor="w")
     ui.lbl(t, an.cname(m["champ"]), 24, "fg", True, True).pack(anchor="w")
     ui.lbl(t, f"Nivel {m['lvl']}  ·  {m['k']} / {m['d']} / {m['a']}", 11, "dim").pack(anchor="w")
     right = ui.frame(row)

@@ -2,14 +2,15 @@
 
 Todo lo que cuesta (imágenes, tarjetas con arte) se guarda en memoria para no repetirlo al redimensionar o cambiar de pestaña.
 """
-import math, os, sys, threading, time, tkinter as tk, tkinter.font as tkfont, urllib.request
+import os, sys, tkinter as tk, tkinter.font as tkfont
 
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageTk
 
 import line_art
-import lol_advisor as core
-from lol_advisor import CACHE, name, why_kind
+import nucleo
+import asesor
+from ui_imagenes import ImagenesDelKit, trim
 
 # colores como (modo claro, modo oscuro): CustomTkinter elige solo según el tema activo
 PAL = {
@@ -75,13 +76,6 @@ class QuietMenu(ctk.CTkOptionMenu):
     def _draw(self, no_color_updates=False):
         calm(self)
         super()._draw(no_color_updates)
-
-
-def trim(im):
-    """Recorta el marco oscuro del icono de campeón de forma simétrica y proporcional (los iconos miden 128 px, no 120)."""
-    w, h = im.size
-    m = round(w * 0.04)
-    return im.crop((m, m, w - m, h - m))
 
 
 def flow(widths, avail, gap=6):
@@ -203,10 +197,7 @@ def mix(a, b, t):
     return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(ca, cb))
 
 
-_FETCH_LOCK = threading.Lock()
-
-
-class Kit:
+class Kit(ImagenesDelKit):
     """Estado y utilidades compartidas por todas las secciones."""
 
     def __init__(self, root, conf, champs, notify):
@@ -344,12 +335,12 @@ class Kit:
         inner.pack(fill="x", padx=16, pady=16)
         if title:
             head = self.frame(inner)
-            head.pack(fill="x", pady=(0, 3))
+            head.pack(fill="x", pady=(0, 4))
             tt = st.get("titulo", "barra")
             if tt == "barra":
                 ctk.CTkFrame(head, width=3, height=18, corner_radius=2, fg_color=self.acc).pack(side="left", padx=(0, 8))
                 self.lbl(head, title, 14, "fg", True, True).pack(side="left")
-                ctk.CTkFrame(inner, height=1, corner_radius=0, fg_color=PAL["border"]).pack(fill="x", pady=(0, 9))
+                ctk.CTkFrame(inner, height=1, corner_radius=0, fg_color=PAL["border"]).pack(fill="x", pady=(0, 8))
             elif tt == "corchetes":
                 self.lbl(head, f"[ {title.upper()} ]", 10, self.hexm(self.acc), True).pack(side="left")
                 ctk.CTkFrame(inner, height=1, corner_radius=0, fg_color=PAL["border"]).pack(fill="x", pady=(0, 12))
@@ -426,7 +417,7 @@ class Kit:
             state["open"] = not state["open"]
             if key:
                 folds[key] = state["open"]
-                core.save_conf(self.conf)
+                nucleo.save_conf(self.conf)
             paint_open()
 
         def tint(on):
@@ -496,7 +487,7 @@ class Kit:
             line = self.frame(parent)
             line.pack(anchor="w", pady=2)
             for w in items[j:j + per_row]:
-                self.chip(line, w, PAL[why_kind(w)]).pack(side="left", padx=(0, 4))
+                self.chip(line, w, PAL[asesor.why_kind(w)]).pack(side="left", padx=(0, 4))
 
     def dots(self, parent, results, size=9):
         """Resultados recientes como puntos verdes (victoria) y rojos (derrota)."""
@@ -576,13 +567,13 @@ class Kit:
     def empty(self, parent, text, title="", role="MIDDLE"):
         """Estado vacío con un dibujo de línea (el mapa de una línea, sin acento) y una frase que dice qué hacer."""
         box = self.frame(parent)
-        box.pack(fill="x", pady=14)
+        box.pack(fill="x", pady=16)
         try:
             ctk.CTkLabel(box, image=self.role_icon(role, 64), text="").pack()
         except Exception:
             pass
         if title:
-            self.lbl(box, title, 13, "fg", True, True).pack(pady=(6, 0))
+            self.lbl(box, title, 13, "fg", True, True).pack(pady=(8, 0))
         self.lbl(box, text, 10, "dim", justify="center", wraplength=420).pack(pady=(4, 0))
         return box
 
@@ -598,142 +589,6 @@ class Kit:
 
     def pct(self, score, scale):
         return round(min(max(score, 0) / max(scale, 1), 1) * 100)
-
-    # ---- imágenes ----
-    def fetch(self, url, path, event="assets"):
-        """Descarga en segundo plano (una vez) y avisa a la ventana al terminar."""
-        if path in self.fetching:
-            return
-        if time.time() - self.fetch_failed.get(path, 0) < 60:
-            return
-        self.fetching.add(path)
-        with _FETCH_LOCK:
-            self.inflight = getattr(self, "inflight", 0) + 1   # descargas en marcha: la ventana espera a que acaben para repintar una sola vez
-
-        def go():
-            try:
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LOL-E)"})
-                with urllib.request.urlopen(req, timeout=25) as r, open(path + ".tmp", "wb") as f:
-                    f.write(r.read())
-                os.replace(path + ".tmp", path)
-                self.notify(event)
-            except Exception:
-                try:
-                    os.remove(path + ".tmp")
-                except OSError:
-                    pass
-                self.fetch_failed[path] = time.time()   # se podrá reintentar pasado un rato (sin red al arrancar no deja los iconos en blanco para siempre)
-            finally:
-                self.fetching.discard(path)
-                with _FETCH_LOCK:
-                    self.inflight -= 1
-        threading.Thread(target=go, daemon=True).start()
-
-    def icon(self, cid, size, border=None):
-        if isinstance(border, (tuple, list)):   # un color de la paleta (claro, oscuro): PIL pide uno solo, y con el par fallaba y el icono no salía
-            border = self.hexm(border)
-        key = (cid, size, border)
-        if key in self.icons:
-            return self.icons[key]
-        c = self.champs.get(cid)
-        path = os.path.join(CACHE, "icons", f"{c['icon']}.png") if c and c.get("icon") else ""
-        if not (path and os.path.exists(path)):
-            if path and core.DD_VERSION:   # un campeón que aún no se ha visto: se baja el icono y la ventana repinta al llegar
-                self.fetch(f"https://ddragon.leagueoflegends.com/cdn/{core.DD_VERSION}/img/champion/{c['icon']}.png", path)
-            return None
-        try:
-            S = size * 2
-            im = trim(Image.open(path).convert("RGBA")).resize((S, S), Image.LANCZOS)
-            mask = Image.new("L", (S, S), 0)
-            ImageDraw.Draw(mask).rounded_rectangle((0, 0, S - 1, S - 1), radius=int(S * .22), fill=255)
-            out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-            out.paste(im, (0, 0), mask)
-            if border:
-                ImageDraw.Draw(out).rounded_rectangle((1, 1, S - 2, S - 2), radius=int(S * .22), outline=border, width=max(3, S // 20))
-            img = ctk.CTkImage(light_image=out, dark_image=out, size=(size, size))
-            self.icons[key] = img
-            self.pils[("c",) + key] = out
-            return img
-        except Exception:
-            return None
-
-    def _photo(self, key, pil, size):
-        """PhotoImage al tamaño real en píxeles (con la escala de la ventana), guardado en memoria."""
-        k = key + (size,)
-        ph = self.photos.get(k)
-        if ph is None:
-            px = max(1, int(round(size * self.scale_px())))
-            ph = ImageTk.PhotoImage(pil.resize((px, px), Image.LANCZOS))
-            self.photos[k] = ph
-        return ph
-
-    def champ_photo(self, cid, size, border=None):
-        if self.icon(cid, size, border) is None:
-            return None
-        pil = self.pils.get(("c", cid, size, border))
-        return self._photo(("c", cid, border), pil, size) if pil is not None else None
-
-    def item_photo(self, iid, size):
-        """Icono ligero de un objeto; si aún no está en disco lo descarga y devuelve None."""
-        pil = self.pils.get(("i", iid))
-        if pil is None:
-            path = os.path.join(CACHE, "items", f"{iid}.png")
-            if not os.path.exists(path):
-                if core.DD_VERSION and iid:
-                    self.fetch(f"https://ddragon.leagueoflegends.com/cdn/{core.DD_VERSION}/img/item/{iid}.png", path)
-                return None
-            try:
-                pil = Image.open(path).convert("RGBA")
-            except Exception:
-                return None
-            self.pils[("i", iid)] = pil
-        return self._photo(("i", iid), pil, size)
-
-    def item_icon(self, iid, size):
-        """Icono de un objeto (Data Dragon). Si aún no está en disco se descarga y devuelve None."""
-        key = ("item", iid, size)
-        if key in self.icons:
-            return self.icons[key]
-        path = os.path.join(CACHE, "items", f"{iid}.png")
-        if not os.path.exists(path):
-            if core.DD_VERSION and iid:
-                self.fetch(f"https://ddragon.leagueoflegends.com/cdn/{core.DD_VERSION}/img/item/{iid}.png", path)
-            return None
-        try:
-            im = Image.open(path).convert("RGBA")
-            img = ctk.CTkImage(light_image=im, dark_image=im, size=(size, size))
-            self.icons[key] = img
-            return img
-        except Exception:
-            return None
-
-    def _icon_file(self, kind, key, url, size, ext="png"):
-        k = (kind, key, size)
-        if k in self.icons:
-            return self.icons[k]
-        path = os.path.join(CACHE, kind, f"{key}.{ext}")
-        if not os.path.exists(path):
-            self.fetch(url, path)
-            return None
-        try:
-            im = Image.open(path).convert("RGBA")
-            img = ctk.CTkImage(light_image=im, dark_image=im, size=(size, size))
-            self.icons[k] = img
-            return img
-        except Exception:
-            return None
-
-    def rune_icon(self, rid, size):
-        info = (self.runedata.get("runes") or {}).get(rid)
-        return self._icon_file("runeicons", rid, f"https://ddragon.leagueoflegends.com/cdn/img/{info['i']}", size) if info else None
-
-    def spell_icon(self, sid, size):
-        info = (self.runedata.get("spells") or {}).get(sid)
-        return self._icon_file("spellicons", sid, f"https://ddragon.leagueoflegends.com/cdn/{core.DD_VERSION}/img/spell/{info['i']}", size) if info else None
-
-    def shard_icon(self, sid, size):
-        return self._icon_file("shardicons", sid, f"https://cdn5.lolalytics.com/statmod32/{sid}.webp", size, "webp")
 
     def reveal(self, parent, build, steps=9, animate=True):
         """Crea un panel y lo hace crecer desde cero hasta su alto (si las animaciones están activas)."""
@@ -794,7 +649,7 @@ class Kit:
         if ph is not None:
             return ph
         c = self.champs.get(cid)
-        path = os.path.join(CACHE, "icons", f"{c['icon']}.png") if c and c.get("icon") else ""
+        path = nucleo.ruta("icons", f"{c['icon']}.png") if c and c.get("icon") else ""
         px = max(10, int(round(size * self.scale_px())))
         K = 4
         S = px * K
@@ -894,58 +749,8 @@ class Kit:
             ph.pack_propagate(False)
             self.lbl(ph, self.champs[cid]["name"][:3] if cid in self.champs else "?", max(9, size // 5), "dim", True).pack(expand=True)
         if caption:
-            self.lbl(f, name(cid, self.champs)[:11], 10, "fg" if cid else "dim").pack(pady=(4, 0))
+            self.lbl(f, nucleo.name(cid, self.champs)[:11], 10, "fg" if cid else "dim").pack(pady=(4, 0))
         return f
-
-    def splash(self, cid):
-        """Arte del campeón (se descarga bajo demanda). None mientras no esté."""
-        c = self.champs.get(cid)
-        if not c or not c.get("icon"):
-            return None
-        p = os.path.join(CACHE, "splash", f"{c['icon']}_0.jpg")
-        if os.path.exists(p):
-            return p
-        self.fetch(f"https://ddragon.leagueoflegends.com/cdn/img/champion/splash/{c['icon']}_0.jpg", p, "splash")
-        return None
-
-    def profile_icon(self, pid, size):
-        key = ("pf", pid, size)
-        if key in self.icons:
-            return self.icons[key]
-        p = os.path.join(CACHE, "profileicons", f"{pid}.png")
-        if not os.path.exists(p):
-            if core.DD_VERSION:
-                self.fetch(f"https://ddragon.leagueoflegends.com/cdn/{core.DD_VERSION}/img/profileicon/{pid}.png", p)
-            return None
-        try:
-            S = size * 2
-            im = Image.open(p).convert("RGBA").resize((S, S), Image.LANCZOS)
-            mask = Image.new("L", (S, S), 0)
-            ImageDraw.Draw(mask).ellipse((0, 0, S - 1, S - 1), fill=255)
-            out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-            out.paste(im, (0, 0), mask)
-            self.icons[key] = ctk.CTkImage(light_image=out, dark_image=out, size=(size, size))
-            return self.icons[key]
-        except Exception:
-            return None
-
-    def emblem(self, tier_key, size):
-        key = ("em", tier_key, size)
-        if key in self.icons:
-            return self.icons[key]
-        p = os.path.join(CACHE, "emblems", f"{tier_key.lower()}.png")
-        if not os.path.exists(p):
-            self.fetch("https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/"
-                       f"ranked-emblem/emblem-{tier_key.lower()}.png", p)
-            return None
-        try:
-            im = Image.open(p).convert("RGBA")
-            im = im.crop(im.getbbox() or (0, 0, *im.size))
-            im.thumbnail((size * 2, size * 2), Image.LANCZOS)
-            self.icons[key] = ctk.CTkImage(light_image=im, dark_image=im, size=(im.width // 2, im.height // 2))
-            return self.icons[key]
-        except Exception:
-            return None
 
     def ring(self, frac, size, text, color):
         """Anillo en las dos versiones de tema: CustomTkinter cambia solo entre ellas."""
@@ -956,9 +761,9 @@ class Kit:
     def hero_pil(self, cid, eyebrow, pct, w, label="AFINIDAD"):
         """Tarjeta principal con el arte del campeón; se guarda en memoria para no rehacerla."""
         art = self.splash(cid)
-        key = (art or "", name(cid, self.champs), eyebrow, pct, w, hexc(self.acc, True), label)
+        key = (art or "", nucleo.name(cid, self.champs), eyebrow, pct, w, hexc(self.acc, True), label)
         if key not in self.heroes:
             if len(self.heroes) > 24:
                 self.heroes.pop(next(iter(self.heroes)))
-            self.heroes[key] = make_hero(art, name(cid, self.champs), eyebrow, pct, w, 150, rgb(hexc(self.acc, True)), label)
+            self.heroes[key] = make_hero(art, nucleo.name(cid, self.champs), eyebrow, pct, w, 150, rgb(hexc(self.acc, True)), label)
         return self.heroes[key]

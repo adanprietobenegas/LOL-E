@@ -2,9 +2,9 @@
 Todo se calcula con datos oficiales; ver guide.py para lo que es dato y lo que es cálculo."""
 import guide
 import builds
-import lol_advisor as core
+import nucleo
 
-CACHE_DIR = core.CACHE
+CACHE_DIR = nucleo.CACHE
 
 
 def _rows(ui, parent, rows, width, lw=104):
@@ -79,12 +79,12 @@ def _vs(ui, parent, dm, do, cid, opp, width, in_game=False, lane=""):
 
 def guide_block(ui, host, cid, opp, lane, width, in_game=False):
     """Bloque «Guía de juego». Se rellena solo cuando llegan los datos de Data Dragon."""
-    if cid not in ui.champs or not core.DD_VERSION:
+    if cid not in ui.champs or not nucleo.DD_VERSION:
         return
     box = ui.frame(host)
     box.pack(fill="x", pady=(12, 0))
-    kc = guide.request(CACHE_DIR, core.DD_VERSION, ui.champs[cid])
-    ko = guide.request(CACHE_DIR, core.DD_VERSION, ui.champs[opp]) if opp and opp in ui.champs else None
+    kc = guide.request(CACHE_DIR, nucleo.DD_VERSION, ui.champs[cid])
+    ko = guide.request(CACHE_DIR, nucleo.DD_VERSION, ui.champs[opp]) if opp and opp in ui.champs else None
     bkey = builds.request(CACHE_DIR, ui.champs[cid], lane, ui.champs[opp] if opp and opp in ui.champs else None) if lane else None
     st = {"n": 0}
 

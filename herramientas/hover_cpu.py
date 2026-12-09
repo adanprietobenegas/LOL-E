@@ -56,14 +56,14 @@ def sesion(mine=0, intent=0, ally_intent=None, enemy=None, bans=None):
 
 
 def push2(s):
-    r = l.advise(s, champs, P, conf)
+    r = asesor.advise(s, champs, P, conf)
     r["party"], r["mates"] = ["fake1"], {"fake0": [5, 3], "fake1": [2, 0]}
     ui.show(s, r)
 
 
 def main():
     ui.link(True)
-    ui.idle(l.player_info(P), "Conectado")
+    ui.idle(asesor.player_info(P), "Conectado")
     pump(2500)
     push2(ses)
     ui.players(team)

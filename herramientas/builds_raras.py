@@ -13,6 +13,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 import items as itemsmod
 import lol_advisor as core
+import nucleo
 import opgg_builds
 import shopping
 
@@ -21,7 +22,7 @@ MIN_USE = 3.0   # % de uso mínimo para que una build cuente
 
 def main(args):
     champs = core.load_champions()
-    items = itemsmod.load(core.CACHE, core.DD_VERSION)
+    items = itemsmod.load(nucleo.CACHE, nucleo.DD_VERSION)
     by_name = {c["name"].lower().replace(" ", "").replace("'", ""): cid for cid, c in champs.items()}
     by_name.update({c["icon"].lower(): cid for cid, c in champs.items()})
     for a in args:
@@ -31,7 +32,7 @@ def main(args):
             print(f"{a}: campeón o línea no reconocidos")
             continue
         try:
-            d = opgg_builds.load(core.CACHE, champs[cid], lane)
+            d = opgg_builds.load(nucleo.CACHE, champs[cid], lane)
         except Exception as e:
             print(f"{champs[cid]['name']} {lane}: {e}")
             continue

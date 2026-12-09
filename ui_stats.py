@@ -41,13 +41,13 @@ class ConsentWindow:
         w.transient(ui.root)
         w.protocol("WM_DELETE_WINDOW", lambda: self.decide("later"))
         ctk.CTkLabel(w, text="¿Me ayudas a mejorar LOL-E?", font=k.font(18, True, True), text_color=PAL["fg"], anchor="w",
-                     wraplength=476, justify="left").pack(fill="x", padx=24, pady=(20, 8))
+                     wraplength=476, justify="left").pack(fill="x", padx=24, pady=(24, 8))
         pie = CAMBIAR if last else CAMBIAR + " " + OTRA_VEZ.format(n=veces(max(0, stats.MAX_ASKS - int(ui.conf.get("stats_asked") or 1))))
         for txt, col in ((TEXTO, "fg"), (SE_ENVIA, "fg"), (NO_SE_ENVIA, "fg"), (pie, "dim")):
             ctk.CTkLabel(w, text=txt, font=k.font(12), text_color=PAL[col], anchor="w", wraplength=476, justify="left").pack(fill="x", padx=24, pady=(0, 8))
         link = ctk.CTkButton(w, text="Ver exactamente qué se envía", font=k.font(11), fg_color="transparent", text_color=k.acc, hover_color=PAL["card2"],
                              width=0, anchor="w", command=self.show_payload)
-        link.pack(anchor="w", padx=18, pady=(0, 6))
+        link.pack(anchor="w", padx=16, pady=(0, 8))
         self.payload_lbl = ctk.CTkLabel(w, text="", font=k.font(11), text_color=PAL["dim"], anchor="w", justify="left")
         self.payload_lbl.pack(fill="x", padx=24)
         bottom = ctk.CTkFrame(w, fg_color="transparent")

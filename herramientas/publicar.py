@@ -18,6 +18,8 @@ import argparse, hashlib, json, os, re, subprocess, sys, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _comun
 REL = os.path.join(ROOT, "release")
 UPDATE_URL = "https://github.com/adanprietobenegas/LOL-E/releases/latest/download/latest.json"
 TIPOS = {"nuevo": "Nuevo", "mejora": "Mejora", "arreglo": "Arreglo"}
@@ -106,7 +108,7 @@ def main():
     print(f"Preparando la publicación de LOL-E {ver}")
 
     print("1. Estado")
-    if "League of Legends.exe" in sh("tasklist").stdout:
+    if _comun.partida_en_curso():
         parar("hay una partida en curso: no se construye ni se sube nada mientras juegas")
     if not a.ensayo:
         if sh("git", "status", "--porcelain").stdout.strip():
@@ -141,7 +143,7 @@ def main():
     if not re.fullmatch(r"\d+(\.\d+){2}", ver):
         parar(f"la versión «{ver}» no tiene el formato X.Y.Z (solo números): el actualizador la rechazaría en todos los PC")
     print("4. Construcción")
-    if "League of Legends.exe" in sh("tasklist").stdout:   # la comprobación dura minutos: se vuelve a mirar justo antes de construir
+    if _comun.partida_en_curso():   # la comprobación dura minutos: se vuelve a mirar justo antes de construir
         parar("ha empezado una partida mientras se comprobaba: no se construye nada hasta que acabe (vuelve a lanzar el comando)")
     r = subprocess.run([sys.executable, os.path.join(ROOT, "build_release.py")], cwd=ROOT, encoding="utf-8", errors="replace",
                        capture_output=True, env={**os.environ, "PYTHONIOENCODING": "utf-8"})

@@ -8,14 +8,11 @@ import math
 import customtkinter as ctk
 from PIL import Image, ImageDraw
 
+import pantallas
 from ui_kit import PAL, hexc, rgb
 
 # (clave de la página, icono, nombre en la barra, nombre en modo en vivo)
-ITEMS = [("Asesor", "home", "Inicio", None), ("Partida", "live", "Partida", "En vivo"), ("Enfrentamiento", "swords", "Enfrentamiento", None),
-         ("Repertorio", "star", "Campeones", None), ("Historial", "list", "Historial", None), ("Parche", "doc", "Parche", None)]
-import parche as _parche
-if not _parche.ACTIVO:   # la pantalla Parche está reservada (ver parche.ACTIVO)
-    ITEMS = [i for i in ITEMS if i[0] != "Parche"]
+ITEMS = [(p.clave, p.icono, p.nombre, p.vivo) for p in pantallas.activas() if p.icono]
 
 
 def icon(kind, color, size=22, dot=None):
@@ -71,9 +68,9 @@ class RailNav:
         self.btns, self.stripes = {}, {}
         for key, kind, label, live_label in ITEMS:
             row = ctk.CTkFrame(self.frame, fg_color="transparent")
-            row.pack(pady=2, padx=(3, 6))
+            row.pack(pady=2, padx=(4, 8))
             stripe = ctk.CTkFrame(row, width=3, height=26, corner_radius=2, fg_color="transparent")   # franja de acento en la opción activa
-            stripe.pack(side="left", padx=(0, 3))
+            stripe.pack(side="left", padx=(0, 4))
             self.stripes[key] = stripe
             b = ctk.CTkButton(row, text="", width=44, height=40, corner_radius=10, font=kit.font(13), fg_color="transparent", compound="left",
                               hover_color=PAL["card2"], text_color=PAL["dim"], border_width=1, border_color=PAL["well"], anchor="center",

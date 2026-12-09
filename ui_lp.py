@@ -5,7 +5,7 @@ import datetime
 import time
 import tkinter as tk
 
-import lol_advisor as core
+import nucleo
 import lpseries
 from ui_kit import PAL
 
@@ -78,7 +78,7 @@ class LpChart:
         text = (f"Tus resultados guardados desde el {fecha(r['since'])}: {r['wins']} {'victoria' if r['wins'] == 1 else 'victorias'} y "
                 f"{r['n'] - r['wins']} {'derrota' if r['n'] - r['wins'] == 1 else 'derrotas'} en {r['n']} {'clasificatoria' if r['n'] == 1 else 'clasificatorias'} "
                 f"({round(100 * r['wins'] / r['n'])} %). Los PL de cada partida solo se conocen desde que usas LOL-E.")
-        ui.lbl(self.box, text, 11, "fg", anchor="w", justify="left", wraplength=max(240, self.width - 40)).pack(anchor="w", pady=(10, 4))
+        ui.lbl(self.box, text, 11, "fg", anchor="w", justify="left", wraplength=max(240, self.width - 40)).pack(anchor="w", pady=(12, 4))
         row = ui.frame(self.box)
         row.pack(anchor="w")
         ui.lbl(row, "Últimas  ", 10, "dim").pack(side="left")
@@ -196,7 +196,7 @@ class LpChart:
         if p["src"] == "game":
             d = p["d"]
             lines.append((("Victoria" if p["w"] else "Derrota") + f" · {d:+d} PL".replace("-", "−"), ui.hexm(PAL["good"] if p["w"] else PAL["bad"]), 10, True))
-            name = core.name(p["cid"], ui.champs) if p.get("cid") in ui.champs else ""
+            name = nucleo.name(p["cid"], ui.champs) if p.get("cid") in ui.champs else ""
             if name:
                 lines.insert(1, (name, fg, 10, True))
             icon = ui.champ_photo(p["cid"], 34, None) if p.get("cid") in ui.champs else None

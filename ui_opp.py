@@ -7,8 +7,9 @@ import threading, time
 
 import customtkinter as ctk
 
-import lol_advisor as core
+import nucleo
 import matchups
+import recurso
 from ui_kit import PAL
 
 _ROWS = {}  # (campeón, línea) -> filas | "cargando" | ("error", texto, hora)
@@ -16,21 +17,7 @@ RETRY = 60  # segundos hasta volver a intentar tras un error de red
 
 
 def _rows(ui, cid, lane):
-    key = (cid, lane)
-    got = _ROWS.get(key)
-    if isinstance(got, tuple) and time.time() - got[2] > RETRY:
-        got = None  # un fallo puntual (sin red, Lolalytics caído) no se queda para toda la sesión
-    if got is None:
-        _ROWS[key] = "cargando"
-
-        def go():
-            try:
-                _ROWS[key] = matchups.load(core.CACHE, ui.champs[cid], lane)
-            except Exception as e:
-                _ROWS[key] = ("error", str(e), time.time())
-        threading.Thread(target=go, daemon=True).start()
-        return "cargando"
-    return got
+    return recurso.cargar(_ROWS, (cid, lane), lambda: matchups.load(nucleo.CACHE, ui.champs[cid], lane), reintento=RETRY)
 
 
 def wr_vs(ui, rows, opp):
@@ -53,12 +40,15 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
     box = ui.frame(parent)
     ui.lbl(box, "RIVAL DE LÍNEA", 10, "dim", True, anchor="w").pack(anchor="w")
     if chosen:
-        state = f"Elegido por ti: {core.name(chosen, ui.champs)}. Pulsa «Auto» para volver a la detección."
+        state = f"Elegido por ti: {nucleo.name(chosen, ui.champs)}. Pulsa «Auto» para volver a la detección."
     elif auto:
-        state = (f"Probable: {core.name(auto, ui.champs)}, por la línea en la que suele jugarse. Si no es tu rival, elige otro." if guess
-                 else f"Detectado: {core.name(auto, ui.champs)}. Si no es tu rival, elige otro.")
+        state = (f"Probable: {nucleo.name(auto, ui.champs)}, por la línea en la que suele jugarse. Si no es tu rival, elige otro." if guess
+                 else f"Detectado: {nucleo.name(auto, ui.champs)}. Si no es tu rival, elige otro.")
     else:
-        state = "Aún no se sabe contra quién vas. Elige uno para ver tu build, runas y guía contra él, y cámbialo cuando lo sepas."
+        maybe = [e for e in enemies if lane and lane in (ui.champs.get(e, {}).get("pos") or [])]   # los que suelen jugarse en tu línea
+        names = " o ".join(nucleo.name(e, ui.champs) for e in maybe)
+        state = ((f"Aún no se sabe contra quién vas: por la línea en la que suelen jugarse, podría ser {names}. " if 2 <= len(maybe) <= 3 else "Aún no se sabe contra quién vas. ")
+                 + "Elige uno para ver tu build, runas y guía contra él, y cámbialo cuando lo sepas.")
     ui.lbl(box, state, 10, "dim", anchor="w", justify="left", wraplength=max(240, width - 40)).pack(anchor="w", pady=(2, 8))
     row = ui.frame(box)
     row.pack(anchor="w")
@@ -74,7 +64,7 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
         if label_cid:
             ui.champ(inner, label_cid, 34, False).pack()
         else:
-            ui.lbl(inner, "AUTO", 11, ui.acc, True).pack(pady=(6, 6), padx=4)
+            ui.lbl(inner, "AUTO", 11, ui.acc, True).pack(pady=(8, 8), padx=4)
         ui.lbl(inner, title, 10, "fg", selected).pack(pady=(2, 0))
         sub = ui.lbl(inner, "", 10, "dim")
         sub.pack()
@@ -83,7 +73,7 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
 
     tile(0, "Auto", not chosen, lambda: on_pick(0))
     for e in enemies:
-        tile(e, core.name(e, ui.champs)[:10], chosen == e, (lambda e=e: on_pick(e)))
+        tile(e, nucleo.name(e, ui.champs)[:10], chosen == e, (lambda e=e: on_pick(e)))
     state_ = {"n": 0}
 
     def paint():
@@ -92,7 +82,7 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
         rows = _rows(ui, cid, lane) if lane else ("error", "", 0)
         for e, sub in tiles:
             if not e:
-                sub.configure(text=core.name(auto, ui.champs)[:10] if auto else "sin datos")
+                sub.configure(text=nucleo.name(auto, ui.champs)[:10] if auto else "sin datos")
                 continue
             w = wr_vs(ui, rows, e)
             if w:
@@ -138,31 +128,31 @@ def strip(ui, parent, cid, lane, width=520, on_pick=None, enemy=0, folded=False)
             return
         ui.clear(box)
         worst, best = matchups.extremes(ui.champs, rows, 5, 100)
-        mine = core.name(cid, ui.champs)
+        mine = nucleo.name(cid, ui.champs)
         w = wr_vs(ui, rows, enemy) if enemy else None
         if w:   # tu rival de línea ahora mismo, con tu porcentaje contra él
             tone = "good" if w[0] >= 52 else "bad" if w[0] < 48 else "fg"
             pill = ctk.CTkFrame(box, fg_color=PAL["card2"], corner_radius=8, border_width=1, border_color=PAL["edge"])   # tarjeta propia: es el dato que decide
             pill.pack(fill="x", pady=(8, 2))
-            ui.lbl(pill, f"Con {mine} contra {core.name(enemy, ui.champs)}: {w[0]:.1f} % de victorias".replace(".", ",") + f" ({w[1]:,} partidas)".replace(",", "."),
+            ui.lbl(pill, f"Con {mine} contra {nucleo.name(enemy, ui.champs)}: {w[0]:.1f} % de victorias".replace(".", ",") + f" ({w[1]:,} partidas)".replace(",", "."),
                    11, tone, True, anchor="w").pack(anchor="w", padx=12, pady=8)
         if folded and (worst or best):
             link = ui.lbl(box, ("▾ " if state["open"] else "▸ ") + f"Con quién ganas más y menos con {mine}", 10, "info", True, anchor="w")
-            link.pack(anchor="w", pady=(6, 0))
+            link.pack(anchor="w", pady=(8, 0))
             ui.clickable(link, toggle)
         for title, group, tone in ((f"CONTRA QUIÉN GANAS MENOS CON {mine.upper()}", worst, "bad"), (f"CONTRA QUIÉN GANAS MÁS CON {mine.upper()}", best, "good")):
             if not group or not state["open"]:
                 continue
-            ui.lbl(box, title, 10, "dim", True, anchor="w").pack(anchor="w", pady=(6, 2))
+            ui.lbl(box, title, 10, "dim", True, anchor="w").pack(anchor="w", pady=(8, 2))
             line = ui.frame(box)
             line.pack(anchor="w")
             for x in group:
                 cell = ui.frame(line)
-                cell.pack(side="left", padx=(0, 10))
+                cell.pack(side="left", padx=(0, 12))
                 ui.champ(cell, x["cid"], 32, False, ui.hexm(tone)).pack()
-                ui.lbl(cell, core.name(x["cid"], ui.champs)[:9], 10, "dim").pack()
+                ui.lbl(cell, nucleo.name(x["cid"], ui.champs)[:9], 10, "dim").pack()
                 ui.lbl(cell, f"{x['wr']:.1f} %".replace(".", ","), 10, tone, True).pack()
-                ui.tip(cell, f"{core.name(cid, ui.champs)} gana el {x['wr']:.1f} % contra {core.name(x['cid'], ui.champs)} en tu línea "
+                ui.tip(cell, f"{nucleo.name(cid, ui.champs)} gana el {x['wr']:.1f} % contra {nucleo.name(x['cid'], ui.champs)} en tu línea "
                              f"({x['games']:,} partidas, Lolalytics)".replace(",", "."))
                 if on_pick:
                     ui.clickable(cell, (lambda e=x["cid"]: on_pick(e)))

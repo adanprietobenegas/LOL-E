@@ -8,6 +8,8 @@ import json, os, threading, time, urllib.error, urllib.request
 import safeio
 
 import lol_advisor as core
+import cliente_lcu
+import nucleo
 
 PREFIX = "lole-"
 KEEP = 12  # como mucho, los 12 conjuntos de LOL-E más recientes (uno por campeón y línea)
@@ -84,12 +86,8 @@ def merge(existing, new):
 
 
 def _call(lcu, method, path, body=None):
-    data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(lcu.base + path, data=data, method=method,
-                                 headers={"Authorization": lcu.auth, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, context=core.CTX, timeout=10) as r:
-        raw = r.read()
-    return json.loads(raw) if raw else None
+    """Escritura en el cliente: siempre por `cliente_lcu.escribir` (lista de rutas permitidas, sin DELETE, la demostración no escribe)."""
+    return cliente_lcu.escribir(lcu, method, path, body)
 
 
 def send(conf, uid, title, cid, blocks, key=None):
@@ -99,10 +97,10 @@ def send(conf, uid, title, cid, blocks, key=None):
     if getattr(core, "DEMO_MODE", False):   # la demostración usa datos inventados: nunca escribe en tu cliente
         return False, "En la demostración no se envía nada a tu cliente."
     try:
-        found = core.find_client(conf)
+        found = cliente_lcu.find_client(conf)
         if not found:
             return False, "El cliente de League no está abierto."
-        lcu = core.LCU(*found)
+        lcu = cliente_lcu.LCU(*found)
         me = lcu.get("/lol-summoner/v1/current-summoner")
         sid = me and me.get("summonerId")
         if not sid:
@@ -138,6 +136,6 @@ def send_async(conf, uid, title, cid, blocks, result, key=None):
     def go():
         with _lock:
             ok, msg = send(conf, uid, title, cid, blocks, key)
-        core.diag(f"Objetos «{title}»: " + ("enviados" if ok else f"no enviados. {msg}"))
+        nucleo.diag(f"Objetos «{title}»: " + ("enviados" if ok else f"no enviados. {msg}"))
         result.update(state="done", ok=ok, msg=msg)
     threading.Thread(target=go, daemon=True).start()

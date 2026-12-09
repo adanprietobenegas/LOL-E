@@ -8,12 +8,14 @@ import html as htmlmod
 import safeio
 import json, os, re, subprocess, threading, time
 
-import lol_advisor as core
+import modos
+import cliente_lcu
+import nucleo
 import matchups
 import opgg_builds as og
 
 TTL = 24 * 3600
-MODES = {450: "aram", 2400: "aram-mayhem"}
+MODES = {450: "aram", modos.MAYHEM: "aram-mayhem"}
 _state = {}
 _lock = threading.Lock()
 
@@ -53,12 +55,12 @@ def parse(page):
 
 
 def _fetch(champ, mode):
-    tmp = os.path.join(core.CACHE, f"aram_build_{os.getpid()}_{threading.get_ident()}.tmp")   # uno por petición: dos descargas a la vez no se pisan
-    os.makedirs(core.CACHE, exist_ok=True)
+    tmp = nucleo.ruta(f"aram_build_{os.getpid()}_{threading.get_ident()}.tmp")   # uno por petición: dos descargas a la vez no se pisan
+    os.makedirs(nucleo.CACHE, exist_ok=True)
     ps = ("Invoke-WebRequest -UseBasicParsing -TimeoutSec 40 -Headers @{'User-Agent'='Mozilla/5.0';'Accept-Language'='en'} "
-          f"-Uri '{url(champ, mode)}' -OutFile '{core.ps_quote(tmp)}'")
+          f"-Uri '{url(champ, mode)}' -OutFile '{cliente_lcu.ps_quote(tmp)}'")
     subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps], check=True, timeout=90,
-                   capture_output=True, **{k: v for k, v in core.quiet().items() if k != "stdin"})
+                   capture_output=True, **{k: v for k, v in cliente_lcu.quiet().items() if k != "stdin"})
     try:
         with open(tmp, encoding="utf-8", errors="replace") as f:
             return f.read()

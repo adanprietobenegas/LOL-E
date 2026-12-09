@@ -46,7 +46,7 @@ def _fetch(patch, lane, region):
             if isinstance(v, dict) and v.get("games", 0) >= 1}
 
 
-def load(cache_dir, patch, force=False, region="all"):
+def load(cache_dir, patch, force=False, region="all", previo=None):
     """{patch, prev, region, lanes: {línea: {id: {g, pr, wr, gp, pp, r: {región líder: [g, pr, pr anterior]}}}}} o lanza una excepción.
 
     «region» es tu servidor (euw, na…) o «all»; las regiones líderes se comparan siempre."""
@@ -59,7 +59,7 @@ def load(cache_dir, patch, force=False, region="all"):
             return saved
     except Exception:
         pass
-    prev = prev_patch(patch)
+    prev = previo or prev_patch(patch)
     regs = [region] + [r for r in LEADERS if r != region]
     jobs = [(p, ln, rg) for ln in LANES for rg in regs for p in (patch, prev) if p]
     with ThreadPoolExecutor(8) as ex:
