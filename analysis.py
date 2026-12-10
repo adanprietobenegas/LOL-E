@@ -282,9 +282,12 @@ def advice_aram(a, champs=None):
         ib, iw = tg.index(max(tg)), tg.index(min(tg))
         best, worst, end = max(tg), min(tg), tg[-1]
         if best >= 2500 and end < best - 2000:
-            add("info", "Se escapó una ventaja", "", f"Ibais {best:,} de oro por delante en el minuto {a['minutes'][ib]:.0f} y acabasteis en {_sg(end)}.".replace(",", "."), 64)
+            add("info", "Se escapó una ventaja" if not a.get("win") else "La ventaja se estrechó", "", f"Ibais {best:,} de oro por delante en el minuto {a['minutes'][ib]:.0f} y acabasteis en {_sg(end)}.".replace(",", "."), 64)
         elif worst <= -2500 and end > worst + 2000:
-            add("good", "Remontada", "Aguantasteis y le disteis la vuelta a la partida.", f"Ibais {_sg(worst)} de oro en el minuto {a['minutes'][iw]:.0f} y acabasteis en {_sg(end)}.", 74)
+            if a.get("win"):
+                add("good", "Remontada", "Aguantasteis y le disteis la vuelta a la partida.", f"Ibais {_sg(worst)} de oro en el minuto {a['minutes'][iw]:.0f} y acabasteis en {_sg(end)}.", 74)
+            else:
+                add("info", "Casi la remontáis", "", f"Ibais {_sg(worst)} de oro en el minuto {a['minutes'][iw]:.0f} y recortasteis hasta {_sg(end)}, aunque no bastó.", 60)
     # --- primera sangre
     if m["fb"]:
         add("good", "Primera sangre", "Fuiste el primero en abatir a un rival.", "", 44)
@@ -324,7 +327,7 @@ def advice(a, opp, champs=None):
             data = f"Minuto 10 contra {name(opp)}: oro {_sg(g10)}" + (f", experiencia {_sg(x10)}" if x10 is not None else "") + \
                    (f". Minuto 15: oro {_sg(g15)}." if g15 is not None else ".")
             if g10 <= -600:
-                add("bad", f"Perdiste el inicio {zone}", "Empezar por detrás complica todo lo demás: revisa en «Plan» sus puntos fuertes, o juega más seguro hasta tener tus objetos.", data, 90)
+                add("bad", f"Perdiste el inicio {zone}", "Empezar por detrás complica todo lo demás: revisa en «Plan» los puntos fuertes de tu rival, o juega más seguro hasta tener tus objetos.", data, 90)
             elif g10 >= 600:
                 add("good", f"Ganaste el inicio {zone}", "Aprovecha esa ventaja para presionar objetivos y no dejar que se iguale.", data, 60)
             else:
@@ -437,10 +440,14 @@ def advice(a, opp, champs=None):
         best, worst, end = max(tg), min(tg), tg[-1]
         ib, iw = tg.index(best), tg.index(worst)
         if best >= 2500 and end < best - 2000:
-            add("bad", "Perdisteis una ventaja", "Con ventaja, cerrad objetivos (torres, dragón, Barón) antes de que los objetos se igualen.",
+            add("bad" if not a.get("win") else "info", "Perdisteis una ventaja" if not a.get("win") else "La ventaja se estrechó",
+                "Con ventaja, cerrad objetivos (torres, dragón, Barón) antes de que los objetos se igualen.",
                 f"Llegasteis a {_sg(best)} de oro en el minuto {mins[ib]:.0f} y acabasteis en {_sg(end)}.", 88)
         elif worst <= -2500 and end > worst + 2000:
-            add("good", "Remontada", "Aguantasteis y le disteis la vuelta a la partida.", f"Ibais {_sg(worst)} de oro en el minuto {mins[iw]:.0f} y acabasteis en {_sg(end)}.", 55)
+            if a.get("win"):
+                add("good", "Remontada", "Aguantasteis y le disteis la vuelta a la partida.", f"Ibais {_sg(worst)} de oro en el minuto {mins[iw]:.0f} y acabasteis en {_sg(end)}.", 55)
+            else:
+                add("info", "Casi la remontáis", "", f"Ibais {_sg(worst)} de oro en el minuto {mins[iw]:.0f} y recortasteis hasta {_sg(end)}, aunque no bastó.", 40)
         elif i15 is not None and abs(tg[i15]) >= 2000:
             add("good" if tg[i15] > 0 else "bad", "Estado de la partida en el minuto 15", "Quien llega por delante a mitad de partida suele marcar el ritmo.",
                 f"Diferencia de oro de equipo en el minuto 15: {_sg(tg[i15])}.", 45)

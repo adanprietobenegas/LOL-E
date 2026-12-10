@@ -63,6 +63,14 @@ def minute10(analyses, opp, role):
     return len(diffs), sum(d[0] for d in diffs) / len(diffs), sum(d[1] for d in diffs) / len(diffs)
 
 
+POCAS = 3   # con menos partidas contra él, su historial es una anécdota y no debe pesar más que el dato de miles de partidas
+
+
+def cuantas(cache_dir, opp, role):
+    """Cuántas partidas de la Grieta tuyas hay contra `opp` en la línea `role`."""
+    return len(matching(saved_games(cache_dir), opp, role)) if opp and role else 0
+
+
 def lines(cache_dir, opp, role, cid=0, name="este rival"):
     """Las frases para la pantalla ([] si nunca has jugado contra él en esa línea)."""
     if not opp or not role:
@@ -76,6 +84,7 @@ def lines(cache_dir, opp, role, cid=0, name="este rival"):
     m = minute10([a for a in patrones.load(cache_dir) if str(a.get("gid")) in ids], opp, role)
     if m:
         n, gold, cs = m
-        out.append(f"En el minuto 10 ({_veces(n, 'partida analizada', 'partidas analizadas')}): {_n(gold)} de oro y {_n(cs)} súbditos"
+        datos = f"{_n(gold)} de oro" + ("" if role == "SUPPORT" else f" y {_n(cs)} súbditos")   # un apoyo no juega por los súbditos
+        out.append(f"En el minuto 10 ({_veces(n, 'partida analizada', 'partidas analizadas')}): {datos}"
                    + (" de media frente a él." if n > 1 else " frente a él."))
     return out

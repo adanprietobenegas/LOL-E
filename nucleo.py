@@ -101,6 +101,7 @@ DEFAULT_CONF = {
     "objective_alert": True,   # suena un aviso a 30 s de que salga el Barón, el dragón, el Heraldo o las larvas (con los avisos sonoros activados)
     "buy_alert": True,       # suena un aviso suave al poder pagar el siguiente objeto de tu build (con los avisos sonoros activados)
     "done_alert": True,      # suena un aviso al completar un objeto (con los avisos sonoros activados)
+    "alert_baron": True, "alert_drake": True, "alert_grubs": True, "alert_herald": True,   # cada objetivo se silencia por separado (sustituyen a objective_alert, que solo queda para migrar)
     "live_enabled": True,    # durante la partida: marcador, objetos y estado de los 10 jugadores (API local del juego)
     "filters": {"orden": "Afinidad", "clase": "Todas", "mi_rol": True, "mios": False, "meta": False},
     # lo que la propia app apunta (no son ajustes del usuario); declarados para que se vea qué guarda config.json
@@ -149,8 +150,15 @@ def _conf_tema_nuevo(saved):
     saved["tema_oferta"] = "pendiente" if intacto else "no"
 
 
-CONF_MIGRATIONS = {0: _conf_prior15, 1: _conf_tema_nuevo}
-CONF_VERSION = 2
+def _conf_avisos_por_objetivo(saved):
+    """Quien tenía apagado el aviso de objetivos (los cuatro juntos) los conserva apagados, ahora uno a uno."""
+    if saved.get("objective_alert") is False:
+        for k in ("alert_baron", "alert_drake", "alert_grubs", "alert_herald"):
+            saved[k] = False
+
+
+CONF_MIGRATIONS = {0: _conf_prior15, 1: _conf_tema_nuevo, 2: _conf_avisos_por_objetivo}
+CONF_VERSION = 3
 TEMA_PRINCIPAL = "Escarcha"   # el tema de color de una instalación nueva (y el que se ofrece al actualizar); los demás se eligen con el botón ◐
 
 

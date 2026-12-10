@@ -86,10 +86,32 @@ def _buy_hint(ui, snap, plan):
         order = shopping.build_order(st.get("items") or {}, lambda i: "Boots" in (ui.items.get(i) or {}).get("t", []), lambda i: shopping.is_quest(i, ui.items), lambda i: shopping.base_boots(i, ui.items))
         res = shopping.next_purchase(order, yo["items"], int(snap.get("gold") or 0), ui.items, CHOICE["skip"], CHOICE["pin"],
                                      shopping.candidate_pool(ui.items, st))
-        return (shopping.describe(res, ui.items, yo["items"]), res["id"], res["affordable"], res["upcoming"], res["parked"]) if res else None
+        if not res:
+            return None
+        ini = inicio_hint(st, yo["items"], snap, ui.items, res)
+        if ini:
+            return ini
+        return (shopping.describe(res, ui.items, yo["items"]), res["id"], res["affordable"], res["upcoming"], res["parked"])
     except Exception:
         nucleo.log_exc("Siguiente compra")
         return None
+
+
+INICIO_HASTA = 150   # segundos de partida durante los que, sin ningún objeto de salida, se propone antes el de salida que el primer objeto grande
+
+
+def inicio_hint(st, inventario, snap, items, res):
+    """Al empezar (los primeros 2:30) y sin ninguno de los objetos de salida de tu build: «Empieza con…», y no el primer objeto grande con 2.800 de oro por
+    delante. Mismo formato que la compra normal, nunca «ya puedes pagarlo» (no debe sonar el aviso de compra al salir de la fuente). None si no toca."""
+    inicio = [i for i in ((st or {}).get("items") or {}).get("start") or [] if i in (items or {})]
+    if not inicio or (snap.get("t") or 0) >= INICIO_HASTA:
+        return None
+    mios = {shopping.norm(i, items) for i in inventario or [] if i}
+    if any(shopping.norm(i, items) in mios for i in inicio):
+        return None
+    nombres = " + ".join(dict.fromkeys(items[i].get("n", "?") for i in inicio))
+    return (f"Empieza con tu objeto de salida: {nombres}. Con el oro que te queda, centinelas y pociones.", inicio[0], False,
+            [res["id"]] + list(res["upcoming"] or [])[:3], res["parked"])
 
 
 def counter_hint(ui, snap, plan, other):
@@ -99,7 +121,8 @@ def counter_hint(ui, snap, plan, other):
         if not mine:
             return None
         yo, st = mine
-        res = shopping.counter_item(live.itemization(other, ui.items), shopping.candidate_pool(ui.items, st), ui.items, yo["items"])
+        minimo = 2500 if (snap.get("t") or 0) >= 720 else 4500   # hasta el minuto 12 lo que llevan son componentes sueltos (Doran, espada larga): no dicen qué daño harán
+        res = shopping.counter_item(live.itemization(other, ui.items), shopping.candidate_pool(ui.items, st), ui.items, yo["items"], minimo)
         return (f"{res['why']} Opción de tu build: {ui.items[res['id']]['n']}.", res["id"]) if res else None
     except Exception:
         nucleo.log_exc("Objeto contra los rivales")
@@ -279,10 +302,12 @@ class Duel:
         strip = ui.frame(self.box)   # la franja: tres diferencias con su color, en una sola fila (las barras tres veces repetidas ocupaban medio panel)
         strip.pack(fill="x", pady=(2, 0))
         self.cells = []
+        self.titles = []
         for title in ("Nivel", "Súbditos", "Oro en objetos"):
             cell = ui.frame(strip)
             cell.pack(side="left", padx=(0, 24))
-            ui.lbl(cell, title, 10, "dim").pack(side="left", padx=(0, 8))
+            self.titles.append(ui.lbl(cell, title, 10, "dim"))
+            self.titles[-1].pack(side="left", padx=(0, 8))
             val = ui.lbl(cell, "", 13, "fg", True)
             val.pack(side="left")
             self.cells.append(val)
@@ -299,8 +324,8 @@ class Duel:
         self.level, self.cs, self.gold = made
         self.cid, self.shown = None, False
 
-    def set(self, pair, cid=0):
-        """pair: (tú, rival) de `live.duel`, o None."""
+    def set(self, pair, cid=0, apoyo=False):
+        """pair: (tú, rival) de `live.duel`, o None. Un apoyo no juega por los súbditos ni por el nivel: se le enseña la visión y las asistencias frente a su rival."""
         if not pair:
             if self.shown:
                 self.box.pack_forget()
@@ -317,11 +342,15 @@ class Duel:
         name = ui.champs.get(cid, {}).get("name", "")
         self.name.configure(text=f"Tú contra {name or 'tu rival directo'}  ·  {rival['k']}/{rival['d']}/{rival['a']}")
         note = live.duel_note(yo, rival)
-        self.note.configure(text=note, fg=ui.hexm(PAL["good" if note.startswith("Vas") else "bad"]))
+        self.note.configure(text=note, fg=ui.hexm(PAL["good" if live.duel_note_good(note) else "bad"]))
         good, bad = ui.hexm(PAL["good"]), ui.hexm(PAL["bad"])
         dim = ui.hexm(PAL["dim"])
-        for cell, mine, theirs, fmt in ((self.cells[0], yo["level"], rival["level"], str), (self.cells[1], yo["cs"], rival["cs"], str),
-                                        (self.cells[2], yo["value"], rival["value"], live.money)):
+        vis = apoyo and yo.get("ward") is not None and rival.get("ward") is not None
+        for t, txt in zip(self.titles, ("Visión", "Asistencias", "Oro en objetos") if vis else ("Nivel", "Súbditos", "Oro en objetos")):
+            t.configure(text=txt)
+        mid = ((self.cells[0], round(yo["ward"]), round(rival["ward"]), str), (self.cells[1], yo["a"], rival["a"], str)) if vis else \
+              ((self.cells[0], yo["level"], rival["level"], str), (self.cells[1], yo["cs"], rival["cs"], str))
+        for cell, mine, theirs, fmt in mid + ((self.cells[2], yo["value"], rival["value"], live.money),):
             d = mine - theirs
             if cell is self.cells[2] and not rival["value"]:
                 cell.configure(text="sin ver", fg=dim)
@@ -518,7 +547,7 @@ class LiveView:
         c_other = ui.hexm(PAL["bad"]) if known else NEUTRAL
         self.clock.configure(text=f"EN VIVO  ·  {live.clock(snap['t'])}")
         st = live.game_state(snap) if known else None
-        self.state.configure(text=f"●  {st[0]}" if st else "", fg=ui.hexm(PAL[st[1]]) if st else ui.hexm(PAL["dim"]))
+        self.state.configure(text=f"{ {'good': '▲', 'bad': '▼'}.get(st[1], '=') }  {st[0]}" if st else "", fg=ui.hexm(PAL[st[1]]) if st else ui.hexm(PAL["dim"]))
         self.gold.configure(text=f"Tu oro: {snap['gold']}" if snap.get("gold") else "")
         teams = snap["teams"]
         a, b = teams.get(kmine, {}), teams.get(kother, {})
@@ -545,7 +574,7 @@ class LiveView:
         aviso = " ".join(x for x in (goal, spike, sight, recall, live.window_note(snap), live.sin_repetir(recall, live.timers(snap))) if x)
         self.glance = {"t": snap.get("t") or 0, "compra": buy[0] if buy else "", "lista": bool(buy and buy[2]), "aviso": aviso}   # lo lee la vista rápida (ui_vistazo)
         self._text(self.timer, "timer_on", aviso, 6)
-        self.duel.set(pareja, opp_cid)
+        self.duel.set(pareja, opp_cid, (plan or {}).get("role") in ("SUPPORT", "UTILITY"))
         champ = ui.champs.get((plan or {}).get("cid"))
         items = live.itemization(other, ui.items or {})
         self._damage(live.damage_split(items))

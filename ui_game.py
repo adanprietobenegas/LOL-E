@@ -120,11 +120,29 @@ class GameView:
                 self.auto_try += 1
                 self.gid = ids[ids.index(gid) + 1]
         if self.gui.view == "game":
-            self.refresh(self.gui.make_ctx(), True)
+            self.refresh_later()
 
     def on_vs(self):
         if self.gui.view == "game":
-            self.refresh(self.gui.make_ctx(), True)
+            self.refresh_later()
+
+    def refresh_later(self):
+        """Repintado forzado, pero uno solo aunque lleguen varios avisos seguidos. Al acabar la partida llegan juntos el fin de fase, el análisis, los PL y
+        los jugadores: cada uno reconstruía la pantalla entera (visto en una partida real: el resumen tardó ~20 s en salir) y ahora se juntan en uno."""
+        if getattr(self, "_later", None) is not None:
+            return
+        def run():
+            self._later = None
+            try:
+                if self.gui.view == "game":
+                    self.refresh(self.gui.make_ctx(), True)
+            except Exception:
+                nucleo.log_exc("Repintado de la partida")
+        try:
+            self._later = self.gui.root.after(60, run)
+        except Exception:   # sin ventana (pruebas sin interfaz): al momento
+            self._later = None
+            run()
 
     # ---- plan ----
     def roster_block(self, ctx, plan):
@@ -478,7 +496,25 @@ class GameView:
             self.newest = newest
 
     def analysis_tab(self, ctx):
+        import time as _t
+        espera = None
+        if isinstance(self.data.get(self.gid), dict):   # construir el resumen entero tarda unos segundos: antes se veía la tarjeta en blanco con solo el título
+            try:
+                espera = self.ui.lbl(self.host, "Preparando el resumen de la partida…", 11, "dim", anchor="w")
+                espera.pack(anchor="w", pady=8)
+                self.host.update_idletasks()   # se pinta ya, antes de la construcción pesada
+            except Exception:
+                espera = None
+        t0 = _t.perf_counter()
         self.an.render(self.host, ctx)
+        dt = _t.perf_counter() - t0
+        if espera is not None:
+            try:
+                espera.destroy()
+            except Exception:
+                pass
+        if dt > 0.5:
+            nucleo.diag(f"Resumen de la partida pintado en {dt:.1f} s")   # para saber cuánto tarda de verdad (visto vacío unos segundos tras acabar)
 
     def pick_game(self, gid):
         self.auto_try = 99  # si el usuario elige a mano, no se salta a otra partida

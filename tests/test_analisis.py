@@ -151,6 +151,9 @@ class PatronesRepetidos(unittest.TestCase):
         self.assertTrue(ok)
         self.assertTrue(txt.startswith("Objetivo cumplido"))
         self.assertFalse(patrones.result(self.partida(False, 3), p)[0])
+        self.assertIn("Moriste 3 veces antes del 15", patrones.result(self.partida(False, 3), p)[1])         # y dice cuántas, para no tener que adivinarlo
+        self.assertIn("Moriste 1 vez antes del 15", patrones.result(self.partida(True, 1), p)[1])
+        self.assertIn("No moriste antes del 15", patrones.result(self.partida(True, 0), p)[1])
         self.assertIsNone(patrones.result(self.partida(True, 0), None))
         self.assertIsNone(patrones.result(dict(self.partida(True, 0), queue=450), p))
 
@@ -521,6 +524,25 @@ class AciertosDeLaPartida(OroSinGastar):
         a3 = self.mk([0] * 25, deaths=(18.0,))
         a3["dur"] = 900                                     # partida corta
         self.assertNotIn("Sin morir antes del minuto 15", self.adv(a3))
+
+    def test_remontada_y_ventaja_perdida_dependen_del_resultado(self):
+        """«Remontada» solo si se ganó: en una derrota que se recortó es «Casi la remontáis»; y una ventaja que se estrecha en una victoria no es «Perdisteis…»."""
+        def con(win, mio):
+            a = self.mk([0] * 25)
+            a["dur"] = 1500
+            a["win"] = win
+            a["players"]["1"]["gold_s"] = mio
+            return self.adv(a)
+        mio_remonta = [500 * i - (3000 if 8 <= i <= 12 else 0) for i in range(25)]   # -3.000 hacia el minuto 10 y de nuevo igualados
+        self.assertIn("Remontada", con(True, mio_remonta))
+        t = con(False, mio_remonta)
+        self.assertNotIn("Remontada", t)
+        self.assertIn("Casi la remontáis", t)
+        mio_pierde = [500 * i + (3000 if i <= 12 else 0) for i in range(25)]         # +3.000 y se iguala
+        self.assertIn("Perdisteis una ventaja", con(False, mio_pierde))
+        t = con(True, mio_pierde)
+        self.assertNotIn("Perdisteis una ventaja", t)
+        self.assertIn("La ventaja se estrechó", t)
 
     def test_gastaste_el_oro_a_tiempo(self):
         a = self.mk([200] * 25)

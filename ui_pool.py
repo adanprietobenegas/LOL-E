@@ -20,7 +20,8 @@ from ui_kit import PAL, ROLES_ES
 from ui_controles import mini_bar, small_btn
 
 SORTS = ["Más jugados", "Mejor porcentaje", "Maestría", "Reciente"]
-SCOPES = ["Grieta (temporada)", "Todos los modos"]
+SCOPES = ["Grieta (temporada)", "Todos los modos"]   # los dos de siempre; además hay uno por cada tipo de cola que hayas jugado (Solo/Dúo, Flexible…): `scopes()`
+MAX_COLAS = 4   # tipos de cola que se ofrecen como filtro (los más jugados): con más, la barra no cabe
 LANE_SEG = ["Superior", "Jungla", "Central", "Tirador", "Apoyo"]
 LANE_KEY = {"Superior": "top", "Jungla": "jungle", "Central": "middle", "Tirador": "bottom", "Apoyo": "support"}
 ROLE_LANE = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support", "UTILITY": "support"}
@@ -41,6 +42,13 @@ class PoolPanel:
         self.root, self.cards, self.dparent = None, {}, None
 
     # ---- datos ----
+    def scopes(self):
+        """Los ámbitos que se ofrecen: la temporada de la Grieta, un filtro por cada tipo de cola con partidas guardadas (los más jugados) y todos los modos."""
+        cuenta = Counter(g for g in (mode_of(e) for e in self.hist) if g in asesor.MODE_ORDER)   # sin «Personalizada» y similares: no tienen filtro y ocuparían un hueco
+        colas = [g for g in sorted(cuenta, key=lambda g: (-cuenta[g], g))[:MAX_COLAS]]
+        colas = [g for g in asesor.MODE_ORDER if g in colas]
+        return [SCOPES[0]] + colas + [SCOPES[1]]
+
     def rows(self):
         info = self.ctx["info"] or {}
         mast = {int(k): v for k, v in (info.get("mastery_all") or {}).items()}
@@ -48,15 +56,19 @@ class PoolPanel:
         for e in self.hist:
             by_champ.setdefault(e["c"], []).append(e)
         out = []
+        if self.scope not in self.scopes():
+            self.scope = SCOPES[0]
         if self.scope == SCOPES[0]:
             season = {int(k): v for k, v in (info.get("season") or {}).items() if v[0] >= 3}  # temporada (op.gg): más muestra que lo local
             src = season or {int(k): v for k, v in (info.get("stats") or {}).items() if v[0] >= 2}
-        else:
-            src = {c: [len(g), sum(1 for e in g if e["w"])] for c, g in by_champ.items()}
+        else:   # lo guardado por LOL-E: todo, o solo un tipo de cola
+            if self.scope != SCOPES[1]:
+                by_champ = {c: [e for e in g if mode_of(e) == self.scope] for c, g in by_champ.items()}
+            src = {c: [len(g), sum(1 for e in g if e["w"])] for c, g in by_champ.items() if g}
         for cid, (g, w) in src.items():
             if cid not in self.ui.champs or g <= 0:
                 continue
-            games = [e for e in by_champ.get(cid, []) if self.scope == SCOPES[1] or mode_of(e) not in NO_LANE_MODES]
+            games = [e for e in by_champ.get(cid, []) if self.scope not in SCOPES[:1] or mode_of(e) not in NO_LANE_MODES]
             sm = history.summary(games) if games else None
             out.append({"cid": cid, "g": g, "w": w, "wr": w / g, "kda": sm["kda"] if sm else None, "games": games,
                         "mast": mast.get(cid, 0), "last": max((e["t"] for e in games), default=0),
@@ -89,7 +101,7 @@ class PoolPanel:
         if rows:
             self.learn_card()
         if not rows:
-            ui.lbl(self.root, "Aún no hay campeones con partidas aquí. Prueba «Todos los modos», o juega con LOL-E abierto para que las guarde.", 11, "dim", anchor="w").pack(anchor="w", pady=8)
+            ui.lbl(self.root, "Aún no hay campeones con partidas aquí. Prueba otro filtro («Todos los modos»), o juega con LOL-E abierto para que las guarde.", 11, "dim", anchor="w").pack(anchor="w", pady=8)
             return
         body = ui.frame(self.root)
         body.pack(fill="x", pady=(12, 0))
@@ -120,7 +132,16 @@ class PoolPanel:
         top = ui.frame(self.root)
         top.pack(fill="x")
         ui.lbl(top, "Tu repertorio", 16, "fg", True, True, anchor="w").pack(side="left")
-        ui.seg(top, SCOPES, self.scope, self.set_scope, height=26).pack(side="right")
+        opciones = self.scopes()
+        if self.narrow and len(opciones) > 3:   # no caben al lado del título: debajo, a todo el ancho y con los nombres cortos
+            corto = {SCOPES[0]: "Temporada", SCOPES[1]: "Todos"}
+            ui.seg(self.root, [corto.get(o, o) for o in opciones], corto.get(self.scope, self.scope),
+                   lambda v: self.set_scope(next((k for k, c in corto.items() if c == v), v)), height=26).pack(fill="x", pady=(6, 0))
+        else:
+            ui.seg(top, opciones, self.scope, self.set_scope, height=26).pack(side="right")
+        if self.scope not in SCOPES:
+            ui.lbl(self.root, f"Solo cuenta las partidas de {self.scope} que LOL-E ha guardado (la temporada entera, de op.gg, está en «{SCOPES[0]}»).", 10, "dim",
+                   anchor="w", justify="left", wraplength=min(self.ctx["width"] - 90, 760)).pack(anchor="w", pady=(6, 0))
         if not rows:
             return
         tot = sum(r["g"] for r in rows)

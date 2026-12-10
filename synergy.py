@@ -37,8 +37,13 @@ def pair(champs, a, b, lean, role="", b_role=""):
                     "otro": (0.2, f"Formáis dúo de línea con {nb}")}[k])
     front_a = "Tank" in ta or _a(ca, "toughness") >= 3
     front_b = "Tank" in tb or _a(cb, "toughness") >= 3
-    carry_a = "Marksman" in ta or "Mage" in ta
-    carry_b = "Marksman" in tb or "Mage" in tb
+    # el apoyo (el que lo juega de apoyo) no es el «carry» de nadie, y un campeón de poco daño tampoco: Lulu o Soraka no necesitan que Garen les abra el combate
+    # sin línea asignada solo cuenta como apoyo quien SOLO juega de apoyo (Lux, Zyra o Seraphine también van de central)
+    sup_a_juega = sup_a and (role == "SUPPORT" or (role == "" and pa <= {"SUPPORT"}))
+    sup_b_juega = sup_b if b_role else (sup_b and pb <= {"SUPPORT"})
+    daño_a, daño_b = _a(ca, "damage") >= 2 and not sup_a_juega, _a(cb, "damage") >= 2 and not sup_b_juega
+    carry_a = ("Marksman" in ta or "Mage" in ta) and daño_a
+    carry_b = ("Marksman" in tb or "Mage" in tb) and daño_b
     if front_a and carry_b and not sup_a:
         out.append((0.35, f"Haces de primera línea para {nb}"))
     if front_b and carry_a and not sup_b:
@@ -48,12 +53,12 @@ def pair(champs, a, b, lean, role="", b_role=""):
     if "Assassin" in tb and _a(ca, "control") >= 3:
         out.append((0.3, f"Tu control prepara la entrada de {nb}"))
     la, lb = lean(ca), lean(cb)
-    carries = (carry_a or "Assassin" in ta or "Fighter" in ta) and (carry_b or "Assassin" in tb or "Fighter" in tb)
+    carries = (carry_a or ("Assassin" in ta or "Fighter" in ta) and daño_a) and (carry_b or ("Assassin" in tb or "Fighter" in tb) and daño_b)
     if carries and la * lb < -0.25 and abs(la) > .5 and abs(lb) > .5:
         out.append((0.25, f"Daño complementario con {nb} (físico y mágico)"))
     elif carries and la * lb > 0.6:
         out.append((-0.2, f"Hacéis el mismo tipo de daño que {nb}"))
-    if "Tank" in ta and "Tank" in tb and _a(ca, "damage") <= 2 and _a(cb, "damage") <= 2:
+    if "Tank" in ta and "Tank" in tb and _a(ca, "damage") <= 2 and _a(cb, "damage") <= 2 and not sup_a_juega and not sup_b_juega:   # dos tanques de línea; un apoyo tanque no resta
         out.append((-0.3, f"Poco daño entre ambos con {nb}"))
     return out
 

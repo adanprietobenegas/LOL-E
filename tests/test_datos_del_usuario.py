@@ -221,6 +221,23 @@ class DatosDelUsuarioSeguros(unittest.TestCase):
         self.assertEqual(json.load(open(self.p("a.json"), encoding="utf-8")), {"x": 2})
         self.assertEqual([n for n in os.listdir(self.d) if n.endswith(".tmp")], [])
 
+    def test_un_bloqueo_pasajero_del_destino_no_pierde_el_guardado(self):
+        """Un antivirus u OneDrive tienen el archivo bloqueado un instante (PermissionError al renombrar): se reintenta en vez de perder, p. ej., el PL de la partida."""
+        import safeio
+        from unittest import mock
+        real, intentos = os.replace, []
+
+        def a_ratos(a, b):
+            intentos.append(1)
+            if len(intentos) < 3:
+                raise PermissionError("bloqueado")
+            return real(a, b)
+        with mock.patch.object(safeio.os, "replace", a_ratos):
+            safeio.write(self.p("b.json"), {"x": 7})
+        self.assertEqual(len(intentos), 3)
+        self.assertEqual(json.load(open(self.p("b.json"), encoding="utf-8")), {"x": 7})
+        self.assertEqual([n for n in os.listdir(self.d) if n.endswith(".tmp")], [])
+
     def test_un_archivo_danado_se_aparta_y_no_se_pisa(self):
         import safeio
         open(self.p("a.json"), "w").write('{"x": 1')            # truncado

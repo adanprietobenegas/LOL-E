@@ -1,5 +1,6 @@
 """La tarjeta de recomendaciones de la selección (`Recs`): pestañas, órdenes y el pintado de cada campeón sugerido. Es la parte más delicada de pintar (unos 700 ms)."""
 import re
+import asesor
 import ayuda
 import customtkinter as ctk
 from PIL import Image
@@ -36,7 +37,7 @@ class Recs(ListasDeRecomendaciones, Section):
         r, cf = ctx["r"], self.ui.conf
         return (tuple((c["cid"], round(c["score"], 1), c["off_role"]) for c in r["cands"]), tuple(r["allies"]),
                 tuple(r["enemies"]), r["lane_opp"], cf["rec_view"], cf["compact"], cf["top_n"],
-                bool(r["meta_info"]), r["mode"]["kind"], self.done_for(r))
+                bool(r["meta_info"]), r["mode"]["kind"], self.done_for(r), tuple(len(c.get("riesgos") or ()) for c in r["cands"]))
 
     def done_for(self, r):
         """El campeón bloqueado si las recomendaciones van plegadas (en la Grieta, ya elegido y sin haber pedido verlas), o None."""
@@ -319,12 +320,23 @@ class Recs(ListasDeRecomendaciones, Section):
             return "—"
         return str(self.pct(c))
 
+    def margen(self):
+        """Cuánto separa a la opción mostrada de la mejor (o, si es la mejor, de la segunda): con 2 puntos o menos de diferencia es un empate técnico y la
+        afinidad no ordena de verdad. '' si no hay con qué comparar (ARAM: la afinidad solo sale de tu historial)."""
+        if len(self.vis) < 2 or self.kind() == "aram":
+            return ""
+        a, b = (self.vis[0], self.vis[1]) if not self.sel else (self.vis[0], self.vis[self.sel])
+        d = self.pct(a) - self.pct(b)
+        if d <= 2:
+            return " · empate técnico: elige por comodidad" if not self.sel else " · casi igual que la mejor"
+        return f" · +{d} sobre la 2.ª" if not self.sel else f" · {d} por debajo de la mejor"
+
     def eyebrow(self):
         if self.sel:
-            return f"Opción {self.sel + 1} de {len(self.vis)}"
+            return f"Opción {self.sel + 1} de {len(self.vis)}" + self.margen()
         if self.kind() == "aram":
             return "Tu campeón actual" if self.vis[0]["cid"] == (self.r or {}).get("mine") else "Mejor del banquillo para ti"
-        return "Mejor opción para ti"
+        return "Mejor opción para ti" + self.margen()
 
     # ---- navegación ----
     def set_view(self, v):
@@ -505,6 +517,7 @@ class Recs(ListasDeRecomendaciones, Section):
         tabs_seg = self.tabs_seg = ui.seg(self.dyn, self.tabs(), self.tab, self.set_tab)
         tabs_seg.pack(fill="x", pady=(12, 8))
         ui.reg("recs.pestanas", tabs_seg)
+        self.aviso_host = ui.frame(self.dyn)   # «Ojo»: el cruce malo del campeón de esta tarjeta (vacío casi siempre); entre la franja y las pestañas
         self.info_host = ctk.CTkFrame(self.dyn, fg_color=PAL["card2"], corner_radius=12)
         self.info_host.pack(fill="x")
         self.hero = None
@@ -518,6 +531,7 @@ class Recs(ListasDeRecomendaciones, Section):
         self.set_hero(self.hero_lab, old if fade and ui.anim_on() and old is not None and old.size == pil.size else None, pil)
         self.show_page(c)
         self.update_strip()
+        self.pintar_aviso(c)
         self.queue_prebuild()
 
     def make_page(self, c, tab):
@@ -570,6 +584,26 @@ class Recs(ListasDeRecomendaciones, Section):
                 self.ui.root.after(28, lambda: self.set_hero(lab, old, new, step + 1, n))
         except Exception:
             pass
+
+    def pintar_aviso(self, c):
+        """Si el campeón de la tarjeta pierde de verdad contra un rival visible (Lolalytics, miles de partidas), una línea en color de aviso; si no, no ocupa nada."""
+        host, ui = getattr(self, "aviso_host", None), self.ui
+        try:
+            if host is None or not host.winfo_exists():
+                return
+            for w in host.winfo_children():
+                w.destroy()
+            rs = c.get("riesgos") or []
+            seg = getattr(self, "tabs_seg", None)
+            if not rs or seg is None or not seg.winfo_exists():
+                host.pack_forget()
+                return
+            for rk in rs[:2]:
+                ui.lbl(host, "Ojo: " + asesor.texto_riesgo(ui.champs, c["cid"], rk), 10, "warn", True, anchor="w", justify="left",
+                       wraplength=max(240, self.width - 90)).pack(anchor="w", pady=(0, 2))
+            host.pack(fill="x", pady=(8, 0), before=seg)
+        except Exception:
+            nucleo.log_exc("Aviso de mal cruce")
 
     def build_strip(self):
         """Previsualización inferior: un toque en cualquier campeón salta a su tarjeta."""

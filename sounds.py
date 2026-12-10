@@ -54,10 +54,11 @@ PHASES = [  # (clave, rótulo, descripción)
     ("pick", "Tu turno de elegir", "Cuando te toca elegir campeón."),
     ("locked", "Campeón confirmado", "Cuando bloqueas tu campeón."),
     ("start", "Empieza la partida", "Cuando la partida arranca."),
+    ("hurry", "Te quedas sin tiempo", "Cuando te quedan 5 segundos para banear o elegir y aún no lo has hecho (apagado de fábrica: elige un sonido para activarlo)."),
 ]
 NONE = "Sin sonido"
 FILE = "Mi archivo…"  # el sonido de esa fase es un .wav elegido por el usuario
-DEFAULTS = {"found": "Campana", "ban": "", "pick": "", "locked": "Arpegio", "start": NONE}  # "" = el sonido general de siempre
+DEFAULTS = {"found": "Campana", "ban": "", "pick": "", "locked": "Arpegio", "start": NONE, "hurry": NONE}  # "" = el sonido general de siempre
 
 
 def phase_cfg(conf, phase):

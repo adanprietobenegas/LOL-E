@@ -160,12 +160,13 @@ def rival_lines(ui, parent, opp, role, cid, width):
     try:
         import rivals
         texts = rivals.lines(nucleo.CACHE, opp, role, cid, nucleo.name(opp, ui.champs))
+        pocas = bool(texts) and rivals.cuantas(nucleo.CACHE, opp, role) < rivals.POCAS   # 1 o 2 partidas: tenue, no en negrita (pesaba más que el dato de miles)
         nucleo.diag_once(f"Historial contra el rival (campeón {opp}, línea {role or '?'}): " + ("se enseña" if texts else "sin partidas contra él en esa línea"))
     except Exception:
         nucleo.log_exc("Tu historial contra el rival")
         return
     for n, text in enumerate(texts):
-        ui.lbl(parent, text, 11 if not n else 10, "fg" if not n else "dim", not n, anchor="w", justify="left",
+        ui.lbl(parent, text, 11 if not n and not pocas else 10, "fg" if not n and not pocas else "dim", not n and not pocas, anchor="w", justify="left",
                wraplength=max(240, width)).pack(anchor="w", pady=(0, 8 if n == len(texts) - 1 else 0))
 
 
@@ -176,7 +177,8 @@ class MyPick(Section):
 
     def key(self, ctx):
         r = ctx["r"]
-        return (r.get("mine"), r.get("mine_locked"), r.get("mine") in self.opened, r["role"], r["lane_opp"], r["mode"]["kind"], tuple(r.get("enemies") or ()), r.get("lane_opp_auto"))
+        return (r.get("mine"), r.get("mine_locked"), r.get("mine") in self.opened, r["role"], r["lane_opp"], r["mode"]["kind"], tuple(r.get("enemies") or ()), r.get("lane_opp_auto"),
+                tuple((x["enemy"], x["nivel"]) for x in r.get("mine_riesgos") or ()))
 
     def build(self, ctx):
         ui, r = self.ui, ctx["r"]
@@ -199,6 +201,9 @@ class MyPick(Section):
                 chip.pack(anchor="w", pady=(2, 0))
         except Exception:
             nucleo.log_exc("Aviso de parche en la selección")
+        for rk in (r.get("mine_riesgos") or [])[:2]:   # un campeón que pierde de verdad contra un rival visible (según miles de partidas): se avisa también al marcarlo
+            ui.lbl(c, "Ojo: " + asesor.texto_riesgo(ui.champs, cid, rk), 11, "warn", True, anchor="w", justify="left",
+                   wraplength=max(240, ctx["width"] - 110)).pack(anchor="w", pady=(0, 8))
         if not r.get("mine_locked") and cid not in self.opened:
             # marcado pero sin bloquear: puede cambiar, así que no se despliega su build entera (empujaba las recomendaciones fuera de la pantalla); un clic la abre
             more = ui.lbl(c, "▸ Ver su build y su enfrentamiento (aún sin confirmar)", 10, "info", True, anchor="w")
@@ -302,15 +307,16 @@ def ban_lists(r, mates):
 
 def ban_fill(r, mates):
     """(ideas, «peor te va», parche, quitados): las ideas y, hasta juntar tres, lo de tus partidas bajo el umbral (con 2 o más partidas), después lo del
-    parche y, solo si aún faltan, los rivales de una sola partida."""
+    parche y, solo si aún faltan, los de poca muestra (una sola partida, o «1 derrota de 2»: una anécdota que no desplaza al parche)."""
     ideas, threats, skipped = ban_lists(r, mates)
     mine = [x for x in r.get("ban_near") or [] if x[3] not in mates and x[3] not in {i[3] for i in ideas}]
-    near = [x for x in mine if x[2] >= 2][: max(0, 3 - len(ideas))]
+    firme = lambda x: x[2] >= 2 and x[2] - x[1] >= 2   # con 2 derrotas al menos: «1 derrota de 2» ya no cuenta como tuyo
+    near = [x for x in mine if firme(x)][: max(0, 3 - len(ideas))]
     used = {x[3] for x in near}
     pool = r.get("meta_spare") or r.get("meta_bans") or []
     threats = [x for x in pool if x[2] not in mates and x[2] not in used][: max(0, 3 - len(ideas) - len(near))]
     used |= {x[2] for x in threats}
-    near += [x for x in mine if x[2] < 2 and x[3] not in used][: max(0, 3 - len(ideas) - len(near) - len(threats))]
+    near += [x for x in mine if not firme(x) and x[3] not in used][: max(0, 3 - len(ideas) - len(near) - len(threats))]
     return ideas, near, threats, skipped
 
 

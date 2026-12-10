@@ -54,8 +54,9 @@ class Avisos:
         self._terminados(snap or {}, items)
         if "done" not in activos:
             self.pendientes = []
-        if "objetivos" in activos:
-            salen = sorted((k for k, _ in live.objective_due(snap) if k not in self.objetivos), key=lambda k: PRIORIDAD.index(k[0]))
+        permitidos = PRIORIDAD if "objetivos" in activos else tuple(t for t in PRIORIDAD if t in activos)   # «objetivos» = los cuatro; también se pueden dar uno a uno
+        if permitidos:
+            salen = sorted((k for k, _ in live.objective_due(snap) if k not in self.objetivos and k[0] in permitidos), key=lambda k: PRIORIDAD.index(k[0]))
             if salen:
                 self.objetivos.add(salen[0])
                 return salen[0][0]

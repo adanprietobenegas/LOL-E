@@ -20,6 +20,8 @@ class FlujoCompleto(unittest.TestCase):
         self.saved = [(m, n, getattr(m, n)) for m, ns in names.items() for n in ns]
         self.meta, asesor.META["data"] = asesor.META.get("data"), None
         nucleo._DIAG["last"] = ""
+        self.saved.append((motor.Motor, "pedir_cruce", motor.Motor.pedir_cruce))
+        motor.Motor.pedir_cruce = lambda self, r: None   # los cruces se bajan de Lolalytics en hilos: con red o sin ella, cuando llegan avisan y añaden un «show» a la traza (a ratos, según la velocidad)
 
     def tearDown(self):
         for m, n, v in getattr(self, "saved", []):
@@ -469,10 +471,12 @@ class BaneosSinHistorial(unittest.TestCase):
         import cliente_lcu
         import nucleo
         champs = {i: {"name": f"C{i}"} for i in range(1, 7)}
-        data = {"lanes": {"top": {1: {"wr": 55.0, "pr": 5.0}, 2: {"wr": 60.0, "pr": 0.1}, 3: {"wr": 53.0, "pr": 4.0},
-                                  4: {"wr": 49.0, "pr": 9.0}, 5: {"wr": 52.0, "pr": 1.5}, 6: {"wr": 54.0, "pr": 8.0}}}}
+        data = {"lanes": {"top": {1: {"wr": 55.0, "pr": 5.0, "games": 30000}, 2: {"wr": 60.0, "pr": 0.1, "games": 30000}, 3: {"wr": 53.0, "pr": 4.0, "games": 30000},
+                                  4: {"wr": 49.0, "pr": 9.0, "games": 30000}, 5: {"wr": 52.0, "pr": 1.5, "games": 30000}, 6: {"wr": 54.0, "pr": 8.0, "games": 30000},
+                                  7: {"wr": 58.0, "pr": 3.0, "games": 250}}}}
+        champs[7] = {"name": "C7"}
         out = asesor.meta_threats(champs, data, "TOP", {6}, 3)
-        self.assertEqual([c for _n, _w, c in out], [1, 3])                       # sin el elegido, sin los poco jugados y solo los que ganan más de lo que pierden
+        self.assertEqual([c for _n, _w, c in out], [1, 3])                       # sin el elegido, sin los poco jugados y solo los que ganan más de lo que pierden; el 7 (58 % con 250 partidas) no cuela
         self.assertEqual(asesor.meta_threats(champs, None, "TOP", set()), [])
         self.assertEqual(asesor.meta_threats(champs, data, "", set()), [])
 
@@ -670,9 +674,31 @@ class RepertorioConEmpates(unittest.TestCase):
         for orden in ([1, 2, 3], [3, 2, 1], [2, 1, 3]):
             season = {c: [11, 7] for c in orden}   # mismas partidas y victorias; solo cambia el orden de entrada
             yo = types.SimpleNamespace(ctx={"info": {"season": season}}, hist=hist, scope=ui_pool.SCOPES[0], sort=ui_pool.SORTS[0], ui=types.SimpleNamespace(champs=champs))
+            yo.scopes = lambda yo=yo: ui_pool.PoolPanel.scopes(yo)
             for sort in ui_pool.SORTS:
                 yo.sort = sort
                 self.assertEqual([r["cid"] for r in ui_pool.PoolPanel.rows(yo)][:2], [2, 3], f"{sort} con entrada {orden}")
+
+
+class RepertorioPorCola(unittest.TestCase):
+    def test_un_filtro_por_cada_tipo_de_cola_y_solo_cuenta_esa_cola(self):
+        """09/12/2026 (idea del usuario): separar Solo/Dúo de Flexible y del resto en el repertorio."""
+        import types, ui_pool
+        champs = {1: {}, 2: {}}
+        hist = [{"c": 1, "w": True, "t": 1, "q": 420}, {"c": 1, "w": False, "t": 2, "q": 420}, {"c": 2, "w": True, "t": 3, "q": 440},
+                {"c": 1, "w": True, "t": 4, "q": 450}]
+        yo = types.SimpleNamespace(ctx={"info": {"season": {}}}, hist=hist, scope="Solo/Dúo", sort=ui_pool.SORTS[0], ui=types.SimpleNamespace(champs=champs))
+        yo.scopes = lambda: ui_pool.PoolPanel.scopes(yo)
+        self.assertEqual(yo.scopes(), ["Grieta (temporada)", "Solo/Dúo", "Flexible", "ARAM", "Todos los modos"])
+        r = ui_pool.PoolPanel.rows(yo)
+        self.assertEqual([(x["cid"], x["g"], x["w"]) for x in r], [(1, 2, 1)], "solo las dos de Solo/Dúo, con el campeón 1")
+        yo.scope = "Flexible"
+        self.assertEqual([(x["cid"], x["g"]) for x in ui_pool.PoolPanel.rows(yo)], [(2, 1)])
+        yo.scope = "Todos los modos"
+        self.assertEqual(sorted((x["cid"], x["g"]) for x in ui_pool.PoolPanel.rows(yo)), [(1, 3), (2, 1)])
+        yo.scope = "Clash"          # un ámbito que ya no existe: vuelve a la temporada
+        ui_pool.PoolPanel.rows(yo)
+        self.assertEqual(yo.scope, "Grieta (temporada)")
 
 
 class BarraDeTuEquipo(unittest.TestCase):
@@ -786,6 +812,86 @@ class SeleccionesRaras(unittest.TestCase):
         r = self.ver(asesor.sanitize_session(SELECCION), {"id": 420, "group": "Solo/Dúo", "kind": "sr"})
         self.assertEqual((r["role"], r["turn"]), ("TOP", "pick"))
         self.assertTrue(r["cands"] and r["lane_opp"] == 157)
+
+
+class PedirCrucesDelRival(unittest.TestCase):
+    """`Motor.pedir_cruce`: baja los cruces del rival en segundo plano, avisa para recalcular y reintenta si fallan."""
+
+    def montar(self):
+        import types, motor
+        yo = types.SimpleNamespace(sel=motor.Seleccion(), champs={7: {"name": "Rival", "icon": "Rival"}})
+        return yo, lambda r: motor.Motor.pedir_cruce(yo, r)
+
+    def test_baja_los_cruces_una_vez_y_avisa_para_recalcular(self):
+        import matchups
+        yo, pedir = self.montar()
+        llamadas = []
+        antes, viejo = matchups.load, asesor.META.pop("dirty", None)
+        matchups.load = lambda cache, champ, lane: llamadas.append((champ["name"], lane)) or [1]
+        try:
+            for t in pedir({"vs_espera": [(7, "MIDDLE")]}):
+                t.join(5)
+            self.assertEqual(llamadas, [("Rival", "middle")])
+            self.assertTrue(asesor.META.pop("dirty", False))                  # el bucle recalculará la selección
+            self.assertIsNone(pedir({"vs_espera": [(7, "MIDDLE")]}))           # no se vuelve a pedir enseguida
+            self.assertIsNone(pedir({"vs_espera": None}))
+            self.assertIsNone(pedir({"vs_espera": [(999, "MIDDLE")]}))         # un campeón que no existe
+        finally:
+            matchups.load = antes
+            if viejo:
+                asesor.META["dirty"] = viejo
+
+    def test_si_falla_no_avisa_y_se_reintenta_pasado_un_rato(self):
+        import matchups, motor
+        yo, pedir = self.montar()
+        antes = matchups.load
+
+        def falla(*a):
+            raise RuntimeError("sin red")
+        matchups.load = falla
+        import types
+        from unittest import mock
+        propio = types.SimpleNamespace(META={})   # el aviso se mira en un META propio de `motor`: hilos del meta de otras pruebas, ya en marcha, escribían en el global y hacían fallar esto a ratos
+        parche = mock.patch.object(motor, "asesor", propio)
+        parche.start()
+        try:
+            for t in pedir({"vs_espera": [(7, "TOP")]}):
+                t.join(5)
+            self.assertFalse(propio.META.pop("dirty", False))                  # no hay datos nuevos: no recalcula en bucle
+            self.assertIsNone(pedir({"vs_espera": [(7, "TOP")]}))              # aún no toca
+            yo.sel.cruces_pedidos[(7, "TOP")] -= motor.REINTENTO_CRUCES + 1
+            for t in pedir({"vs_espera": [(7, "TOP")]}) or []:                 # ya sí
+                t.join(5)
+            self.assertEqual(len(yo.sel.cruces_pedidos), 1)
+        finally:
+            parche.stop()
+            matchups.load = antes
+
+
+class MetaCedeConTusPartidas(unittest.TestCase):
+    """10/12/2026 (experto en draft): con muchas partidas tuyas con un campeón, el meta (cómo le va a todos) pesa menos que lo que ya sabes de ti con él."""
+    def test_el_meta_pesa_menos_con_muchas_partidas_propias(self):
+        import copy
+        from cliente_falso import ClienteFalso, SELECCION
+        champs = core.load_champions()
+        s = copy.deepcopy(SELECCION)
+        P = core.load_player_data(ClienteFalso(), {})
+        conf = nucleo.load_conf()
+        conf["meta_enabled"] = True
+        viejo = asesor.META["data"]
+        asesor.META["data"] = {"lanes": {"top": {54: {"wr": 54.0, "pr": 5, "br": 1, "games": 60000, "d": 0}}}, "avg": {"top": 50}, "patch": "16.22", "tier": "emerald_plus"}
+        try:
+            for k in ("stats", "season"):
+                P[k].pop(54, None)
+            P["rstats"].pop((54, "TOP"), None)
+            sin = next(c for c in asesor.advise(s, champs, P, conf)["cands"] if c["cid"] == 54)["parts"]["meta"]
+            P["rstats"][(54, "TOP")] = (100, 40)
+            con = next(c for c in asesor.advise(s, champs, P, conf)["cands"] if c["cid"] == 54)["parts"]["meta"]
+        finally:
+            asesor.META["data"] = viejo
+        self.assertGreater(sin, 0)
+        self.assertLess(con, sin * 0.75)        # con 100 partidas cede más de una cuarta parte (≈ 39 %)
+        self.assertGreater(con, sin * 0.4)      # pero no desaparece
 
 
 class RivalElegidoAMano(unittest.TestCase):
@@ -980,3 +1086,42 @@ class EscrituraAlCliente(unittest.TestCase):
             if nombre not in ("cliente_lcu.py", "stats.py"):
                 self.assertNotIn("method=", t, f"{nombre} no debe hacer peticiones con método propio: usa cliente_lcu.escribir")
             self.assertNotIn('"DELETE"', t.replace('"WM_DELETE_WINDOW"', ""), f"{nombre}: LOL-E no borra nada del cliente")
+
+
+class RachaDelPerfil(unittest.TestCase):
+    def test_cuenta_las_derrotas_seguidas_de_verdad(self):
+        import ui_inicio
+        r = ui_inicio.racha_derrotas
+        self.assertEqual(r([True, True, False, False, False]), "Racha: 3 derrotas seguidas (de tus últimas 5)")
+        self.assertIn("4 derrotas", r([True, False, False, False, False]))                 # antes decía siempre 3
+        self.assertIn("5+ derrotas", r([False] * 5))                                       # llenan las 5: «5 o más»
+        self.assertEqual(r([False, False, True, False, False]), "")                        # dos seguidas: nada
+        self.assertEqual(r(None), "")
+
+
+class AvisoDePocoTiempo(unittest.TestCase):
+    def test_suena_una_vez_por_turno_y_solo_en_el_tuyo(self):
+        import types
+        from unittest import mock
+        import motor
+        import lol_advisor as core
+        m = motor.Motor.__new__(motor.Motor)
+        m.sel, m.conf = types.SimpleNamespace(prisa=None), {}
+        veces = []
+        ses = lambda t, en_curso=True: {"localPlayerCellId": 0, "timer": {"phase": "BAN_PICK", "adjustedTimeLeftInPhase": t},
+                                        "actions": [[{"actorCellId": 0, "type": "pick", "isInProgress": en_curso, "completed": False}]]}
+        with mock.patch.object(motor.core, "play_phase", lambda c, f: veces.append(f)):
+            m.aviso_prisa(ses(12000))                    # aún queda tiempo
+            m.aviso_prisa(ses(4800))
+            m.aviso_prisa(ses(3000))                     # ya sonó en este turno
+            self.assertEqual(veces, ["hurry"])
+            m.aviso_prisa(ses(3000, en_curso=False))     # no es tu turno
+            m.aviso_prisa({"localPlayerCellId": 0, "timer": {}, "actions": []})
+            self.assertEqual(veces, ["hurry"])
+            m.sel.prisa = None                           # selección nueva
+            m.aviso_prisa(ses(2000))
+            self.assertEqual(veces, ["hurry", "hurry"])
+
+    def test_apagado_de_fabrica(self):
+        import sounds
+        self.assertEqual(sounds.phase_cfg({}, "hurry")[0], sounds.NONE)

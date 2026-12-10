@@ -16,6 +16,20 @@ from ui_resumen_inicio import SummaryCard  # noqa: F401  (siguen siendo de este 
 
 
 # ------------------------------------------------------------------ pantalla de espera
+
+def racha_derrotas(form):
+    """«Racha: N derrotas seguidas», contando las últimas de tus 5 partidas (no solo «3»: con 4 o 5 decía 3), o "" si no llegan a 3. No es la de la sesión, que cuenta
+    desde que empezaste a jugar hoy (aviso de sesión): por eso lo dice así."""
+    n = 0
+    for w in reversed(list(form or [])):
+        if w:
+            break
+        n += 1
+    if n < 3:
+        return ""
+    return f"Racha: {n}{'+' if n >= len(form) else ''} derrotas seguidas (de tus últimas 5)"
+
+
 def rank_block(ui, parent, title, rk):
     box = ctk.CTkFrame(parent, fg_color=PAL["card2"], corner_radius=12)
     inner = ui.frame(box)
@@ -80,8 +94,9 @@ class ProfileCard(Section):
                          fg_color=PAL["good" if w else "bad"], text_color=ON_FILL).pack(side="left", padx=2)
         if not info.get("form"):
             ui.lbl(row, "—", 12, "dim").pack()
-        if info.get("form") and info["form"][-3:] == [False] * 3:
-            ui.lbl(right, "Llevas 3 derrotas seguidas", 10, "warn", True).pack(anchor=side, pady=(4, 0))
+        racha = racha_derrotas(info.get("form"))
+        if racha:
+            ui.lbl(right, racha, 10, "warn", True).pack(anchor=side, pady=(4, 0))
         grid = ui.frame(c)
         grid.pack(fill="x", pady=(12, 0))
         cols = 1 if narrow else 2

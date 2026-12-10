@@ -305,6 +305,19 @@ class HistorialContraElRival(unittest.TestCase):
                 with open(path, "w", encoding="utf-8") as f:
                     json.dump(data, f)
             self.assertEqual(rivals.lines(tmp, 92, "TOP", 6, "Riven"), ["Tu historial contra Riven en esta línea: 1 partida, 1 victoria, con este campeón."])
+            self.assertEqual(rivals.cuantas(tmp, 92, "TOP"), 1)          # < POCAS: la pantalla lo pinta tenue, por debajo del dato de miles de partidas
+            self.assertLess(rivals.cuantas(tmp, 92, "TOP"), rivals.POCAS)
+            self.assertEqual(rivals.cuantas(tmp, 500, "TOP"), 0)
+
+    def test_un_apoyo_no_ve_los_subditos_en_el_minuto_10(self):
+        import rivals
+        from unittest import mock
+        games = [{"id": 1, "o": 92, "r": "SUPPORT", "c": 6, "w": True, "q": 420}]
+        with mock.patch.object(rivals, "saved_games", lambda c: games), mock.patch.object(rivals.patrones, "load", lambda c: [{"gid": 1}]), \
+                mock.patch.object(rivals, "minute10", lambda a, o, r: (1, -281.0, 8.0)):
+            apoyo = rivals.lines("x", 92, "SUPPORT", 6, "Rell")
+        self.assertIn("de oro frente a él", apoyo[1])
+        self.assertNotIn("súbditos", apoyo[1])
 
     def test_sin_partidas_no_dice_nada(self):
         import rivals

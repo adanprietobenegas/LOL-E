@@ -94,7 +94,8 @@ class PartidaVivaMixin:
             return
         try:
             import sounds
-            activos = tuple(t for t, clave in (("objetivos", "objective_alert"), ("done", "done_alert"), ("buy", "buy_alert")) if self.conf.get(clave, True))
+            activos = tuple(t for t, clave in (("baron", "alert_baron"), ("drake", "alert_drake"), ("grubs", "alert_grubs"), ("herald", "alert_herald"),
+                                               ("done", "done_alert"), ("buy", "buy_alert")) if self.conf.get(clave, True))
             if not activos:
                 return
             if getattr(self, "avisos", None) is None:

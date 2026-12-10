@@ -1,6 +1,7 @@
 """El asesor: puntúa y ordena campeones, sugiere bans y rivales probables, y arma la recomendación de la selección a partir de lo que dice el cliente y de tus datos. Sin Tk ni red (solo cálculo). El estado del meta (`META`, `TRENDS`) vive aquí y lo rellena `lol_advisor.start_meta`."""
 import math, os, re, time
 import nucleo
+import matchups
 import meta as metamod
 import modos
 import params
@@ -150,6 +151,9 @@ def pocos_datos(allies, enemies, champs):
     return 1.0 - min(1.0, n / 6)
 
 
+META_CEDE, META_CEDE_K = 0.55, 40   # el meta pierde hasta un 55 % de su peso cuando tus partidas con el campeón son muchas (a las 40 partidas, un 27 %)
+
+
 def bonus_scale(fam):
     """Lo que no depende de ti (meta, composición del equipo, flexibilidad) pesa entero con un campeón que dominas y 0,4 con uno que no has tocado:
     una recomendación «para ti» no debe salir solo de lo que le falta al equipo o de lo que va bien en el meta."""
@@ -172,6 +176,11 @@ def fuentes_de_dano(ids, champs):
     return ad, ap
 
 
+def aguanta(c):
+    """Un campeón que de verdad aguanta daño (tanque o muy resistente), no solo uno con la «defensa» alta de Data Dragon (Karma, Zoe o Taliyah la tienen y no lo son)."""
+    return "Tank" in c["tags"] or _attr(c, "toughness", 0) >= 3
+
+
 HUECO = 0.6   # por debajo de esto un tipo de daño «no tiene fuente»: ni un mago de poco daño llega
 
 
@@ -189,8 +198,19 @@ def hueco_de_dano(ids, champs):
     return "", 0.0
 
 
-def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
-    """Puntos de un campeón y su desglose: {factor: puntos}. Todo sale de conf['weights'] y conf['params']."""
+EVIDENCIA, EVIDENCIA_K = 0.5, 30   # tus victorias pesan hasta un 50 % más cuanto más partidas respaldan la cifra (a las 30, un 25 %)
+
+
+FLEX_MIN = 0.15   # parte de las partidas que ha de tener una segunda línea para que el campeón cuente como flexible
+
+
+CRUCE_GLOBAL, CRUCE_K = 0.5, 300   # el cruce global pesa la mitad del peso «contra tu rival» con una diferencia de 4 pp o más y muchas partidas; con CRUCE_K partidas, la mitad de eso
+
+
+def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax, vsg=None, vso=()):
+    """Puntos de un campeón y su desglose: {factor: puntos}. Todo sale de conf['weights'] y conf['params']. `vsg`: cómo le va a cada campeón contra el rival de tu línea
+    según Lolalytics ({campeón: {wr, delta, games}}, ver `matchups.tabla_guardada`), o None si aún no se ha bajado. `vso`: [(probabilidad, tabla)] de los rivales
+    que PODRÍAN caer en tu línea cuando aún no se sabe cuál es (el cliente no da posiciones en las colas normales): cuentan con su probabilidad y a la mitad."""
     w, c, why = eff_weights(conf), champs[cid], []
     prior = getp(conf, "winrate_prior")
     parts = {}
@@ -211,7 +231,7 @@ def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
     else:
         g, wins = tg, tw
         rate = (wins + prior * mu) / (g + prior) if g + prior else mu
-    parts["winrate"] = w["winrate"] * (rate - 0.5) * 2 if g + prior else 0.0
+    parts["winrate"] = w["winrate"] * (rate - 0.5) * 2 * (1 + EVIDENCIA * g / (g + EVIDENCIA_K)) if g + prior else 0.0   # con muchas partidas lo tuyo vale más: ya no es una racha
     if g:
         why.append(f"{wins}/{g} victorias")
     fit = role_fit(c, role, cid, conf)
@@ -247,10 +267,13 @@ def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
     k = bonus_scale(fam)
     parts["comp"] = w["comp"] * (1 - 0.3 * pd) * (comp * k if comp > 0 else comp * (1 - 0.5 * fam))   # lo que sumas por la composición, según lo familiar; lo que restas, menos si lo dominas
     jugadas = sum(1 for r in ("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "SUPPORT") if P["rstats"].get((cid, r), (0, 0))[0] > 0)
-    if pend >= 2 and len(c.get("pos", [])) >= 2 and jugadas >= 2:  # quedan picks rivales: uno flexible no revela tu línea (solo si ya lo has jugado en más de una)
+    reparto = [lane_share(cid, r) for r in ("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "SUPPORT")]
+    flex_real = sum(1 for x in reparto if x >= FLEX_MIN) >= 2 if sum(reparto) else True   # si el meta dice cómo se reparte, la segunda línea tiene que jugarse de verdad (sin dato, vale lo de Meraki)
+    if pend >= 2 and len(c.get("pos", [])) >= 2 and jugadas >= 2 and flex_real:  # quedan picks rivales: uno flexible no revela tu línea (solo si ya lo has jugado en más de una)
         parts["comp"] += w["comp"] * (1 - 0.3 * pd) * 0.3 * k; why.append("elección flexible")
-    ebal = sum(lean(champs[e]) for e in enemies if e in champs)
-    if ebal > 1.0 and c["info"]["defense"] >= 7:
+    en_vistos = [e for e in enemies if e in champs]
+    ead, eap = fuentes_de_dano(en_vistos, champs) if len(en_vistos) >= 3 else (0.0, 0.0)   # con 3 o más rivales vistos y su daño ponderado, no con dos
+    if ead - eap > 1.0 and aguanta(c):
         parts["comp"] += w["comp"] * (1 - 0.3 * pd) * 0.5 * k; why.append("resiste su daño físico")
     parts["counter"] = 0.0
     if lane_opp:  # tu historial contra el rival de tu linea
@@ -259,7 +282,70 @@ def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax):
             kc = 8   # peso del campeón en general: una sola partida contra ese rival mueve poco (1/1 ≈ +0,3 en lugar de +1,0) y no cuenta dos veces lo que ya está en tus victorias
             parts["counter"] = w["counter"] * ((mw + kc * rate) / (mg + kc) - rate) * 2
             why.append(f"contra {champs[lane_opp]['name']}: {mw}/{mg}")
+    g_ = (vsg or {}).get(cid)
+    if lane_opp and g_:   # el cruce según miles de partidas de todos: la diferencia sobre lo que ese campeón gana de media (no su tasa, que ya está en el meta)
+        ef = g_.get("cruce", g_["delta"])   # el efecto del cruce sin la fuerza del rival (Δ2): contra uno flojo todos parecen buenos y todos saturarían
+        parts["counter"] += CRUCE_GLOBAL * w["counter"] * max(-1.0, min(1.0, ef / 4)) * g_["games"] / (g_["games"] + CRUCE_K)
+        if g_["games"] >= 300 and abs(ef) >= 2:
+            why.append((f"buen cruce contra {champs[lane_opp]['name']}" if ef > 0 else f"mal cruce contra {champs[lane_opp]['name']}") + f" ({ef:+.1f} pp)".replace(".", ","))
+    elif not lane_opp:
+        for p_, tabla in vso:   # rival de línea aún sin saber: lo que podría tocarte, según lo probable que sea y a la mitad de peso
+            x = (tabla or {}).get(cid)
+            if x:
+                parts["counter"] += 0.5 * CRUCE_GLOBAL * w["counter"] * p_ * max(-1.0, min(1.0, x.get("cruce", x["delta"]) / 4)) * x["games"] / (x["games"] + CRUCE_K)
     return sum(parts.values()), why, parts
+
+
+def cruce_global(champs, lane_opp, role):
+    """Cómo le va a cada campeón contra `lane_opp` en tu línea (Lolalytics), solo con lo ya descargado; None si no hay nada guardado. Aparte para poder sustituirlo en las pruebas."""
+    lane = matchups.LANES.get(role)
+    try:
+        return matchups.tabla_guardada(champs, lane_opp, lane, nucleo.CACHE) if lane else None
+    except Exception:   # una caché estropeada no debe tumbar la recomendación entera: sin cruce global y listo
+        nucleo.soft_fail("Cruces globales guardados")
+        return None
+
+
+PROB_MIN = 0.15   # probabilidad mínima de que un rival caiga en tu línea para tenerlo en cuenta
+RIESGO_CRUCE = -1.5   # y además el efecto del cruce (Δ2, sin la fuerza del rival) ha de ser al menos así de malo, en puntos
+RIESGO_WR, RIESGO_PARTIDAS = 48.0, 200   # un cruce se avisa si el campeón gana menos de esto con al menos estas partidas y el margen de error no incluye el 50 %
+
+
+def prob_en_mi_linea(champs, e, role):
+    """Probabilidad (0 a 1) de que el rival `e` juegue en tu línea, por cómo se reparten sus partidas este parche; sin meta, por sus posiciones (solo una: 0,8; entre varias: 0,3)."""
+    sh = lane_share(e, role)
+    if sh:
+        return sh
+    pos = champs[e].get("pos") or []
+    return 0.0 if not pos or role not in pos else 0.8 if len(pos) == 1 else 0.3
+
+
+def riesgos_de_cruce(champs, cid, lane_opp, guessed, tablas):
+    """Rivales visibles contra los que `cid` pierde de verdad (según miles de partidas de Lolalytics): [{enemy, p, wr, games, nivel}], los más seguros primero. `tablas`:
+    {rival: (probabilidad de que caiga en tu línea, {campeón: fila} de `matchups.tabla_guardada`)}. `nivel`: «linea» (tu rival de línea), «probable» (lo más probable)
+    o «posible»."""
+    out = []
+    for e, (p_, tabla) in tablas.items():
+        x = (tabla or {}).get(cid)
+        if not x or x["games"] < RIESGO_PARTIDAS or x["wr"] >= RIESGO_WR or matchups.veredicto(x["wr"], x["games"]) != "desfavorable":
+            continue
+        if x.get("cruce", x["delta"]) > RIESGO_CRUCE:   # perder contra un rival fuerte (Thresh, Leona…) no es un mal cruce: solo cuenta lo que pierde por encima de lo que explica su fuerza
+            continue
+        nivel = ("probable" if guessed else "linea") if e == lane_opp else "posible"
+        out.append({"enemy": e, "p": p_, "wr": x["wr"], "games": x["games"], "nivel": nivel})
+    out.sort(key=lambda r: (-r["p"], r["wr"]))
+    return out
+
+
+def texto_riesgo(champs, cid, rk):
+    """La frase del aviso de cruce para la pantalla."""
+    yo, el = champs[cid]["name"], champs[rk["enemy"]]["name"]
+    wr, n = f"{rk['wr']:.1f}".replace(".", ","), f"{rk['games']:,}".replace(",", ".")
+    if rk["nivel"] == "linea":
+        return f"{el}, tu rival de línea, es un mal cruce para {yo}: {yo} gana solo el {wr} % en {n} partidas."
+    if rk["nivel"] == "probable":
+        return f"{el} es lo más probable que te toque en la línea y {yo} lo tiene difícil: gana solo el {wr} % en {n} partidas."
+    return f"{el} podría tocarte en la línea (juega ahí el {round(rk['p'] * 100)} % de sus partidas) y {yo} gana solo el {wr} % contra él ({n} partidas)."
 
 
 def ban_suggestions(champs, P, taken, n, conf=None, role=""):
@@ -269,7 +355,7 @@ def ban_suggestions(champs, P, taken, n, conf=None, role=""):
     src = {o: v for (r_, o), v in (P.get("oppr") or {}).items() if r_ == role} if role and P.get("oppr") else P["opp"]
     cand = [(l, g, o) for o, (g, l) in src.items()
             if g >= mg and l / g >= ml and o in champs and o not in taken]
-    cand.sort(reverse=True)
+    cand.sort(key=lambda x: (-(x[0] + 2) / (x[1] + 4), -x[1], x[2]))   # derrotas contraídas hacia la mitad (centrada en 0,5): 2/2 no va por delante de 4/5
     return [(champs[o]["name"], g - l, g, o) for l, g, o in cand[:n]]
 
 
@@ -277,10 +363,12 @@ def ban_near(champs, P, taken, role="", n=8):
     """Cuando nadie llega al umbral de `ban_suggestions`: contra quién peor te va en tu línea (has perdido al menos la mitad), aunque sean pocas partidas.
     Mismo formato: (nombre, victorias, partidas, id)."""
     src = {o: v for (r_, o), v in (P.get("oppr") or {}).items() if r_ == role} if role and P.get("oppr") else P.get("opp") or {}
-    cand = sorted(((l / g, l, g, o) for o, (g, l) in src.items() if g and l and l / g >= .5 and o in champs and o not in taken), reverse=True)
+    cand = sorted(((l / g, l, g, o) for o, (g, l) in src.items() if g and l and l / g >= .5 and o in champs and o not in taken),
+                  key=lambda x: (-(x[1] + 2) / (x[2] + 4), -x[2], x[3]))   # con la tasa contraída (centrada en 0,5): 4/6 por delante de 1/1
     return [(champs[o]["name"], g - l, g, o) for _r, l, g, o in cand[:n]]
 
 
+META_THREAT_GAMES = 1000   # partidas mínimas de un campeón en la línea para sugerirlo como amenaza
 META_THREAT_PR = 2.0   # % de uso mínimo en la línea para sugerirlo como amenaza (con menos, es una rareza con pocas partidas)
 
 
@@ -290,9 +378,11 @@ def meta_threats(champs, meta_data, role, taken, n=3):
     rows = ((meta_data or {}).get("lanes") or {}).get(metamod.LANES.get(role, ""), {})
     if not rows:
         return []
-    cand = sorted(((v["wr"], cid) for cid, v in rows.items() if cid in champs and cid not in taken and (v.get("pr") or 0) >= META_THREAT_PR and v.get("wr", 0) > 50),
-                  reverse=True)
-    return [(champs[cid]["name"], wr, cid) for wr, cid in cand[:n]]
+    # con la tasa contraída según la muestra y ponderada por cuánto se juega: 56,5 % con 260 partidas no pasa por delante de 53 % con 40.000
+    cand = sorted(((((meta_adjust(v["wr"], v.get("games") or 0) - 50) * (v.get("pr") or 0)), v["wr"], cid) for cid, v in rows.items()
+                   if cid in champs and cid not in taken and (v.get("pr") or 0) >= META_THREAT_PR and v.get("wr", 0) > 50
+                   and (v.get("games") or 0) >= META_THREAT_GAMES and meta_adjust(v["wr"], v.get("games") or 0) > 50), reverse=True)
+    return [(champs[cid]["name"], wr, cid) for _s, wr, cid in cand[:n]]
 
 
 def my_turn(session):
@@ -328,7 +418,7 @@ def situaciones(cands, allies, champs, n=3, enemies=()):
     if len(en) >= 3:   # los rivales no hacen un tipo de daño (ninguna fuente de verdad): toda la defensa de ese tipo que compres rinde frente a todo su daño
         ehole, ehs = hueco_de_dano(en, champs)
         if ehole and ehs >= 0.5:
-            picks = [c["cid"] for c in pool if champs[c["cid"]]["info"]["defense"] >= 7][:n]
+            picks = [c["cid"] for c in pool if aguanta(champs[c["cid"]])][:n]
             if picks:
                 que, defensa = ("mágico", "la armadura") if ehole == "mag" else ("físico", "la resistencia mágica")
                 out.append({"clave": "rivales_fisicos" if ehole == "mag" else "rivales_magicos", "cids": picks,
@@ -586,6 +676,8 @@ def _advise(session, champs, P, conf, mode):
     forced = conf.get("_opp") or 0   # rival elegido a mano en la ventana (clave con «_»: no se guarda en config.json)
     if forced and forced in enemies:
         lane_opp = forced   # las puntuaciones («contra tu rival», afinidad, orden) se calculan contra ese
+        if guessed and guessed != forced:
+            guessed = 0     # lo elegido a mano no es una suposición
     bans = [b for b in session["bans"]["myTeamBans"] + session["bans"]["theirTeamBans"] if b]
     taken = set(allies) | set(enemies) | set(bans)
     if mode["kind"] == "other":  # Arena, Swiftplay...: no tiene sentido recomendar nada
@@ -601,9 +693,19 @@ def _advise(session, champs, P, conf, mode):
     strong, weak = getp(conf, "meta_strong"), getp(conf, "meta_weak")
     lane_key = {"TOP": "top", "JUNGLE": "jungle", "MIDDLE": "middle", "BOTTOM": "bottom", "SUPPORT": "support"}.get(role)
     ens, als = comp_stats(enemies, champs, True), comp_stats(allies, champs)
+    # los cruces de Lolalytics contra el rival de tu línea (o, si aún no se sabe cuál es, contra los que podrían serlo), solo si ya se han bajado: si no, el motor los pide y se recalcula al llegar
+    en_juego = {}
+    if role and mode["kind"] == "sr":
+        if lane_opp:
+            en_juego[lane_opp] = 1.0 if not guessed else 0.8
+        else:
+            en_juego = {e: p_ for e in enemies if e in champs and (p_ := prob_en_mi_linea(champs, e, role)) >= PROB_MIN}
+    tablas = {e: (p_, cruce_global(champs, e, role)) for e, p_ in en_juego.items()}
+    vsg = tablas[lane_opp][1] if lane_opp in tablas else None
+    vso = [(p_, t) for e, (p_, t) in tablas.items() if e != lane_opp and t]
     ranked = []
     for cid in pool:
-        sc, why, parts = score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax)
+        sc, why, parts = score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax, vsg, vso)
         off = is_off_role(champs, cid, role, P, conf)
         syn = synergy.synergy_for(champs, cid, allies, P["pairs"], lean, role, getp(conf, "pair_games"), ally_roles)
         m = metamod.get(META["data"], role, cid) if use_meta else None
@@ -612,6 +714,7 @@ def _advise(session, champs, P, conf, mode):
             n_m = m.get("games") or 0
             wr_adj = meta_adjust(m["wr"], n_m)   # con pocas partidas se acerca a lo esperable para esa muestra (ver meta_adjust)
             parts["meta"] = w.get("meta", 0) * (1 + 0.3 * pocos_datos(allies, enemies, champs)) * max(-1.0, min(1.0, (wr_adj - 50) / 4))
+            parts["meta"] *= 1 - META_CEDE * (lambda g_: g_ / (g_ + META_CEDE_K))(champ_record(P, cid, role)[0])   # con muchas partidas tuyas con él, ya sabes cómo te va: el meta (cómo le va a todos) cede
             if parts["meta"] > 0:
                 parts["meta"] *= bonus_scale(familiarity(P, cid, mmax))   # el meta suma menos si no conoces el campeón (restar por débil no cambia)
             if wr_adj >= strong:
@@ -625,6 +728,8 @@ def _advise(session, champs, P, conf, mode):
         if cid in hovered:
             why.insert(0, "un aliado lo está marcando")
         parts["synergy"] = w.get("synergy", 0) * syn["score"]
+        if parts["synergy"] > 0:
+            parts["synergy"] *= bonus_scale(familiarity(P, cid, mmax))   # como el meta y la composición: lo que no depende de ti suma menos con un campeón que no has tocado
         why = why + syn["why"]
         parts["off_role"] = -8.0 if off else 0.0
         if off and "fuera de tu rol" not in why:
@@ -642,6 +747,11 @@ def _advise(session, champs, P, conf, mode):
                       "build": build_tips(champs[cid], ens, als)})
     res = _result(session, champs, P, conf, mode, role, allies, enemies, lane_opp, bans, taken | hovered | ({my_champion(session)[0]} - {0}), cands, ens, als)
     res["situaciones"] = situaciones(cands, allies, champs, enemies=enemies)   # alternativas según lo que le falta al equipo (vacío si no le falta nada)
+    res["vs_espera"] = [(e, role) for e, (_p, t) in tablas.items() if t is None]   # lo que falta por bajar para puntuar y avisar de los cruces
+    for c in res["cands"]:   # el aviso de «mal cruce» de todos: la pantalla puede reordenarlos (meta, sinergia…) o enseñar más de los primeros
+        c["riesgos"] = riesgos_de_cruce(champs, c["cid"], lane_opp, bool(guessed), tablas)
+    mine = res.get("mine")
+    res["mine_riesgos"] = riesgos_de_cruce(champs, mine, lane_opp, bool(guessed), tablas) if mine in champs else []
     res["lane_opp_auto"] = auto_opp   # la ventana lo necesita para ofrecer «Auto» aunque estés viendo otro rival
     res["lane_opp_guess"] = bool(guessed)   # es una suposición: la pantalla lo dice
     return res
@@ -659,7 +769,7 @@ def why_kind(w):
     m = re.search(r"(\d+)/(\d+)", w)
     if m and ("victorias" in w or w.startswith("contra ")):
         return "good" if int(m.group(1)) * 2 >= int(m.group(2)) else "bad"
-    if w in ("fuera de tu rol", "meta débil"):
+    if w in ("fuera de tu rol", "meta débil") or w.startswith("mal cruce"):
         return "bad"
     return "info" if w.startswith("maestría") else "good"
 

@@ -48,7 +48,7 @@ def summary_rows(a, adv, goal_result, goal_text):
         rows.append(("LO MEJOR", junta("good"), "good"))
     bad = [x["title"] for x in adv or [] if x.get("tone") == "bad"]
     if bad:
-        rows.append(("A MEJORAR", bad[0], "warn"))   # una sola cosa: la que más pesó
+        rows.append(("PARA PULIR" if a.get("win") else "A MEJORAR", bad[0], "warn"))   # una sola cosa: la que más pesó
     next_ = goal_result[1] if goal_result else goal_text
     if next_:
         rows.append(("PARA LA SIGUIENTE", next_, "acc"))
@@ -65,7 +65,7 @@ def low_vision_note(cmp):
     return f"Además, tu visión fue de {f(vp[0])} por minuto, menos de la mitad de tu media ({f(vp[1])})."
 
 
-def summary_columns(adv, goal_result, goal_text, extra=""):
+def summary_columns(adv, goal_result, goal_text, extra="", win=False):
     """Las columnas que acompañan al resultado en la ventana ancha: [(rótulo, titular, detalle, color)]. El objetivo (cumplido o no, o el de la
     siguiente) y UNA cosa a mejorar; si falta alguna de las dos, entra «Lo mejor»."""
     def sentence(t):
@@ -78,7 +78,7 @@ def summary_columns(adv, goal_result, goal_text, extra=""):
         cols.append(("PARA LA SIGUIENTE", "Tu objetivo", sentence(goal_text), "acc"))
     bad = next((x for x in adv or [] if x.get("tone") == "bad"), None)
     if bad:
-        cols.append(("A MEJORAR", bad["title"], (bad.get("detail", "") + (" " + extra if extra else "")).strip(), "warn"))
+        cols.append(("PARA PULIR" if win else "A MEJORAR", bad["title"], (bad.get("detail", "") + (" " + extra if extra else "")).strip(), "warn"))
     good = [x for x in adv or [] if x.get("tone") == "good"]
     good.sort(key=lambda x: not x.get("detail"))   # primero los que traen explicación: una tarjeta sin texto no dice nada
     if good and len(cols) < 2:
@@ -290,7 +290,7 @@ class AnalysisView(TablasDelAnalisis, GraficosDelAnalisis):
             extra = low_vision_note(self.average()[1])
         except Exception:
             extra = ""
-        cols = summary_columns(adv, *self.goal_now(a), extra=extra)
+        cols = summary_columns(adv, *self.goal_now(a), extra=extra, win=bool(a.get("win")))
         grid = ui.frame(host)
         grid.pack(fill="x")
         ui.reg("analisis.resumen", grid)

@@ -479,6 +479,42 @@ class AvisoDeCompra(unittest.TestCase):
             self.assertEqual(len(veces), 2)                                           # desactivado: silencio
 
 
+class ObjetoDeSalida(unittest.TestCase):
+    def test_al_empezar_se_propone_el_objeto_de_salida_y_no_suena_la_compra(self):
+        import ui_live
+        items = {1101: {"n": "Cachorro de Lobo"}, 2003: {"n": "Poción de vida"}, 3078: {"n": "Fuerza de trinidad"}}
+        st = {"items": {"start": [1101, 2003]}}
+        res = {"id": 3078, "upcoming": [1, 2, 3, 4, 5], "parked": []}
+        h = ui_live.inicio_hint(st, [], {"t": 27}, items, res)
+        self.assertIn("Cachorro de Lobo + Poción de vida", h[0])
+        self.assertEqual(h[1:3], (1101, False))                                           # el icono es el de salida y nunca «ya puedes comprarlo»
+        self.assertEqual(h[3], [3078, 1, 2, 3])                                           # después, lo de siempre
+        self.assertIsNone(ui_live.inicio_hint(st, [1101], {"t": 27}, items, res))         # si ya llevas uno de salida, nada
+        self.assertIsNone(ui_live.inicio_hint(st, [], {"t": 400}, items, res))            # pasado el inicio, tampoco
+        self.assertIsNone(ui_live.inicio_hint({"items": {}}, [], {"t": 27}, items, res))  # sin objeto de salida en la build, nada
+
+
+class AvisosUnoAUno(unittest.TestCase):
+    def test_cada_objetivo_se_silencia_por_separado(self):
+        import avisos, live
+        from unittest import mock
+        a = avisos.Avisos()
+        due = [(("drake", 1), 20), (("herald", 1), 25)]
+        with mock.patch.object(live, "objective_due", lambda snap: due):
+            self.assertEqual(a.elegir({"t": 100}, None, None, ("herald", "done")), "herald")   # sin el dragón: solo suena el Heraldo
+            self.assertEqual(a.elegir({"t": 101}, None, None, ("herald", "done")), None)       # y el dragón no se acumula
+            self.assertEqual(a.elegir({"t": 102}, None, None, ("drake",)), "drake")            # al activarlo, suena
+            b = avisos.Avisos()
+            self.assertEqual(b.elegir({"t": 100}, None, None, ("objetivos",)), "drake")        # la forma antigua sigue valiendo: los cuatro
+
+    def test_apagar_los_objetivos_antiguos_apaga_los_cuatro(self):
+        import nucleo
+        s = nucleo.migrate_conf({"conf_v": 2, "objective_alert": False})
+        self.assertFalse(any(s[k] for k in ("alert_baron", "alert_drake", "alert_grubs", "alert_herald")))
+        s = nucleo.migrate_conf({"conf_v": 2})
+        self.assertNotIn("alert_baron", s)                                                     # sin apagar nada, valen los de fábrica (activados)
+
+
 class UnSoloAvisoCadaVez(unittest.TestCase):
     """`winsound` corta el sonido anterior: en cada lectura suena como mucho uno, y lo que se aplaza sale en la siguiente."""
     ITEMS = {1001: {"n": "Botas", "g": 300, "t": ["Boots"], "into": [3006]},
@@ -892,6 +928,14 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertEqual(g(mk(eq(20, 30000, 0), eq(10, 24000, 2)))[1], "warn")       # dos a favor y una en contra: pesa una sola
         self.assertEqual(g(mk(eq(3, 2000, 0), eq(2, 1500, 0)))[1], "warn")           # muy pronto: sin datos con peso
         self.assertEqual(g(mk(eq(20, 30000, 3), eq(10, 24000, 1), vistos=False))[1], "good")   # sin ver los objetos rivales, el oro no cuenta; bajas y torres sí
+        obj = lambda d, h, g_, br=0: {"kills": 10, "value": 24000, "towers": 1, "dragons": d, "heralds": h, "grubs": g_, "barons": br}
+        self.assertEqual(g(mk(obj(0, 0, 0), {**obj(3, 1, 3), "towers": 2}))[1], "bad")        # torres y objetivos en contra, oro y bajas iguales: ya no es «igualada»
+        self.assertEqual(g(mk(obj(1, 0, 0), obj(2, 0, 0)))[1], "warn")                       # un dragón de diferencia es ruido
+        self.assertEqual(g(mk({**obj(0, 0, 0), "towers": 2}, obj(0, 0, 0, 1)))[1], "warn")   # un Barón en contra (2) compensa una torre a favor
+        pronto = lambda a, b, t: {**mk(a, b), "t": t}
+        self.assertEqual(g(pronto(eq(8, 10600, 0), eq(7, 10000, 0), 480))[1], "warn")                                      # +600 de oro, una baja: nada
+        self.assertEqual(g(pronto({**eq(7, 10000, 1)}, {**eq(5, 10000, 0)}, 600))[1], "warn")                              # 7-5 (16,7 %) y una torre pronto: ni bajas ni torre
+        self.assertEqual(g(pronto({**eq(10, 12000, 2)}, {**eq(5, 10000, 0)}, 600))[1], "good")                             # 5 bajas, 2 torres y +2.000 de oro: sí
         self.assertIsNone(g({"teams": {}}))
         self.assertIsNone(g(None))
 
@@ -899,7 +943,11 @@ class PartidaEnVivo(unittest.TestCase):
         pl = lambda *r: [{"team": "CHAOS", "dead": d, "respawn": s, "pos": p} for d, s, p in r]
         snap = lambda players, t=600: {"mode": "CLASSIC", "me_team": "ORDER", "t": t, "players": players, "teams": {}}
         w = self.live.window_note
-        self.assertIn("3 rivales muertos", w(snap(pl((True, 34, "TOP"), (True, 20, "MIDDLE"), (True, 10, "BOTTOM")))))
+        self.assertIn("3 rivales muertos", w(snap(pl((True, 34, "TOP"), (True, 20, "MIDDLE"), (True, 14, "BOTTOM")))))
+        self.assertIn("el primero revive en 14 s", w(snap(pl((True, 34, "TOP"), (True, 20, "MIDDLE"), (True, 14, "BOTTOM")))))        # cuenta hasta que revive el primero, no el último
+        self.assertEqual(w(snap(pl((True, 34, "TOP"), (True, 20, "MIDDLE"), (True, 6, "BOTTOM")))), "")                                 # el primero revive enseguida
+        aliados = [{"team": "ORDER", "dead": True, "respawn": 25, "pos": "TOP"}, {"team": "ORDER", "dead": True, "respawn": 20, "pos": "MIDDLE"}]
+        self.assertEqual(w(snap(pl((True, 30, "TOP"), (True, 20, "MIDDLE")) + aliados)), "")                                              # 2-2: ni ventaja
         self.assertIn("su jungla", w(snap(pl((True, 30, "JUNGLE"), (True, 20, "MIDDLE")))))
         self.assertEqual(w(snap(pl((True, 30, "TOP"), (False, 0, "MIDDLE")))), "")          # solo uno
         self.assertEqual(w(snap(pl((True, 10, "TOP"), (True, 9, "MIDDLE")))), "")           # reaparecen enseguida
@@ -975,8 +1023,12 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertEqual(self.live.damage_split({"ad": 6900, "ap": 3100}), (69, 31))
         self.assertIsNone(self.live.damage_split({"ad": 900, "ap": 500}))                      # con poco oro no hay barra
         self.assertEqual(self.live.duel_note({"value": 5000}, {"value": 5300}), "")             # ruido
+        self.assertEqual(self.live.duel_note({"value": 1000}, {"value": 1700}), "")             # 700 de oro: quién compró el último componente
         self.assertEqual(self.live.duel_note({"value": 5000}, {"value": 0}), "")                # rival sin ver
         self.assertEqual(self.live.duel_note({"value": 8000}, {"value": 5000}), "Tú vas por delante en objetos.")
+        self.assertTrue(self.live.duel_note_good(self.live.duel_note({"value": 8000}, {"value": 5000})))       # verde: es buena noticia
+        self.assertFalse(self.live.duel_note_good(self.live.duel_note({"value": 5000}, {"value": 8000})))      # rojo: va por delante él
+        self.assertFalse(self.live.duel_note_good(""))
 
     def test_datos_incompletos_no_rompen(self):
         self.assertIsNone(self.live.summarize({}, self.champs))

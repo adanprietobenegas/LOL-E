@@ -107,6 +107,9 @@ ses = {'localPlayerCellId': 0,
 if os.environ.get("LOLE_ALIADOS"):   # ids de campeón de tus cuatro aliados (separados por comas), p. ej. para ver «Según tu equipo» con un equipo sin daño mágico
     for _celda, _cid in zip(ses["myTeam"][1:], os.environ["LOLE_ALIADOS"].split(",")):
         _celda["championId"] = int(_cid)
+if os.environ.get("LOLE_CRUCE"):   # para ver el «Ojo» de mal cruce: todos los campeones pierden (43,5 %) contra cualquier rival, con partidas de sobra
+    import asesor as _asesor
+    _asesor.cruce_global = lambda champs, e, role: {c: {"cid": c, "wr": 43.5, "delta": -5.0, "cruce": -4.0, "games": 2400} for c in champs}
 aram = {"localPlayerCellId": 0, "myTeam": [{"cellId": 0, "championId": 103}, {"cellId": 1, "championId": 64}, {"cellId": 2, "championId": 222}],
         "theirTeam": [], "benchChampions": [{"championId": 1}, {"championId": 51}, {"championId": 69}, {"championId": 99}],
         "bans": {"myTeamBans": [], "theirTeamBans": []}, "timer": {"phase": "BAN_PICK", "adjustedTimeLeftInPhase": 40000, "totalTimeInPhase": 60000}, "actions": []}
@@ -368,6 +371,7 @@ PASOS = [
     ("10b_salto_a_jugadores", lambda: getattr(ui.game_view, "jump_roster", lambda: print("sin enlace (ventana ancha)", flush=True))(), 1500),
     ("10c_partida_en_vivo", lambda: (ui.ctx["plan"].__setitem__("opp", next(c for c, v in champs.items() if v["name"] == "Darius")),   # tu rival de línea: el de la muestra
                                      ui.live(__import__("live").summarize(__import__("cliente_falso").live_sample(), champs))), 3000),
+    ("10c2_vivo_apoyo", lambda: _vivo_apoyo(), 3000),   # como apoyo: visión y asistencias frente a tu rival en vez de nivel y súbditos; el estado cuenta también los objetivos
     ("10d_vivo_compra", lambda: ui.live(__import__("live").summarize(__import__("cliente_falso").live_sample(), champs)), 3500),   # 2.ª lectura: ya con la build cargada
     ("10g_vivo_saltado", lambda: boton("Saltar este"), 1500),   # el siguiente objeto pasa a ser el objetivo, con «Volver al orden»
     ("10h_vivo_a_medias", lambda: (boton("Volver al orden"), ui.live(vivo_aparcado())), 2500),   # una pieza aparcada (Chaleco de zarzas)
@@ -399,7 +403,8 @@ PASOS = [
     ("17e_pl_90_dias", lambda: (ui.set_page("Asesor"), ui.idle(asesor.player_info(P), "Conectado al cliente. Entra en una cola cuando quieras."),
                         ui.root.after(900, lambda: (ui.idle_secs[6].switch("Rango y logros"), ui.root.after(500, lambda: ui.idle_secs[6].lp_chart.set_range("90 días"))))), 3500),   # el tramo cambia el eje
     ("18_repertorio", lambda: ui.set_page("Repertorio"), 4500),
-    ("18b_repertorio_detalle", lambda: (ui.pool_view.panel.__setattr__("dtab", "Partidas"), ui.pool_view.panel.render()), 3000),
+    ("18a_repertorio_por_cola", lambda: (ui.set_page("Repertorio"), ui.pool_view.panel.set_scope("Solo/Dúo")), 4000),   # el filtro de un tipo de cola (solo lo guardado)
+    ("18b_repertorio_detalle", lambda: (ui.pool_view.panel.set_scope("Grieta (temporada)"), ui.pool_view.panel.__setattr__("dtab", "Partidas"), ui.pool_view.panel.render()), 3000),
     ("19_seleccion_contra_rival", lambda: (push(ses), ui.players(team), ui.root.after(2500, lambda: ui.recs.set_tab("Contra rival"))), 6000),
     ("20_datos_abierto", lambda: (abrir_pliegues(), ui.set_page("Datos"), ui.refresh_current(True)), 5000),
     ("21_historial_filtros", lambda: (ui.set_page("Historial"), ui.refresh_current(True)), 5000),
@@ -420,7 +425,22 @@ PASOS = [
                                          ui.root.after(900, lambda: (ui.idle_secs[6].switch("Rango y logros"), ui.root.after(400, lambda: ui.idle_secs[6].toggle("lp"))))), 4000),
     ("16_ajustes", lambda: (ui.set_page("Asesor"), ui.open_dock()), 4500),
     ("16b_ajustes_buscar", lambda: (ui.dock_finder.insert(0, "sonido"), ui.dock_refilter()), 2500),
+    ("16c_ajustes_avisos", lambda: (ui.dock_finder.delete(0, "end"), ui.dock_finder.insert(0, "avisos de la partida"), ui.dock_refilter()), 2500),   # los seis interruptores de avisos, cada uno con su ▶
 ]
+def _vivo_apoyo():
+    """La misma lectura en vivo, pero siendo apoyo: pone visión a ti y a tu rival, y objetivos claramente en contra."""
+    ui.ctx["plan"]["role"] = "SUPPORT"
+    snap = __import__("live").summarize(__import__("cliente_falso").live_sample(), champs)
+    for p in snap["players"]:
+        if p["me"]:
+            p["ward"] = 41.0
+        elif p["team"] != snap["me_team"]:
+            p["ward"] = 28.0
+    for k, tm in snap["teams"].items():
+        tm.update({"dragons": 0, "heralds": 0, "grubs": 0} if k == snap["me_team"] else {"dragons": 3, "heralds": 1, "grubs": 3, "towers": 4})
+    ui.live(snap)
+
+
 SOLO = [x for x in os.environ.get("LOLE_SOLO", "").split(",") if x]
 MAXP = int(os.environ.get("LOLE_PAGINAS", "4"))
 

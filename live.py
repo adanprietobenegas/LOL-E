@@ -64,10 +64,14 @@ def unseen(players, team):
     return any(p["team"] == team and not p["value"] for p in players or [])
 
 
+ORO_MIN = 1000   # diferencia mínima de oro en objetos (de todo el equipo) para contar como señal en `game_state`
+
+
 def game_state(snap):
     """Cómo va la partida de un vistazo: («Vais por delante», «good»), («Igualada», «warn») o («Vais por detrás», «bad»), o None si no se sabe qué equipo es el tuyo.
     Cuentan tres datos que se ven en pantalla: el oro en objetos (con diferencia de un 4 % o más, y solo si ya se han visto los objetos de todos), las bajas (un 15 % del
-    total o más, desde 6 bajas) y las torres derribadas (cualquier diferencia). Dos de tres a favor, o en contra, deciden; si no, igualada."""
+    total o más, desde 6 bajas), las torres derribadas (cualquier diferencia) y los objetivos (dragón y Heraldo valen 1, larvas 0,5 y Barón 2; con una diferencia de 2 o más).
+    Dos de cuatro a favor, o en contra, deciden; si no, igualada."""
     teams, mine = (snap or {}).get("teams") or {}, (snap or {}).get("me_team")
     other = next((k for k in teams if k != mine), None)
     if not mine or mine not in teams or other is None:
@@ -75,15 +79,22 @@ def game_state(snap):
     a, b = teams[mine], teams[other]
     score = 0
     total = a.get("value", 0) + b.get("value", 0)
+    t = snap.get("t") or 99999   # sin reloj (otras pruebas) se trata como partida avanzada
     if total >= 3000 and not unseen(snap.get("players"), other):
-        gap = (a["value"] - b["value"]) / total
-        score += 1 if gap >= 0.04 else -1 if gap <= -0.04 else 0
+        dif = a["value"] - b["value"]
+        gap = dif / total
+        score += 1 if gap >= 0.04 and dif >= ORO_MIN else -1 if gap <= -0.04 and dif <= -ORO_MIN else 0   # 4 % de unos 8.000 de oro son 320: quién volvió a base último
     kills = a.get("kills", 0) + b.get("kills", 0)
     if kills >= 6:
-        gap = (a["kills"] - b["kills"]) / kills
-        score += 1 if gap >= 0.15 else -1 if gap <= -0.15 else 0
+        dif = a["kills"] - b["kills"]
+        gap = dif / kills
+        score += 1 if gap >= 0.15 and dif >= 3 else -1 if gap <= -0.15 and dif <= -3 else 0   # 7-5 son 16,7 % y 2 bajas: no dice nada
     towers = a.get("towers", 0) - b.get("towers", 0)
-    score += 1 if towers > 0 else -1 if towers < 0 else 0
+    need = 1 if t >= 840 else 2   # antes del 14:00 una torre de diferencia es una torre de diferencia, no una partida
+    score += 1 if towers >= need else -1 if towers <= -need else 0
+    peso = lambda t: t.get("dragons", 0) + t.get("heralds", 0) + 2 * t.get("barons", 0) + 0.5 * t.get("grubs", 0)
+    objetivos = peso(a) - peso(b)   # con 0·3 dragones, 0·1 Heraldo y 0·3 larvas la partida no estaba «igualada», aunque el oro y las bajas lo parecieran
+    score += 1 if objetivos >= 2 else -1 if objetivos <= -2 else 0
     return ("Vais por delante", "good") if score >= 2 else ("Vais por detrás", "bad") if score <= -2 else ("Igualada", "warn")
 
 
@@ -299,12 +310,14 @@ def window_note(snap):
     está tu equipo ni si el objetivo está cogido, así que solo dice «ventana». '' si no toca. Solo en la Grieta."""
     if not snap or snap.get("mode") != "CLASSIC" or not snap.get("me_team"):
         return ""
-    dead = [p for p in snap.get("players") or [] if p.get("team") != snap["me_team"] and p.get("dead")]
-    longest = max((p.get("respawn") or 0 for p in dead), default=0)
-    if len(dead) < 2 or longest <= 15:
+    jugadores = snap.get("players") or []
+    dead = [p for p in jugadores if p.get("team") != snap["me_team"] and p.get("dead")]
+    aliados = [p for p in jugadores if p.get("team") == snap["me_team"] and p.get("dead")]
+    primero = min((p.get("respawn") or 0 for p in dead), default=0)   # la ventana dura hasta que revive el PRIMERO, no el último
+    if len(dead) < 2 or len(dead) - len(aliados) < 2 or primero < 12:
         return ""
     jg = " (entre ellos su jungla)" if any(p.get("pos") == "JUNGLE" for p in dead) else ""
-    return f"{len(dead)} rivales muertos{jg}, el que más tarda {int(longest)} s: ventana para presionar torre u objetivo."
+    return f"{len(dead)} rivales muertos{jg}, el primero revive en {int(primero)} s: ventana para presionar torre u objetivo."
 
 
 def recall_note(snap, affordable, warn=120, margin=45):
@@ -405,9 +418,14 @@ def duel_note(yo, rival):
     if not rival["value"]:
         return ""
     dif = rival["value"] - yo["value"]
-    if abs(dif) >= 500 and abs(dif) >= 0.15 * max(1, yo["value"], rival["value"]):
+    if abs(dif) >= 800 and abs(dif) >= 0.15 * max(1, yo["value"], rival["value"]):   # con menos, es quién compró el último componente
         return "Tu rival va por delante en objetos." if dif > 0 else "Tú vas por delante en objetos."
     return ""
+
+
+def duel_note_good(note):
+    """¿Es buena noticia la frase de `duel_note`? Sí cuando empieza por «Tú vas…» (el color salía siempre rojo: se miraba un «Vas» que ya no existía)."""
+    return (note or "").startswith("Tú ")
 
 
 def damage_split(m, minimum=2500):

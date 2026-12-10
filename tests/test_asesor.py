@@ -155,6 +155,171 @@ class CachesIncompletas(unittest.TestCase):
             trends._fetch = orig
 
 
+class FaseDePickAfinada(unittest.TestCase):
+    """10/12/2026, tras la auditoría de un experto en draft: el cruce global entra en la puntuación y lo que no depende de ti pesa menos con campeones nuevos."""
+
+    def setUp(self):
+        d = lambda **k: {"tags": ["Mage"], "pos": ["MIDDLE"], "info": {"defense": 3, "attack": 2, "magic": 8}, "dmg": "MAGIC_DAMAGE", "attr": {"damage": 3, "control": 2, **k}}
+        self.champs = {1: {**d(), "name": "Uno", "icon": "Uno"}, 2: {**d(), "name": "Dos", "icon": "Dos"}, 3: {**d(), "name": "Rival", "icon": "Rival"},
+                       # una maga con «defensa» alta de Data Dragon que NO es tanque (Karma, Zoe…) y un tanque de verdad
+                       4: {**d(), "name": "Maga", "icon": "Maga", "info": {"defense": 8, "attack": 2, "magic": 8}},
+                       5: {"name": "Tanque", "icon": "Tanque", "tags": ["Tank"], "pos": ["TOP"], "info": {"defense": 9, "attack": 3, "magic": 3}, "dmg": "PHYSICAL_DAMAGE", "attr": {"damage": 2, "control": 2, "toughness": 3}},
+                       6: {"name": "Ad1", "icon": "Ad1", "tags": ["Marksman"], "pos": ["BOTTOM"], "info": {"defense": 2, "attack": 9, "magic": 2}, "dmg": "PHYSICAL_DAMAGE", "attr": {"damage": 3, "control": 1}},
+                       7: {"name": "Ad2", "icon": "Ad2", "tags": ["Fighter"], "pos": ["TOP"], "info": {"defense": 5, "attack": 8, "magic": 2}, "dmg": "PHYSICAL_DAMAGE", "attr": {"damage": 3, "control": 1}},
+                       8: {"name": "Ad3", "icon": "Ad3", "tags": ["Assassin"], "pos": ["JUNGLE"], "info": {"defense": 3, "attack": 9, "magic": 2}, "dmg": "PHYSICAL_DAMAGE", "attr": {"damage": 3, "control": 1}}}
+        self.conf = {"weights": dict(nucleo.PRESETS["equilibrado"]), "params": dict(core.params.DEFAULT_PARAMS), "meta_enabled": False}
+        self.P = {"mastery": {}, "stats": {}, "rstats": {}, "season": {}, "matchups": {}, "opp": {}, "oppr": {}, "pairs": {}}
+
+    def sc(self, cid, enemies=(), vsg=None, allies=(), lane_opp=0):
+        return asesor.score(cid, self.champs, "MIDDLE", list(allies), list(enemies), lane_opp, 0, self.P, self.conf, 1, vsg)
+
+    def test_un_buen_cruce_global_sube_y_uno_malo_baja(self):
+        vsg = {1: {"cid": 1, "wr": 55.0, "delta": 4.0, "games": 3000}, 2: {"cid": 2, "wr": 45.0, "delta": -4.0, "games": 3000}}
+        base = self.sc(1, lane_opp=3)[2]["counter"]
+        buen, mal = self.sc(1, vsg=vsg, lane_opp=3), self.sc(2, vsg=vsg, lane_opp=3)
+        self.assertEqual(base, 0.0)
+        self.assertGreater(buen[2]["counter"], 1.0)
+        self.assertLess(mal[2]["counter"], -1.0)
+        self.assertTrue(any(w.startswith("buen cruce contra Rival") for w in buen[1]))
+        self.assertTrue(any(w.startswith("mal cruce contra Rival") for w in mal[1]))
+        self.assertEqual(asesor.why_kind(mal[1][-1]), "bad")
+
+    def test_pocas_partidas_o_sin_rival_no_cuentan(self):
+        pocos = {1: {"cid": 1, "wr": 70.0, "delta": 9.0, "games": 20}}
+        self.assertLess(self.sc(1, vsg=pocos, lane_opp=3)[2]["counter"], 0.2)          # 20 partidas: casi nada
+        grande = {1: {"cid": 1, "wr": 55.0, "delta": 4.0, "games": 3000}}
+        self.assertEqual(self.sc(1, vsg=grande, lane_opp=0)[2]["counter"], 0.0)         # sin rival de línea no hay cruce
+
+    def test_la_tabla_guardada_solo_lee_el_disco(self):
+        import tempfile, matchups, json, os, time
+        champs = {1: {"name": "Uno", "icon": "Uno"}, 2: {"name": "Dos", "icon": "Dos"}}
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(matchups.tabla_guardada(champs, 2, "middle", d))
+            os.makedirs(os.path.join(d, "matchups"))
+            rows = [{"name": "Uno", "wr": 47.0, "d1": -3.0, "d2": 0, "avg": 50.0, "games": 900}, {"name": "Raro", "wr": 50.0, "d1": 0, "d2": 0, "avg": 50.0, "games": 900}]
+            def guardar(ts):
+                with open(os.path.join(d, "matchups", "dos_middle.json"), "w") as f:
+                    json.dump({"ts": ts, "patch": "x", "rows": rows}, f)
+            guardar(time.time())
+            t = matchups.tabla_guardada(champs, 2, "middle", d)
+            self.assertEqual(list(t), [1])
+            self.assertEqual((t[1]["wr"], t[1]["delta"], t[1]["games"]), (53.0, 3.0, 900))   # el rival gana 47: Uno gana 53, 3 puntos sobre su media
+            guardar(time.time() - 10 * 86400)
+            self.assertIsNone(matchups.tabla_guardada(champs, 2, "middle", d))              # más de una semana: ya no
+
+    def test_la_fila_de_lolalytics_se_lee_desde_el_campeon_de_la_tabla(self):
+        """Fila real de la página de contrarrestos de Caitlyn (Esmeralda+, parche 16.24, 10/12/2026): `wr` es lo que GANA CAITLYN contra Ezreal (la página directa Caitlyn-Ezreal decía
+        51,76 %), la media de la fila (52,03 %) es lo que gana de media quien se enfrenta a Ezreal (que tiene 47,97 %). Visto desde Ezreal: gana 48,81 %, 0,84 por encima de su media."""
+        import matchups
+        champs = {1: {"name": "Ezreal", "icon": "Ezreal"}, 2: {"name": "Caitlyn", "icon": "Caitlyn"}}
+        fila = {"name": "Ezreal", "wr": 51.19, "d1": -0.84, "d2": -1.63, "avg": 52.03, "games": 1600}
+        x = matchups._filas(champs, [fila], 100)[0]
+        self.assertEqual((x["cid"], x["wr"], x["delta"], x["cruce"], x["games"]), (1, 48.81, 0.84, 1.63, 1600))
+        self.assertEqual(matchups._filas(champs, [{"name": "Ezreal", "games": 5000}, {"wr": 1}], 100), [])    # filas incompletas: se ignoran, no rompen
+
+    def test_el_cruce_usa_el_efecto_sin_la_fuerza_del_rival(self):
+        vsg = {1: {"cid": 1, "wr": 56.0, "delta": 6.0, "cruce": 0.0, "games": 3000}}     # contra un rival flojo todos ganan más de su media, pero este no cruza mejor que otros
+        self.assertEqual(self.sc(1, vsg=vsg, lane_opp=3)[2]["counter"], 0.0)
+
+    def test_tus_victorias_pesan_mas_cuantas_mas_partidas_las_respaldan(self):
+        self.P["stats"] = {1: [10, 6], 2: [100, 60]}                      # el mismo 60 %, con 10 y con 100 partidas
+        a, b = self.sc(1)[2]["winrate"], self.sc(2)[2]["winrate"]
+        self.assertGreater(a, 0)
+        self.assertGreater(b, a * 1.5)                                    # el de 100 partidas vale bastante más (suavizado y refuerzo por evidencia)
+        self.P["stats"] = {1: [100, 42]}                                  # 42 % con 100 partidas: pierde claramente
+        self.assertLess(self.sc(1)[2]["winrate"], -0.8)
+
+    def test_aviso_de_mal_cruce_con_rival_de_linea_y_con_rivales_posibles(self):
+        malo = {"cid": 1, "wr": 44.0, "delta": -5.0, "cruce": -4.0, "games": 1500}
+        ok = {"cid": 1, "wr": 51.0, "delta": 1.0, "cruce": 1.0, "games": 1500}
+        fuerte = {"cid": 1, "wr": 46.0, "delta": -3.0, "cruce": -0.2, "games": 5000}            # pierde, pero lo que pierde cualquiera contra ese rival (es fuerte)
+        pocos = {"cid": 1, "wr": 40.0, "delta": -8.0, "cruce": -8.0, "games": 60}
+        tablas = {3: (1.0, {1: malo}), 4: (0.4, {1: malo}), 5: (0.5, {1: ok}), 6: (0.9, {1: pocos}), 7: (0.7, {1: fuerte})}
+        rs = asesor.riesgos_de_cruce(self.champs, 1, 3, False, tablas)
+        self.assertEqual([(r["enemy"], r["nivel"]) for r in rs], [(3, "linea"), (4, "posible")])    # el cruce normal y el de 60 partidas no se avisan
+        self.assertIn("tu rival de línea", asesor.texto_riesgo(self.champs, 1, rs[0]))
+        self.assertIn("40 % de sus partidas", asesor.texto_riesgo(self.champs, 1, rs[1]))
+        self.assertEqual(asesor.riesgos_de_cruce(self.champs, 1, 3, True, {3: (0.8, {1: malo})})[0]["nivel"], "probable")
+        self.assertEqual(asesor.riesgos_de_cruce(self.champs, 2, 3, False, tablas), [])           # sin fila de ese campeón: nada
+
+    def test_con_el_rival_de_linea_sin_saber_los_posibles_restan_a_la_mitad(self):
+        malo = {1: {"cid": 1, "wr": 44.0, "delta": -4.0, "cruce": -4.0, "games": 3000}}
+        con_rival = self.sc(1, vsg=malo, lane_opp=3)[2]["counter"]
+        sin_saber = asesor.score(1, self.champs, "MIDDLE", [], [], 0, 0, self.P, self.conf, 1, None, [(0.6, malo)])[2]["counter"]
+        self.assertLess(sin_saber, 0)
+        self.assertGreater(sin_saber, con_rival)                                              # pesa menos que cuando se sabe seguro (la mitad y por su probabilidad)
+
+    def test_avisos_en_la_seleccion_completa(self):
+        import copy
+        from cliente_falso import ClienteFalso, SELECCION
+        champs = core.load_champions()
+        s = copy.deepcopy(SELECCION)
+        P = core.load_player_data(ClienteFalso(), {})
+        conf = nucleo.load_conf()
+        base = asesor.advise(s, champs, P, conf)
+        opp, mine = base["lane_opp"], base["cands"][0]["cid"]
+        self.assertTrue(opp and base["vs_espera"] == [(opp, "TOP")])                          # falta bajar el cruce del rival de línea
+        malo = {mine: {"cid": mine, "wr": 43.0, "delta": -6.0, "cruce": -5.0, "games": 2000}}
+        viejo = asesor.cruce_global
+        asesor.cruce_global = lambda ch, e, role: malo if e == opp else None
+        try:
+            r = asesor.advise(s, champs, P, conf)
+        finally:
+            asesor.cruce_global = viejo
+        self.assertEqual(r["vs_espera"], [])
+        c = next(c for c in r["cands"] if c["cid"] == mine)
+        self.assertEqual([x["enemy"] for x in c["riesgos"]], [opp])
+        self.assertLess(c["parts"]["counter"], 0)
+        self.assertTrue(any(w.startswith("mal cruce") for w in c["why"]))
+
+    def test_resistir_su_dano_exige_un_tanque_de_verdad_y_tres_rivales(self):
+        riv = [6, 7, 8]
+        self.assertNotIn("resiste su daño físico", self.sc(4, riv)[1])                        # defensa alta de Data Dragon, pero es una maga
+        self.assertIn("resiste su daño físico", self.sc(5, riv)[1])
+        self.assertNotIn("resiste su daño físico", self.sc(5, [6, 7])[1])                      # con dos rivales vistos todavía no
+
+    def test_la_sinergia_pesa_menos_con_un_campeon_que_no_has_tocado(self):
+        import copy
+        from cliente_falso import ClienteFalso, SELECCION
+        champs = core.load_champions()
+        conf = nucleo.load_conf()
+        conf["meta_enabled"] = False
+        s = copy.deepcopy(SELECCION)
+        P = core.load_player_data(ClienteFalso(), {})
+        r0 = asesor.advise(s, champs, P, conf)
+        c0 = max((c for c in r0["cands"] if c["parts"]["synergy"] > 0.05), key=lambda c: c["parts"]["synergy"], default=None)
+        self.assertIsNotNone(c0, "el escenario de prueba debería traer algún campeón con sinergia positiva")
+        sin = c0["parts"]["synergy"]
+        P2 = copy.deepcopy(P)
+        P2["mastery"][c0["cid"]] = max(P2["mastery"].values(), default=1) * 2     # el campeón que más dominas
+        P2["season"][c0["cid"]] = [60, 33]
+        c1 = next(c for c in asesor.advise(s, champs, P2, conf)["cands"] if c["cid"] == c0["cid"])
+        self.assertGreaterEqual(c1["parts"]["synergy"], sin)                        # con él dominado la misma sinergia pesa lo mismo o más
+        P3 = copy.deepcopy(P)
+        for k in ("mastery", "season", "stats"):
+            P3[k].pop(c0["cid"], None)
+        P3["rstats"] = {k: v for k, v in P3["rstats"].items() if k[0] != c0["cid"]}
+        c3 = next(c for c in asesor.advise(s, champs, P3, conf)["cands"] if c["cid"] == c0["cid"])
+        self.assertLess(c3["parts"]["synergy"], c1["parts"]["synergy"])             # sin haberlo tocado, menos
+
+    def test_un_apoyo_no_es_el_carry_de_nadie_en_la_sinergia(self):
+        import synergy
+        champs = {1: {"name": "Garen", "tags": ["Fighter", "Tank"], "pos": ["TOP"], "attr": {"toughness": 3, "damage": 2}},
+                  2: {"name": "Lulu", "tags": ["Support", "Mage"], "pos": ["SUPPORT"], "attr": {"damage": 2, "utility": 3, "control": 2}},
+                  3: {"name": "Ahri", "tags": ["Mage", "Assassin"], "pos": ["MIDDLE"], "attr": {"damage": 3, "control": 2}}}
+        lean = lambda c: -1.0 if c["name"] in ("Lulu", "Ahri") else 1.0
+        textos = lambda r: [t for _p, t in r]
+        self.assertFalse([t for t in textos(synergy.pair(champs, 2, 1, lean, "SUPPORT", "TOP")) if "abre el combate" in t])   # Garen no «abre» para Lulu
+        self.assertTrue([t for t in textos(synergy.pair(champs, 3, 1, lean, "MIDDLE", "TOP")) if "abre el combate" in t])     # sí para Ahri
+        self.assertFalse([t for t in textos(synergy.pair(champs, 3, 2, lean, "MIDDLE", "SUPPORT")) if "mismo tipo de daño" in t])   # y Ahri no repite daño con Lulu
+
+    def test_bans_con_pocas_partidas_no_enganan(self):
+        champs = {i: {"name": f"C{i}"} for i in (1, 2, 3)}
+        P = {"opp": {1: [1, 1], 2: [6, 4]}, "oppr": {("TOP", 1): [1, 1], ("TOP", 2): [6, 4]}}
+        cerca = asesor.ban_near(champs, P, set(), "TOP")
+        self.assertEqual([b[3] for b in cerca], [2, 1])                                          # 4 derrotas de 6 antes que 1 de 1
+
+
 class PuntuacionAjustada(unittest.TestCase):
     """Ajustes del motor (22/11/2026): muestras pequeñas pesan menos y las reglas usan la línea asignada."""
 

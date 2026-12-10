@@ -100,6 +100,8 @@ class VistoEnLaFlexDel30(unittest.TestCase):
         self.assertEqual(([x[3] for x in cerca], [x[2] for x in parche]), ([2], [1, 5]))       # con dos o más partidas, lo tuyo va delante
         r["meta_spare"] = []
         self.assertEqual([x[3] for x in ui_sections.ban_fill(r, {})[1]], [2, 1])               # sin datos del parche, también las de una partida
+        r2 = {"ban_ideas": [], "ban_near": asesor.ban_near(champs, {"oppr": {("TOP", 5): (2, 1), ("TOP", 2): (4, 2)}}, set(), "TOP"), "meta_spare": [("C1", 55.0, 1), ("C6", 52.0, 6)]}
+        self.assertEqual(([x[3] for x in ui_sections.ban_fill(r2, {})[1]], [x[2] for x in ui_sections.ban_fill(r2, {})[2]]), ([2], [1, 6]))   # «1 derrota de 2» no desplaza al parche
 
     def test_las_barras_frente_a_tu_media_dicen_lo_mismo_que_las_frases(self):
         import analysis

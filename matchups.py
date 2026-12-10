@@ -127,18 +127,45 @@ def prudente(wr, games):
     return (wr * games + 50.0 * PRIOR) / (games + PRIOR) if games and games > 0 else 50.0
 
 
-def best_against(champs, enemy_cid, lane, cache_dir, force=False, min_games=100):
-    """Campeones ordenados por su tasa de victorias contra `enemy_cid`. Devuelve [{cid, wr, delta, games}]."""
-    rows = load(cache_dir, champs[enemy_cid], lane, force)
+def _filas(champs, rows, min_games):
+    """Filas de la página del rival X vistas desde cada campeón Y de la tabla. En la página, `wr` es lo que X gana contra Y (comprobado el 10/12/2026 contra la web: la
+    fila de Ezreal en la de Caitlyn decía 51,19 % y la página directa daba a Caitlyn 51,76 %; la media de la fila, 52,03 %, es lo que gana de media quien se enfrenta a
+    Ezreal, que tiene 47,97 %). Por eso Y gana `100 - wr`, `delta` (= −Δ1) es lo que Y rinde contra X por encima de su media, y `cruce` (= −Δ2) lo mismo sin la fuerza de X."""
     ids = {norm(c["name"]): cid for cid, c in champs.items()}
     out = []
     for r in rows:
-        cid = ids.get(norm(r["name"]))
-        if cid and r["games"] >= min_games:
-            out.append({"cid": cid, "wr": round(100 - r["wr"], 2), "delta": round(-r["d1"], 2), "games": r["games"],
-                        "tier": r.get("tier", "default")})
+        cid = ids.get(norm(r.get("name", "")))
+        if cid and (r.get("games") or 0) >= min_games and "wr" in r and "d1" in r:
+            out.append({"cid": cid, "wr": round(100 - r["wr"], 2), "delta": round(-r["d1"], 2), "cruce": round(-r.get("d2", r["d1"]), 2),
+                        "games": r["games"], "tier": r.get("tier", "default")})
+    return out
+
+
+def best_against(champs, enemy_cid, lane, cache_dir, force=False, min_games=100):
+    """Campeones ordenados por su tasa de victorias contra `enemy_cid`. Devuelve [{cid, wr, delta, games}]."""
+    out = _filas(champs, load(cache_dir, champs[enemy_cid], lane, force), min_games)
     out.sort(key=lambda x: -prudente(x["wr"], x["games"]))   # se enseña el porcentaje medido, pero el orden no se deja llevar por una muestra pequeña
     return out
+
+
+MAX_EDAD_CRUCES = 7 * 24 * 3600   # para puntuar vale lo guardado hasta una semana (aunque haya caducado para mostrarlo): es una orientación
+
+
+def guardado(cache_dir, champ, lane):
+    """Las filas ya descargadas de un rival en una línea, o None. Solo lee el disco (la puntuación no espera a la red)."""
+    try:
+        saved = json.load(open(os.path.join(cache_dir, "matchups", f"{slug(champ)}_{lane}.json"), encoding="utf-8"))
+        if time.time() - saved["ts"] < MAX_EDAD_CRUCES and saved.get("rows"):
+            return saved["rows"]
+    except Exception:
+        pass
+    return None
+
+
+def tabla_guardada(champs, enemy_cid, lane, cache_dir, min_games=100):
+    """{campeón: {wr, delta, games}}: cómo le va a cada campeón contra `enemy_cid` en esa línea (Lolalytics, lo ya descargado), o None si aún no se ha bajado."""
+    rows = guardado(cache_dir, champs[enemy_cid], lane) if enemy_cid in champs else None
+    return {x["cid"]: x for x in _filas(champs, rows, min_games)} if rows else None
 
 
 def margen(games):

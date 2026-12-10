@@ -12,7 +12,11 @@ class EventosMixin:
         """Reparte un evento del hilo del bucle a su método `_ev_<tipo>` (un tipo desconocido no hace nada)."""
         fn = getattr(self, "_ev_" + str(kind), None)
         if fn is not None:
+            t0 = time.perf_counter()
             fn(ev)
+            dt = time.perf_counter() - t0
+            if dt > 0.4:   # medir dónde se va el tiempo de la ventana (visto: el resumen tardó ~20 s en una partida real y no sabíamos qué evento era)
+                nucleo.diag(f"Evento «{kind}» tardó {dt:.1f} s en la ventana")
 
     def _ev_show(self, ev):
         _, session, r, got = ev
@@ -80,7 +84,7 @@ class EventosMixin:
     def _ev_roster_pl(self, ev):
         self.ctx["roster_pl"] = ev[1]
         if self.view == "game":
-            self.game_view.refresh(self.make_ctx(), True)
+            self.game_view.refresh_later()
 
     def _ev_live(self, ev):
         self.note_unknown_items(ev[1])
@@ -100,7 +104,7 @@ class EventosMixin:
     def _ev_live_aug(self, ev):
         self.ctx["live_aug"] = ev[1]
         if self.view == "game":
-            self.game_view.refresh(self.make_ctx(), True)
+            self.game_view.refresh_later()
 
     def _ev_status(self, ev):
         self.status_text = ev[1]
@@ -146,7 +150,7 @@ class EventosMixin:
         if self.view == "idle":
             self.refresh_current()
         elif self.view == "game" and self.game_view.gid == ev[1]:
-            self.game_view.refresh(self.make_ctx(), True)
+            self.game_view.refresh_later()
 
     def _ev_game_data(self, ev):
         self.game_view.on_vs()

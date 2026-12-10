@@ -131,7 +131,7 @@ def strip(ui, parent, cid, lane, width=520, on_pick=None, enemy=0, folded=False)
         mine = nucleo.name(cid, ui.champs)
         w = wr_vs(ui, rows, enemy) if enemy else None
         if w:   # tu rival de línea ahora mismo, con tu porcentaje contra él
-            tone = "good" if w[0] >= 52 else "bad" if w[0] < 48 else "fg"
+            tone = {"dim": "fg"}.get(matchups.tono(w[0], w[1]), matchups.tono(w[0], w[1]))   # verde/rojo solo si supera el margen de error de esas partidas (47,4 % en 211 puede ser ruido)
             pill = ctk.CTkFrame(box, fg_color=PAL["card2"], corner_radius=8, border_width=1, border_color=PAL["edge"])   # tarjeta propia: es el dato que decide
             pill.pack(fill="x", pady=(8, 2))
             ui.lbl(pill, f"Con {mine} contra {nucleo.name(enemy, ui.champs)}: {w[0]:.1f} % de victorias".replace(".", ",") + f" ({w[1]:,} partidas)".replace(",", "."),
@@ -149,15 +149,17 @@ def strip(ui, parent, cid, lane, width=520, on_pick=None, enemy=0, folded=False)
             for x in group:
                 cell = ui.frame(line)
                 cell.pack(side="left", padx=(0, 12))
-                ui.champ(cell, x["cid"], 32, False, ui.hexm(tone)).pack()
+                ct = matchups.tono(x["wr"], x["games"])   # el color solo si la muestra lo respalda; si no, gris (puede ser ruido)
+                ct = tone if ct != "dim" else "dim"
+                ui.champ(cell, x["cid"], 32, False, ui.hexm(ct)).pack()
                 ui.lbl(cell, nucleo.name(x["cid"], ui.champs)[:9], 10, "dim").pack()
-                ui.lbl(cell, f"{x['wr']:.1f} %".replace(".", ","), 10, tone, True).pack()
+                ui.lbl(cell, f"{x['wr']:.1f} %".replace(".", ","), 10, ct, True).pack()
                 ui.tip(cell, f"{nucleo.name(cid, ui.champs)} gana el {x['wr']:.1f} % contra {nucleo.name(x['cid'], ui.champs)} en tu línea "
                              f"({x['games']:,} partidas, Lolalytics)".replace(",", "."))
                 if on_pick:
                     ui.clickable(cell, (lambda e=x["cid"]: on_pick(e)))
         if (worst or best) and state["open"]:
-            ui.lbl(box, f"Tu tasa de victorias con {mine} contra cada rival en su línea, de todos los jugadores (Lolalytics). Rojo: te va peor; verde: te va mejor. "
+            ui.lbl(box, f"Tu tasa de victorias con {mine} contra cada rival en su línea, de todos los jugadores (Lolalytics). Rojo: te va peor; verde: te va mejor; gris: con pocas partidas puede ser ruido. "
                         "Solo cuentan rivales con muestra suficiente.", 10, "dim",
                    anchor="w", justify="left", wraplength=max(240, width - 40)).pack(anchor="w", pady=(4, 0))
     paint()

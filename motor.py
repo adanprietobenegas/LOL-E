@@ -19,6 +19,7 @@ import backfill
 import cliente_lcu
 import history
 import live
+import matchups
 import lol_advisor as core
 import nucleo
 import players
@@ -52,12 +53,17 @@ class Jugador:
     next_hist: float = 0.0
 
 
+REINTENTO_CRUCES = 60   # segundos hasta volver a pedir unos cruces que no llegaron
+
+
 @dataclass
 class Seleccion:
     last: str = None                          # huella de la última lectura (None: no hay selección en pantalla)
     prev_turn: str = None
     prev_locked: bool = False
     mode: dict = None
+    prisa: object = None   # (turno, fase) del que ya sonó el «te quedas sin tiempo»
+    cruces_pedidos: dict = field(default_factory=dict)   # (rival, línea) -> cuándo se pidieron los cruces globales en esta selección (si falla, se reintenta al cabo de un rato)
     nosession: int = 0                        # lecturas seguidas sin sesión (un fallo puntual del cliente no cuenta como «selección terminada»)
 
 
@@ -253,6 +259,8 @@ class Motor:
         if sel.last is not None:   # a mitad de selección: al volver se trata como selección nueva (puede ser otra), con el sonido de turno una vez más como mucho
             sel.last = sel.prev_turn = sel.mode = None
             sel.prev_locked = False
+            sel.cruces_pedidos.clear()
+            sel.prisa = None
             self.ciclo.sel_seen = False   # si al volver la partida ya empezó, se cierra y analiza igual
         self.ui.link(False)
         self.ui.status("No encuentro el cliente de LoL. Reintentando…")
@@ -276,6 +284,7 @@ class Motor:
             self.last_flow, self.rc_prev = "ChampSelect", None
             cx.reannounce = False
             self.avisar("phase", "ChampSelect")
+        self.aviso_prisa(session)   # antes de la salida por «sin cambios»: el reloj corre aunque nada cambie
         key = json.dumps([session["myTeam"], session["theirTeam"], session["bans"],
                           session["timer"]["phase"], session.get("actions")], sort_keys=True)
         if key == sel.last:
@@ -299,6 +308,7 @@ class Motor:
         nucleo.write_json(nucleo.ruta("last_session.json"), nucleo.scrub(session))   # para depurar, sin nombres ni identificadores de nadie
         r = asesor.advise(session, self.champs, yo.P, conf, sel.mode)
         r["party"] = list(yo.party)
+        self.pedir_cruce(r)
         ui.show(session, r)
         if nueva:   # para saber dónde se van los segundos en blanco que se han visto al empezar: leer tarde, preparar o pintar (esto último lo anota la ventana)
             antes = f", {t0 - self.visto_sin:.1f} s desde la lectura anterior sin selección" if self.visto_sin else ""
@@ -313,6 +323,44 @@ class Motor:
                 nucleo.log_exc("Registro de selecciones")
         sel.prev_turn, sel.prev_locked = r["turn"], bool(r.get("mine_locked"))
         return conf["poll_seconds"]
+
+    PRISA_MS = 5000   # a cuántos milisegundos del final de tu turno suena el aviso (si lo has activado)
+
+    def aviso_prisa(self, session):
+        """Una sola vez por turno tuyo de banear o elegir: cuando quedan 5 s y aún no has actuado. Apagado de fábrica (ver `sounds.DEFAULTS`)."""
+        try:
+            turno = asesor.my_turn(session)
+            tiempo = (session.get("timer") or {}).get("adjustedTimeLeftInPhase")
+            if not turno or not isinstance(tiempo, (int, float)) or not 0 < tiempo <= self.PRISA_MS:
+                return
+            marca = (turno, session["timer"].get("phase"))
+            if self.sel.prisa != marca:
+                self.sel.prisa = marca
+                core.play_phase(self.conf, "hurry")
+        except Exception:
+            nucleo.soft_fail("Aviso de poco tiempo")
+
+    def pedir_cruce(self, r):
+        """Con el rival de tu línea conocido y sus cruces aún sin bajar (Lolalytics), los pide en segundo plano; al llegar se recalcula la recomendación."""
+        ahora, hilos = time.time(), []
+        for w in r.get("vs_espera") or []:   # el rival de tu línea y los que podrían serlo: uno por cada cruce que falta
+            if ahora - self.sel.cruces_pedidos.get(w, 0) < REINTENTO_CRUCES or w[0] not in self.champs or w[1] not in matchups.LANES:
+                continue
+            self.sel.cruces_pedidos[w] = ahora
+            opp, role = w
+
+            def bajar(opp=opp, role=role):
+                try:
+                    matchups.load(nucleo.CACHE, self.champs[opp], matchups.LANES[role])
+                    asesor.META["dirty"] = True   # el mismo aviso que el meta nuevo: el bucle recalcula la selección
+                except RuntimeError as e:   # lo esperable (Lolalytics sin respuesta o sin datos de ese cruce): una línea en el diagnóstico, no una traza en el registro de errores
+                    nucleo.diag(f"Cruces del rival de línea: {e}")
+                except Exception:
+                    nucleo.soft_fail("Cruces del rival de línea")   # se volverá a pedir al cabo de REINTENTO_CRUCES s, en la siguiente lectura en que cambie la selección
+            t = threading.Thread(target=bajar, daemon=True)
+            t.start()
+            hilos.append(t)
+        return hilos or None
 
     # ---------- sin selección: cola, partida y lo que queda después ----------
 
@@ -332,6 +380,8 @@ class Motor:
         if sel.last is not None:
             sel.last = sel.prev_turn = sel.mode = None
             sel.prev_locked = False
+            sel.cruces_pedidos.clear()
+            sel.prisa = None
             ciclo.reload_pending = True
             nucleo.diag("Selección terminada" + (": empieza la partida" if in_game else ""))
             self.ui.idle(asesor.player_info(self.yo.P), "Partida en curso. LOL-E espera a que acabe." if in_game else "Selección terminada. Esperando la siguiente…")
@@ -434,6 +484,10 @@ class Motor:
             if not a_la_vista:
                 nucleo.diag(f"Partida terminada: {g['gameId']} (cola {g.get('queueId')}), esperas {ciclo.end_tries}")
                 result = analysis.load(cx.lcu, g["gameId"], yo.puuid, nucleo.CACHE)   # antes de dar la partida por cerrada: un corte aquí la retoma entera
+                if not result:   # un fallo puntual del cliente (5xx, corte) dejaba la partida sin resumen para siempre (el relleno posterior no avisa a la ventana): una segunda vez
+                    nucleo.diag(f"Sin análisis de la partida {g['gameId']} a la primera: se reintenta una vez")
+                    time.sleep(3)
+                    result = analysis.load(cx.lcu, g["gameId"], yo.puuid, nucleo.CACHE)
                 ciclo.analizada = gid if result else ""
                 self.avisar("analysis", gid, result)
             if faltan_pl:

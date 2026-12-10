@@ -46,7 +46,14 @@ def write(path, data, indent=None, daily_backup=False):
                 json.dump(data, f, indent=indent)
                 f.flush()
                 os.fsync(f.fileno())
-            os.replace(tmp, path)
+            for intento in range(6):   # un antivirus o OneDrive tienen el destino bloqueado un instante (PermissionError): sin reintento se perdía, p. ej., el PL de la partida
+                try:
+                    os.replace(tmp, path)
+                    break
+                except PermissionError:
+                    if intento == 5:
+                        raise
+                    time.sleep(0.05 * (intento + 1))
         finally:
             try:
                 if os.path.exists(tmp):

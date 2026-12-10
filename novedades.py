@@ -10,6 +10,19 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.40.0", "fecha": "10 de diciembre de 2026", "titulo": 'Avisos de partida mas sensatos, sonidos uno a uno y resumen mas agil', "items": [
+        ('nuevo', 'Aviso de mal cruce al elegir: si el campeón que marcas suele perder contra alguno de los rivales que podrían tocarte en tu línea, sale un «Ojo» con el porcentaje y las partidas, y las recomendaciones lo tienen en cuenta.'),
+        ('nuevo', 'Ajustes › «Sonido de los avisos de la partida»: Barón, Dragón, Larvas del Vacío, Heraldo, objeto completado y «puedes comprar» se activan por separado, cada uno con su botón ▶ para escucharlo. Quien tenía los avisos de objetivos apagados los conserva apagados.'),
+        ('nuevo', 'Aviso sonoro opcional «Te quedas sin tiempo», 5 segundos antes de que acabe tu turno de banear o elegir. Viene apagado: se activa en Ajustes eligiendo un sonido.'),
+        ('nuevo', 'Al empezar la partida, «Empieza con tu objeto de salida» antes del primer objeto grande; en el resumen, «Preparando el resumen de la partida…» mientras se construye.'),
+        ('mejora', '«Vais por delante / Igualada / Vais por detrás» ya cuenta también los objetivos (dragón, heraldo, larvas, Barón), pide diferencias claras de oro y de bajas, y lleva ▲ = ▼ además del color.'),
+        ('mejora', 'La «ventana para presionar» cuenta hasta que revive el primer rival muerto (antes el último) y ya no sale en un 2-2; el consejo de objeto contra el daño rival espera al minuto 12 salvo que haya mucho oro ofensivo.'),
+        ('mejora', 'Resumen de la partida: «Remontada» solo si ganaste (en derrota, «Casi la remontáis»), «Perdisteis una ventaja» solo en derrota, «Para pulir» en vez de «A mejorar» tras una victoria, y el objetivo de muertes dice cuántas veces moriste antes del 15.'),
+        ('mejora', 'El resumen tarda menos al acabar la partida: los repintados seguidos se juntan en uno, y el Historial oculto ya no se reconstruye.'),
+        ('mejora', 'Recomendaciones: bajo el campeón se lee «+N sobre la 2.ª» o «empate técnico: elige por comodidad»; las sugerencias de baneo no se dejan desplazar por una sola derrota de dos; el repertorio por cola ignora las colas que no son de selección.'),
+        ('mejora', 'Un apoyo ve Visión y Asistencias en vez de Nivel y Súbditos; tu historial contra un rival con menos de 3 partidas sale tenue; la racha del perfil cuenta tus derrotas reales; la barra inferior junta «actualizado hace…» con el recuento de op.gg.'),
+        ('arreglo', 'Si el antivirus o OneDrive bloquean un instante un archivo de tus datos, el guardado se reintenta en vez de perderse; si el análisis de una partida falla a la primera, se reintenta una vez.'),
+    ]},
     {"v": "1.39.0", "fecha": "9 de diciembre de 2026", "titulo": 'Recomendaciones que miran lo que de verdad falta, cruces más honestos y una ficha piloto', "items": [
         ('nuevo', '«Según tu equipo» bajo las recomendaciones: solo aparece si a tu equipo le falta de verdad daño mágico, daño físico o un tanque (o si los rivales casi no hacen un tipo de daño); pulsa un campeón y el carrusel salta a él.'),
         ('mejora', 'Las recomendaciones ya no empujan a otro mago porque falte uno: con una sola fuente de daño mágico en tu equipo basta (el resto se arregla con objetos); solo empuja si no hay ninguna.'),

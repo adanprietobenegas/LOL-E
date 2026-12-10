@@ -569,7 +569,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
                 self.game_view.refresh(self.make_ctx(), True)
             self.scroll_top_soon()   # el desplazamiento de la selección (bajaste a los enfrentamientos) no se arrastra a la partida
         elif change == "termina" and self.view == "game":
-            self.game_view.refresh(self.make_ctx(), True)
+            self.game_view.refresh_later()
 
     def scroll_top_soon(self):
         """Sube el cuerpo de la ventana al principio, dos veces (al repintar y cuando ya está todo colocado): al empezar la partida se ve su arriba."""
@@ -1227,7 +1227,10 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
     def update_footer(self):
         meta = nucleo.read_json(core.opgg_path(self.conf), {})
         age = f"op.gg · actualizado hace {(time.time() - meta['ts']) / 3600:.0f} h" if meta.get("ts") else ""
-        self.footer.configure(text="     ".join(x for x in (self.status_text, age) if x))
+        st = self.status_text or ""
+        if age and st.startswith("op.gg actualizado: "):   # el mensaje de la última carga y la edad decían lo mismo dos veces: se juntan (y la edad no se queda vieja)
+            age, st = f"{age} ({st[len('op.gg actualizado: '):]})", ""
+        self.footer.configure(text="     ".join(x for x in (st, age) if x))
 
 
 
@@ -1315,7 +1318,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         extra = [f"Interfaz: escala {self.conf['scale']}, tema {self.conf['theme']}, ventana {self.root.winfo_width()}x{self.root.winfo_height()}, "
                  f"Windows {self.win_scale():.2f}x",
                  "Ajustes: " + ", ".join(f"{k}={'sí' if self.conf.get(k, d) else 'no'}" for k, d in
-                                          (("live_enabled", True), ("buy_alert", True), ("done_alert", True), ("meta_enabled", True), ("auto_update", True), ("auto_install", True), ("animations", True), ("beep", True)))]
+                                          (("live_enabled", True), ("buy_alert", True), ("done_alert", True), ("alert_baron", True), ("alert_drake", True), ("alert_grubs", True), ("alert_herald", True), ("meta_enabled", True), ("auto_update", True), ("auto_install", True), ("animations", True), ("beep", True)))]
         txt = core.diagnostics(extra)
         self.root.clipboard_clear()
         self.root.clipboard_append(txt)

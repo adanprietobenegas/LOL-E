@@ -288,7 +288,11 @@ def result(a, p):
         return None
     if bad is None:
         return None
-    return (not bad), ("Objetivo cumplido: " if not bad else "Objetivo no cumplido: ") + GOAL[p["clave"]]
+    frase = ("Objetivo cumplido: " if not bad else "Objetivo no cumplido: ") + GOAL[p["clave"]]
+    if p["clave"] == "muertes_pronto":   # el dato que lo decide, para no tener que adivinarlo
+        n = early_deaths(a)
+        frase += " No moriste antes del 15." if n == 0 else f" Moriste {n} {'vez' if n == 1 else 'veces'} antes del 15."
+    return (not bad), frase
 
 
 MAP = 14800                  # lado del mapa de la Grieta en unidades del juego

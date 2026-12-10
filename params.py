@@ -19,7 +19,8 @@ WEIGHT_INFO = {
              "Lo que de verdad falta en tu equipo: un tanque si no hay, daño físico o mágico solo si ninguno de los elegidos lo hace (con un solo mago ya basta), control si hay poco. Pesa menos cuanto menos campeones hay elegidos.",
              "Prioriza completar la composición.", "Prioriza tus gustos sobre la composición."),
     "counter": ("Contra tu rival",
-                "Tu historial con ese campeón contra el rival de tu línea (de tu cliente y de op.gg).",
+                "Cómo te ha ido con ese campeón contra el rival de tu línea (de tu cliente y de op.gg) y cómo le va a ese campeón contra el rival en miles de partidas "
+                "(Lolalytics: lo que rinde por encima de lo normal, sin contar lo fuerte o flojo que sea el rival). Con pocas partidas pesa poco.",
                 "Pesa más cómo te ha ido contra ese rival.", "Ignora más los enfrentamientos pasados."),
     "synergy": ("Sinergia con tu equipo",
                 "Reglas de composición con los aliados ya elegidos (dúo de línea, frontal y carry, control y asesino, "

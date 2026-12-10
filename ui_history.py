@@ -64,7 +64,8 @@ class HistoryView(ResumenDelHistorial):
         self.reload()
         if self.list_host is not None and self.list_host.winfo_exists():
             self.sig = None
-            self.refresh(self.gui.make_ctx(), True)
+            if self.gui.view == "history":   # oculto no se reconstruye (al acabar la partida competía con el resumen): se pinta al volver a verlo
+                self.refresh(self.gui.make_ctx(), True)
 
     def refresh(self, ctx, force=False):
         ui = self.ui

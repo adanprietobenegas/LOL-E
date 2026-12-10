@@ -318,19 +318,11 @@ class DockMixin:
         switch("Modo compacto (solo turno y lo recomendado)", "compact")
         switch("Datos en vivo durante la partida", "live_enabled")
         note("En «Partida», marcador, objetos y estado de los 10 jugadores. Lee la API local del propio juego (la de la tabla de puntuación); no toca la partida.")
-        switch("Aviso al poder comprar el siguiente objeto", "buy_alert")
         switch("Pistas la primera vez que veas cada cosa", "pistas")
         button("Abrir la vista rápida (segundo monitor)", lambda: self.vistazo.abrir())
         switch("Apuntar qué pantallas uso (solo en este PC)", "uso_local")
         button("Ver mi mapa de uso", lambda: self.ventana_uso.abrir())
         button("Volver a ver las pistas", lambda: (pistas_mod.reiniciar(self.conf), nucleo.save_conf(self.conf), self.status("Las pistas volverán a salir.")))
-        switch("Aviso sonoro de objetivos", "objective_alert")
-        note("Una vez por objetivo, cuando faltan 30 segundos para que salga o reaparezca. El Barón, el dragón y las larvas o el Heraldo suenan distinto.")
-        switch("Aviso al completar un objeto", "done_alert")
-        note("Estos avisos y el de «puedes comprar» necesitan los avisos sonoros y los datos en vivo.")
-        label("Escuchar los avisos de partida")
-        for clave, texto in (("baron", "Barón"), ("drake", "Dragón"), ("pit", "Larvas y Heraldo"), ("done", "Objeto completado"), ("buy", "Puedes comprar")):
-            button(texto, lambda c=clave: sounds.play_game(c, conf["volume"]))
 
         section("Al abrir")
         starts = {"Última usada": "ultima", **{p.nombre: p.pagina for p in pantallas.activas() if p.pagina != "partida"}}   # los nombres de la barra lateral
@@ -372,6 +364,19 @@ class DockMixin:
         k.menu(sc, list(core.SOUNDS), conf["sound"],
                lambda v: (self.set("sound", v, redraw=False), core.play_alert(v, conf["volume"])), 300).pack(anchor="w", padx=12, pady=2)
         note("Lo usan las fases que no tengan sonido propio (baneo y elegir, mientras no los cambies).")
+        section("Sonido de los avisos de la partida")
+        note("Activa solo los que quieras. Los de objetivos suenan una vez, 30 segundos antes de que salga o reaparezca; necesitan los avisos sonoros y los datos en vivo. "
+             "Pulsa ▶ para escucharlos.")
+        for texto, clave, snd in (("Barón", "alert_baron", "baron"), ("Dragón", "alert_drake", "drake"), ("Larvas del Vacío", "alert_grubs", "pit"),
+                                  ("Heraldo de la Grieta", "alert_herald", "pit"), ("Objeto completado", "done_alert", "done"), ("Puedes comprar el siguiente objeto", "buy_alert", "buy")):
+            seen(texto)
+            fila = ctk.CTkFrame(sc, fg_color="transparent")
+            fila.pack(anchor="w", padx=12, pady=4)
+            var = ctk.BooleanVar(value=bool(conf[clave]))
+            ctk.CTkSwitch(fila, text=texto, variable=var, font=k.font(12), progress_color=k.acc, width=260,
+                          command=lambda c=clave, v=var: self.set(c, v.get())).pack(side="left")
+            ctk.CTkButton(fila, text="▶", width=34, font=k.font(12), fg_color=PAL["card2"], text_color=PAL["fg"], hover_color=PAL["card2"],
+                          command=lambda s=snd: sounds.play_game(s, conf["volume"])).pack(side="left", padx=(8, 0))
         section("Sonido de cada fase")
         note("Elige un sonido para cada momento, «Sin sonido» para silenciarlo, o «Mi archivo…» para usar un .wav tuyo.")
         for ph, ph_name, ph_desc in core.PHASES:
