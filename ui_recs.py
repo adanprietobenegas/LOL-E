@@ -453,7 +453,7 @@ class Recs(ListasDeRecomendaciones, Section):
                 lab, cand, pct, w = self.list_hero
                 want = max(260, dw - 6)
                 if abs(want - w) > 6 and lab.winfo_exists():
-                    pil = self.ui.hero_pil(cand["cid"], "Mejor opción para ti", pct, want)
+                    pil = self.ui.hero_pil(cand["cid"], "Mejor opción para ti" + self.margen(), pct, want)
                     im = ctk.CTkImage(light_image=pil, dark_image=pil, size=(want, 150))
                     lab.configure(image=im)
                     lab.image = im

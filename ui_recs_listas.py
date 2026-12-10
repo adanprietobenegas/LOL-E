@@ -67,7 +67,7 @@ class ListasDeRecomendaciones:
             pct = self.pct(c)
             if i == 1:
                 w = max(340, min(2400, self.width - 52))
-                lab = self.hero_label(self.dyn, c, pct, w, "Mejor opción para ti")
+                lab = self.hero_label(self.dyn, c, pct, w, "Mejor opción para ti" + self.margen())
                 lab.pack(pady=(0, 8))
                 self.list_hero = (lab, c, pct, w)
                 if not compact:

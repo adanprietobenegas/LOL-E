@@ -936,6 +936,9 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertEqual(g(pronto(eq(8, 10600, 0), eq(7, 10000, 0), 480))[1], "warn")                                      # +600 de oro, una baja: nada
         self.assertEqual(g(pronto({**eq(7, 10000, 1)}, {**eq(5, 10000, 0)}, 600))[1], "warn")                              # 7-5 (16,7 %) y una torre pronto: ni bajas ni torre
         self.assertEqual(g(pronto({**eq(10, 12000, 2)}, {**eq(5, 10000, 0)}, 600))[1], "good")                             # 5 bajas, 2 torres y +2.000 de oro: sí
+        self.assertEqual(g(pronto(eq(17, 29200, 1), eq(15, 21900, 1), 872))[1], "good")                                     # +7.300 de oro con 17-15 en bajas: por delante (visto en real, minuto 14)
+        self.assertEqual(g(pronto(eq(17, 21900, 1), eq(15, 29200, 1), 872))[1], "bad")
+        self.assertEqual(g(pronto(eq(8, 15000, 0), eq(8, 13000, 0), 872))[1], "warn")                                      # +2.000 de oro sin más: no basta
         self.assertIsNone(g({"teams": {}}))
         self.assertIsNone(g(None))
 

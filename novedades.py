@@ -10,6 +10,10 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.40.1", "fecha": "10 de diciembre de 2026", "titulo": 'Margen de afinidad tambien en la lista y estado de partida con ventaja de oro grande', "items": [
+        ('arreglo', 'En la vista Lista, la mejor opción también dice «+N sobre la 2.ª» o «empate técnico: elige por comodidad» (solo salía en el carrusel).'),
+        ('arreglo', '«Vais por delante / por detrás» cuenta doble una ventaja grande de oro en objetos (3.000 y un 12 % o más del total): con +7.000 de oro y las bajas igualadas salía «Igualada».'),
+    ]},
     {"v": "1.40.0", "fecha": "10 de diciembre de 2026", "titulo": 'Avisos de partida mas sensatos, sonidos uno a uno y resumen mas agil', "items": [
         ('nuevo', 'Aviso de mal cruce al elegir: si el campeón que marcas suele perder contra alguno de los rivales que podrían tocarte en tu línea, sale un «Ojo» con el porcentaje y las partidas, y las recomendaciones lo tienen en cuenta.'),
         ('nuevo', 'Ajustes › «Sonido de los avisos de la partida»: Barón, Dragón, Larvas del Vacío, Heraldo, objeto completado y «puedes comprar» se activan por separado, cada uno con su botón ▶ para escucharlo. Quien tenía los avisos de objetivos apagados los conserva apagados.'),

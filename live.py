@@ -64,6 +64,7 @@ def unseen(players, team):
     return any(p["team"] == team and not p["value"] for p in players or [])
 
 
+ORO_GRANDE = 3000   # diferencia de oro en objetos (y un 12 % del total) que por sí sola vale doble en `game_state`
 ORO_MIN = 1000   # diferencia mínima de oro en objetos (de todo el equipo) para contar como señal en `game_state`
 
 
@@ -84,6 +85,8 @@ def game_state(snap):
         dif = a["value"] - b["value"]
         gap = dif / total
         score += 1 if gap >= 0.04 and dif >= ORO_MIN else -1 if gap <= -0.04 and dif <= -ORO_MIN else 0   # 4 % de unos 8.000 de oro son 320: quién volvió a base último
+        if abs(dif) >= ORO_GRANDE and abs(gap) >= 0.12:   # +7.300 de oro en objetos con las bajas a 17-15 salía «Igualada» (visto en una partida real, minuto 14): una ventaja así vale por dos señales
+            score += 1 if dif > 0 else -1
     kills = a.get("kills", 0) + b.get("kills", 0)
     if kills >= 6:
         dif = a["kills"] - b["kills"]

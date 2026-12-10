@@ -7,6 +7,12 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.40.1   (10 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · En la vista Lista, la mejor opción también dice «+N sobre la 2.ª» o «empate técnico: elige por comodidad» (solo salía en el carrusel).
+  · «Vais por delante / por detrás» cuenta doble una ventaja grande de oro en objetos (3.000 y un 12 % o más del total): con +7.000 de oro y las bajas igualadas salía «Igualada».
+
 VERSIÓN 1.40.0   (10 de diciembre de 2026)
 ---------------------------------------------------------------------
 
