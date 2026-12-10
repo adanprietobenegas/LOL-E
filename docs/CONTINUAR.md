@@ -153,6 +153,7 @@ El detalle de cada versión está en `docs/NOTAS_DE_VERSION.txt` y en `docs/HIST
 | `estado.py` | Foto del estado real (versión, qué está sin publicar, git, cliente, instalación del usuario, documentos). `--pruebas` |
 | `vigia.py [fase]` | Vigila una partida en solo lectura: fases y avisos de `diag.log`, errores, páginas de runas y fotos de la ventana. Con la herramienta Monitor |
 | `builds_raras.py campeon:linea ...` | Busca en op.gg builds de otro tipo (AP/AD/Tanque) que la principal o que suben en uso; solo lee, sin ventanas (sirve con partida en curso) |
+| `informe_partida.py [--version X.Y.Z] [--todo]` | Informe BIEN/OJO de la última partida real leído de `diag.log`/`error.log` (tiempo de pintado, avisos sonoros con minuto, eventos lentos, resumen, análisis, PL, errores). El guion completo, con lo que solo se ve a ojo, está en `docs/REVISION_PARTIDA_REAL.md` |
 | `foto_ventana.py [nombre]` | Foto pasiva de la ventana de LOL-E (sin activarla ni moverla), a la carpeta temporal `lole-vigia` |
 | `espaciado.py` | Pasa los `padx/pady` de la interfaz a la escala 0/2/4/8/12/16/24; sin argumentos solo cuenta, con `--aplicar` reescribe (idempotente). |
 | `parche_vivo.py` | Descarga las últimas notas del parche de la web de Riot y comprueba que se reconocen (secciones, campeones, cambios «antes ⇒ después»); sin red lo dice y termina bien. Lo llama `comprobar_todo`. |

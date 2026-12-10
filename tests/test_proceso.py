@@ -266,6 +266,39 @@ class Versiones(unittest.TestCase):
             self.assertEqual(json.load(open(p, encoding="utf-8"))["version"], core.APP_VERSION)
 
 
+class InformeDePartida(unittest.TestCase):
+    """`herramientas/informe_partida.py` lee el diagnóstico de una partida y dice qué salió bien y qué merece mirarse."""
+    def cargar(self):
+        sys.path.insert(0, os.path.join(ROOT, "herramientas"))
+        import informe_partida
+        return informe_partida
+
+    L = ["2026-12-10 20:00:00  --- LOL-E 1.40.0 arranca ---", "2026-12-10 20:01:00  Fase: ReadyCheck -> ChampSelect",
+         "2026-12-10 20:01:02  Selección pintada: primera tarjeta a los 0.4 s, entera a los 0.9 s",
+         "2026-12-10 20:20:00  Aviso sonoro: Dragón (minuto 5:00)", "2026-12-10 20:40:00  Partida terminada: 900 (cola 420), esperas 0",
+         "2026-12-10 20:40:05  Variación de PL (solo): +20 PL, ahora EMERALD 40 PL"]
+
+    def test_una_partida_sana_sale_en_bien(self):
+        ip = self.cargar()
+        out = ip.analizar(ip.cortar(self.L), "1.40.0", completo=self.L)
+        self.assertFalse([t for e, t in out if e == ip.OJO], out)
+        self.assertTrue(any("Dragón" in t for e, t in out))
+
+    def test_lo_lento_y_los_errores_se_marcan(self):
+        ip = self.cargar()
+        lineas = self.L + ["2026-12-10 20:40:07  Evento «analysis» tardó 6.2 s en la ventana", "2026-12-10 20:40:08  Resumen de la partida pintado en 4.1 s",
+                           "2026-12-10 20:40:09  Sin análisis de la partida 900 a la primera: se reintenta una vez"]
+        out = ip.analizar(ip.cortar(lineas), "1.39.0", completo=lineas, errores=["2026-12-10 20:41:00 Traceback algo"])
+        malos = " ".join(t for e, t in out if e == ip.OJO)
+        for clave in ("Versión en marcha", "Eventos lentos", "Resumen tarda", "reintentó", "error.log"):
+            self.assertIn(clave, malos)
+
+    def test_corta_desde_la_ultima_seleccion(self):
+        ip = self.cargar()
+        antes = ["2026-12-10 18:00:00  Fase: ReadyCheck -> ChampSelect", "2026-12-10 18:01:00  Evento «x» tardó 9.0 s en la ventana"]
+        self.assertNotIn("Evento", " ".join(ip.cortar(antes + self.L)))
+
+
 class HigieneDelRepositorio(unittest.TestCase):
     """Dos protecciones baratas: ningún nombre sin definir (un `import` perdido al mover código) y ningún dato personal en un repositorio público."""
     def test_sin_nombres_sin_definir(self):
