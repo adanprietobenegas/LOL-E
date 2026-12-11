@@ -435,7 +435,7 @@ class Lobby(Section):
         mid.pack(side="left", fill="x", expand=True, padx=12)
         head = ui.frame(mid)
         head.pack(fill="x")
-        nm = (p or {}).get("name") or ("Nombre oculto" if not a["puuid"] else "Cargando…")
+        nm = (p or {}).get("name") or ("Nombre oculto" if not a["puuid"] else "Nombre no disponible" if (p or {}).get("error") else "Cargando…")
         ui.lbl(head, nm, 13, "fg", True).pack(side="left")
         rk = None
         if p and not p.get("error"):   # el rango se coloca antes que las etiquetas: con varias («Dúo», «Juntos…») se quedaba sin sitio y no salía

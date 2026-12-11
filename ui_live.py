@@ -49,11 +49,26 @@ def _my_build(ui, snap, plan):
 _memo = {"snap": None, "key": None, "val": None}   # la misma lectura se consulta dos veces (aviso sonoro y pantalla): se calcula una
 
 # Lo que has decidido sobre tus compras en ESTA partida (se olvida al cambiar de campeón o empezar otra): el objeto elegido a mano y los saltados.
-CHOICE = {"cid": 0, "t": 0.0, "pin": 0, "skip": []}
+CHOICE = {"cid": 0, "t": 0.0, "pin": 0, "skip": [], "pin_n": None}
 
 
 def reset_choice(cid=0):
-    CHOICE.update(cid=cid, t=0.0, pin=0, skip=[])
+    CHOICE.update(cid=cid, t=0.0, pin=0, skip=[], pin_n=None)
+
+
+def pin_vigente(inventory, items):
+    """El objeto que fijaste a mano, o 0 si dejó de valer: si después de fijarlo terminas otro objeto (2.200 o más de oro), te has ido por otro camino
+    y la ventana no se queda pidiendo el fijado hasta que lo compres. Ver `CHOICE['pin_n']` (cuántos terminados llevabas al fijarlo)."""
+    if not CHOICE["pin"]:
+        CHOICE["pin_n"] = None
+        return 0
+    hechos = sum(1 for i in set(shopping.norm(x, items) for x in inventory or [] if x)
+                 if int((items.get(i) or {}).get("g") or 0) >= shopping.COMPLETO and "Boots" not in (items.get(i) or {}).get("t", []) and not shopping.is_quest(i, items))
+    if CHOICE.get("pin_n") is None:
+        CHOICE["pin_n"] = hechos
+    elif hechos > CHOICE["pin_n"]:
+        CHOICE["pin"], CHOICE["pin_n"] = 0, None
+    return CHOICE["pin"]
 
 
 def _choice(snap, plan):
@@ -83,15 +98,16 @@ def _buy_hint(ui, snap, plan):
         if not mine:
             return None
         yo, st = mine
-        order = shopping.build_order(st.get("items") or {}, lambda i: "Boots" in (ui.items.get(i) or {}).get("t", []), lambda i: shopping.is_quest(i, ui.items), lambda i: shopping.base_boots(i, ui.items))
-        res = shopping.next_purchase(order, yo["items"], int(snap.get("gold") or 0), ui.items, CHOICE["skip"], CHOICE["pin"],
-                                     shopping.candidate_pool(ui.items, st))
+        order, slots = shopping.build_plan(st.get("items") or {}, lambda i: "Boots" in (ui.items.get(i) or {}).get("t", []), lambda i: shopping.is_quest(i, ui.items),
+                                           lambda i: shopping.base_boots(i, ui.items), st.get("stats"))
+        res = shopping.next_purchase(order, yo["items"], int(snap.get("gold") or 0), ui.items, CHOICE["skip"], pin_vigente(yo["items"], ui.items),
+                                     shopping.candidate_pool(ui.items, st), slots, st.get("palette") or ())
         if not res:
             return None
         ini = inicio_hint(st, yo["items"], snap, ui.items, res)
         if ini:
             return ini
-        return (shopping.describe(res, ui.items, yo["items"]), res["id"], res["affordable"], res["upcoming"], res["parked"])
+        return (shopping.describe(res, ui.items, yo["items"]), res["id"], res["affordable"], res["upcoming"], res["parked"], res.get("alts") or [])
     except Exception:
         nucleo.log_exc("Siguiente compra")
         return None
@@ -111,7 +127,7 @@ def inicio_hint(st, inventario, snap, items, res):
         return None
     nombres = " + ".join(dict.fromkeys(items[i].get("n", "?") for i in inicio))
     return (f"Empieza con tu objeto de salida: {nombres}. Con el oro que te queda, centinelas y pociones.", inicio[0], False,
-            [res["id"]] + list(res["upcoming"] or [])[:3], res["parked"])
+            [res["id"]] + list(res["upcoming"] or [])[:3], res["parked"], [])
 
 
 def counter_hint(ui, snap, plan, other):
@@ -226,8 +242,9 @@ class NextSteps:
     def set(self, buy):
         """buy: lo que devuelve `buy_hint` o None."""
         current, upcoming, parked = (buy[1], tuple(buy[3]), tuple(buy[4])) if buy else (0, (), ())
+        alts = tuple(tuple(a) for a in buy[5]) if buy and len(buy) > 5 else ()
         undo = bool(CHOICE["pin"] or CHOICE["skip"])
-        sig = (current, upcoming, parked, undo)
+        sig = (current, upcoming, parked, undo, alts)
         if sig == self.last:
             return
         self.last = sig
@@ -255,6 +272,17 @@ class NextSteps:
             if on:
                 ctk.CTkButton(line, text=text, width=0, height=24, corner_radius=7, font=ui.font(10), fg_color=PAL["card"], border_width=1,
                               border_color=PAL["edge"], text_color=PAL["fg"], hover_color=PAL["border"], command=cmd).pack(side="left", padx=(8, 0))
+        if alts:   # el mismo hueco de la build admite otros objetos casi igual de buenos: pulsar uno lo pone como objetivo
+            otra = ui.frame(self.row)
+            otra.pack(anchor="w", pady=(4, 0))
+            ui.lbl(otra, "O también:", 10, "dim").pack(side="left", padx=(0, 8))
+            for iid, wr, games in alts:
+                box = ui.frame(otra)
+                box.pack(side="left", padx=(0, 12))
+                _item(ui, box, iid, 24)
+                dato = f" · {wr:.1f} % · {games:,} partidas".replace(",", ".") if games else ""
+                ui.lbl(box, f"{(ui.items.get(iid) or {}).get('n', '')}{dato}", 10, "dim").pack(side="left", padx=(4, 0))
+                ui.clickable(box, lambda i=iid: self.choose(i))
         if parked:   # piezas compradas para tenerlas ya: no mandan en la sugerencia, pero se recuerda lo que cuesta terminarlas
             half = ui.frame(self.row)
             half.pack(anchor="w", pady=(4, 0))
@@ -270,7 +298,7 @@ class NextSteps:
             self.shown = True
 
     def choose(self, iid):
-        CHOICE["pin"] = iid
+        CHOICE["pin"], CHOICE["pin_n"] = iid, None
         CHOICE["skip"] = [i for i in CHOICE["skip"] if i != iid]
         self.changed()
 

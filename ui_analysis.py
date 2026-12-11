@@ -186,7 +186,7 @@ class AnalysisView(TablasDelAnalisis, GraficosDelAnalisis):
         line, moments = relato.story(a)
         if line or moments:
             ui.fold(host, "Cómo se decidió", lambda p: self.story(p, line, moments), f"{len(moments)} {'momento' if len(moments) == 1 else 'momentos'}" if moments else "", "an_story", True, padx=0)
-        mine = sum(1 for e in ev if e["cat"] == "kd")
+        mine = sum(1 for e in ev if e["cat"] == "kd" and e.get("part"))
         self.cur = (a, opp, ev)
         self.folds["moments"] = ui.fold(host, "Momentos clave", lambda p: self.mount("moments", p, a, opp, ev), f"{len(ev)} {'evento' if len(ev) == 1 else 'eventos'} · {mine} {'tuyo' if mine == 1 else 'tuyos'}", "an_moments", True, padx=0)
         self.folds["charts"] = ui.fold(host, "Evolución de la partida", lambda p: self.mount("charts", p, a, opp, ev), gv.chart, "an_charts", True, padx=0)
@@ -507,7 +507,7 @@ class AnalysisView(TablasDelAnalisis, GraficosDelAnalisis):
         ui.champ(right, o["champ"], 56, False, self.hx("bad")).pack(side="left")
         # el rival se puede cambiar: por si la línea no se deduce bien o quieres compararte con otro
         labels = {f"{self.cname(p['champ'])}" + (f" · {self.rl(a, p['role'])}" if self.rl(a, p['role']) else ""): p["pid"] for p in sorted(analysis.enemies(a), key=lambda p: ORDER.index(p["role"]) if p["role"] in ORDER else 9)}
-        cur = next(k for k, v in labels.items() if v == opp)
+        cur = next((k for k, v in labels.items() if v == opp), next(iter(labels), ""))   # con dos rivales de la misma etiqueta el diccionario pierde uno
         sel = ui.frame(host)
         sel.pack(fill="x", pady=(0, 8))
         ui.lbl(sel, "Comparar con", 10, "dim").pack(side="left", padx=(0, 8))

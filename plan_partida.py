@@ -74,11 +74,13 @@ def al_leer_seleccion(actual, r, champs):
     return actual if en_seleccion else plan
 
 
-def desde_jugadores(yo, mode):
+def desde_jugadores(yo, mode, gm=""):
     """Plan hecho con la pantalla de carga: LOL-E se abrió (o el cliente volvió) con la partida en marcha. `mode` es el de la selección
-    de esta partida, si se vio (Arena y ARAM no son la Grieta)."""
+    de esta partida, si se vio (Arena y ARAM no son la Grieta); si no, `gm` es el modo del marcador en vivo (CLASSIC, ARAM, KIWI, CHERRY)."""
+    if not mode.get("kind") and gm:
+        mode = {**mode, "kind": "aram" if gm in ("ARAM", "KIWI") else "other" if gm == "CHERRY" else "sr", "mayhem_gm": gm == "KIWI"}
     return {"cid": yo["cid"], "role": yo["role"], "opp": 0, "opp_auto": 0, "enemies": [], "allies": [], "locked": True, "state": "game",
-            "kind": mode.get("kind") or "sr", "group": mode.get("group", ""), "mayhem": mode.get("id") in modos.MAYHEM_QUEUES,
+            "kind": mode.get("kind") or "sr", "group": mode.get("group", ""), "mayhem": mode.get("id") in modos.MAYHEM_QUEUES or bool(mode.get("mayhem_gm")),
             "qid": mode.get("id") or 0}
 
 

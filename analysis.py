@@ -127,6 +127,12 @@ def me(a):
     return a["players"][str(a["me"])]
 
 
+def bajas_del_equipo(a):
+    """Bajas que hizo tu equipo: las muertes de rivales, las matara un jugador, una torre o los súbditos (las asistencias de esas también cuentan
+    en tu participación; contar solo las de jugadores la dejaba por encima del 100 %)."""
+    return sum(1 for k in a["kills"] if (player(a, k["victim"]) or {}).get("team") not in (None, a["team"]))
+
+
 def player(a, pid):
     return a["players"].get(str(pid))
 
@@ -260,7 +266,7 @@ def advice_aram(a, champs=None):
     if m["ks"] >= 4:
         add("good", f"Racha de {m['ks']} asesinatos sin morir", "", "", 58)
     # --- participación
-    kteam = sum(1 for k in a["kills"] if player(a, k["killer"]) and player(a, k["killer"])["team"] == a["team"])
+    kteam = bajas_del_equipo(a)
     if kteam:
         kp = (m["k"] + m["a"]) / kteam
         add("good" if kp >= .65 else "info", "Participación en las peleas",
@@ -307,7 +313,7 @@ def advice_aram(a, champs=None):
 def advice(a, opp, champs=None):
     """Consejos [{tone, title, detail, data, w}] ordenados por importancia. tone: good | bad | info."""
     if a.get("queue") in ARAM_QUEUES:
-        return advice_aram(a, champs)
+        return [] if (a.get("dur") or 0) < 300 else advice_aram(a, champs)   # una rehecha (menos de 5 min) no enseña nada
     if (a.get("dur") or 0) < 300 or a.get("queue") in ARENA_QUEUES:   # un remake (menos de 5 min) no enseña nada; Arena no tiene líneas ni objetivos de la Grieta
         return []
     name = lambda pid: (champs or {}).get((player(a, pid) or {}).get("champ"), {}).get("name", "tu rival")
@@ -468,7 +474,7 @@ def advice(a, opp, champs=None):
             add("bad", "Poca presencia en los objetivos de tu equipo", "Como jungla, tu sitio está en ellos: llega con tiempo y pon visión.", data, weight)
         else:
             add("good" if w_ours > w_theirs else "info", "Objetivos épicos", "", data, 36)
-    kteam = sum(1 for k in a["kills"] if player(a, k["killer"]) and player(a, k["killer"])["team"] == a["team"])
+    kteam = bajas_del_equipo(a)
     if kteam:
         kp = (m["k"] + m["a"]) / kteam
         exp = 0.65 if role in ("JUNGLE", "SUPPORT") else 0.5
@@ -503,7 +509,7 @@ SR_QUEUES = modos.SR_QUEUES   # las de la Grieta
 
 
 def _mode_key(q):
-    return "aram" if q in ARAM_QUEUES else "sr" if q in SR_QUEUES else q
+    return "mayhem" if q in modos.MAYHEM_QUEUES else "aram" if q in ARAM_QUEUES else "sr" if q in SR_QUEUES else q   # Mayhem aparte: con mejoras hace mucho más daño que un ARAM normal
 
 
 def vs_average(game, games, min_games=3):
@@ -538,13 +544,13 @@ def vs_average(game, games, min_games=3):
         mins = sum(g["d"] / 60 for g in ok)
         return sum(g[key] for g in ok) / mins if mins else None
     # de apoyo no se farmea: comparar súbditos no dice nada
-    cs_this = cspm([game]) if _mode_key(game.get("q")) != "aram" and game.get("r") != "SUPPORT" else None
+    cs_this = cspm([game]) if _mode_key(game.get("q")) not in ("aram", "mayhem") and game.get("r") != "SUPPORT" else None
     cs_avg = cspm(pool) if cs_this is not None else None
     dp_this, dp_avg = permin([game], "dm"), permin(pool, "dm")
     vs_this, vs_avg = (permin([game], "v"), permin(pool, "v")) if _mode_key(game.get("q")) == "sr" else (None, None)   # la visión solo cuenta en la Grieta
     return {"scope": scope, "role": game.get("r") if scope == "role" else None, "n": len(pool), "kda": (kda([game]), kda(pool)),
             "cspm": (cs_this, cs_avg) if cs_this is not None and cs_avg else None, "wins": (sum(1 for g in pool if g.get("w")), len(pool)),
-            "dpm": (dp_this, dp_avg) if dp_this and dp_avg else None, "vpm": (vs_this, vs_avg) if vs_this and vs_avg else None}
+            "dpm": (dp_this, dp_avg) if dp_this is not None and dp_avg else None, "vpm": (vs_this, vs_avg) if vs_this is not None and vs_avg else None}
 
 
 _ROLE_ES = {"TOP": "Superior", "JUNGLE": "Jungla", "MIDDLE": "Central", "BOTTOM": "Tirador", "SUPPORT": "Apoyo"}

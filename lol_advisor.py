@@ -112,6 +112,13 @@ def ajustar_parche(version_cliente, champs):
     return nuevos or (nucleo.PARCHE_CLIENTE, nucleo.DD_VERSION) != antes
 
 
+def error_legible(e):
+    """El motivo de un fallo de descarga para el usuario: sin conexión dice eso, no «<urlopen error [Errno 11001] getaddrinfo failed>»."""
+    if isinstance(e, (urllib.error.URLError, TimeoutError, ConnectionError)) or (isinstance(e, OSError) and not str(e).strip().startswith(("Lolalytics", "No hay"))):
+        return "no hay conexión con la fuente del meta (se reintentará)"
+    return str(e)
+
+
 def load_champions():
     os.makedirs(nucleo.CACHE, exist_ok=True)
     path = nucleo.ruta("champions.json")
@@ -601,8 +608,8 @@ def start_meta(conf, P, ui, force=False):
             except Exception:
                 nucleo.soft_fail("Cargar las tendencias del parche")
         except Exception as e:
-            asesor.META["error"] = str(e)
-            ui.status(f"Sin datos de meta: {e}")
+            asesor.META["error"] = error_legible(e)
+            ui.status(f"Sin datos de meta: {asesor.META['error']}")
     threading.Thread(target=go, daemon=True).start()
 
 

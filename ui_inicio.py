@@ -69,6 +69,11 @@ class ProfileCard(Section):
         pr = info.get("profile") or {}
         c = ui.card(self.box, hero=True)
         ui.reg("inicio.perfil", c)
+        if not ctx["info"]:   # aún sin cuenta (cliente cerrado o iniciando sesión): nada de rangos «Sin clasificar» que parezcan un dato tuyo
+            ui.lbl(c, "Sin conexión con el cliente", 16, "fg", True).pack(anchor="w")
+            ui.lbl(c, "Abre el cliente de League e inicia sesión: aquí aparecerán tu perfil, tus rangos y tus últimas partidas.", 11, "dim",
+                   anchor="w", justify="left", wraplength=max(240, ctx.get("width", 1000) - 120)).pack(anchor="w", pady=(4, 0))
+            return
         top = ui.frame(c)
         top.pack(fill="x")
         img = ui.profile_icon(pr["icon"], 56) if pr.get("icon") else None

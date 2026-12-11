@@ -98,6 +98,9 @@ ESCRITURAS_PERMITIDAS = {
 }
 
 
+CLAVES_SELECCION = {"spell1Id", "spell2Id"}   # lo único que se escribe en `my-selection`: nunca el campeón (LOL-E no elige por ti)
+
+
 def escribir(lcu, metodo, ruta, cuerpo=None):
     """PUT/POST/PATCH al cliente, solo en las rutas de ESCRITURAS_PERMITIDAS; cualquier otra cosa (incluido DELETE) lanza PermissionError. Bloquea: desde un hilo."""
     metodo = str(metodo).upper()
@@ -105,6 +108,8 @@ def escribir(lcu, metodo, ruta, cuerpo=None):
         raise PermissionError("La demostración no escribe en tu cliente")
     if not any(re.fullmatch(p, ruta) for p in ESCRITURAS_PERMITIDAS.get(metodo, ())):
         raise PermissionError(f"LOL-E no escribe en el cliente: {metodo} {ruta}")
+    if metodo == "PATCH" and (not isinstance(cuerpo, dict) or not set(cuerpo) <= CLAVES_SELECCION):   # esa ruta también aceptaría championId: aquí solo hechizos
+        raise PermissionError(f"LOL-E solo cambia hechizos en la selección, no {sorted(cuerpo) if isinstance(cuerpo, dict) else cuerpo}")
     data = json.dumps(cuerpo).encode() if cuerpo is not None else None
     req = urllib.request.Request(lcu.base + ruta, data=data, method=metodo,
                                  headers={"Authorization": lcu.auth, "Content-Type": "application/json"})

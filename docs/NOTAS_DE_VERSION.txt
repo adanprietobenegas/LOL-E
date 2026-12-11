@@ -7,6 +7,17 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.41.0   (11 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · Siguiente objeto con builds parecidas (shopping.build_plan/slot_options/covered/next_purchase, ui_live fila «O también», pin_vigente).
+  · Tras la partida: analysis.bajas_del_equipo, modo mayhem propio, remake ARAM sin consejos, plan_partida por modo en vivo.
+  · Primera experiencia: reintento de historial sin tope, recarga al cambiar de cuenta, pie con wraplength, notes_seen en instalación nueva,
+    Inicio sin cuenta, error de meta legible.
+  · Seguridad de escritura: itemset no escribe si falla la lectura, runesend.own_page exige «LOL-E» exacto o con espacio,
+    cliente_lcu.escribir limita el PATCH de my-selection a spell1Id/spell2Id.
+  · 680 pruebas.
+
 VERSIÓN 1.40.3   (11 de diciembre de 2026)
 ---------------------------------------------------------------------
 

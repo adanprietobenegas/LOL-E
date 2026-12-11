@@ -12,6 +12,18 @@ class ActualizacionAutomatica(unittest.TestCase):
         self.assertIn("/VERYSILENT", inspect.getsource(updater.install))
         self.assertTrue(nucleo.DEFAULT_CONF["auto_update"] and nucleo.DEFAULT_CONF["auto_install"])
 
+    def test_una_instalacion_nueva_no_ve_las_novedades_de_una_version_que_no_tuvo(self):
+        tmp = tempfile.mkdtemp()
+        orig, orig_save = nucleo.CONF_FILE, nucleo.save_conf
+        nucleo.CONF_FILE = os.path.join(tmp, "config.json")
+        nucleo.save_conf = lambda c: None
+        try:
+            conf = nucleo.load_conf()
+            self.assertTrue(conf["tour_pending"])
+            self.assertEqual(conf["notes_seen"], nucleo.APP_VERSION)                 # no saltan encima de la oferta del recorrido
+        finally:
+            nucleo.CONF_FILE, nucleo.save_conf = orig, orig_save
+
     def test_una_config_editada_a_mano_con_tipos_raros_no_impide_abrir(self):
         tmp = tempfile.mkdtemp()
         orig = nucleo.CONF_FILE

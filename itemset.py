@@ -106,7 +106,9 @@ def send(conf, uid, title, cid, blocks, key=None):
         if not sid:
             return False, "El cliente aún no ha iniciado sesión."
         path = f"/lol-item-sets/v1/item-sets/{sid}/sets"
-        cur = lcu.get(path) or {}
+        cur = lcu.get(path)
+        if cur is None:   # una lectura fallida NO es «no tienes conjuntos»: escribir ahora sustituiría los tuyos por solo este
+            return False, "El cliente aún no da tus conjuntos de objetos. Inténtalo en unos segundos (LOL-E no escribe sin leer antes los tuyos)."
         new = make_set(uid, title, cid, blocks)
         _call(lcu, "PUT", path, {"accountId": cur.get("accountId", 0), "timestamp": cur.get("timestamp", 0),
                                  "itemSets": merge(cur.get("itemSets") or [], new)})

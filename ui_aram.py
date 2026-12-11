@@ -52,7 +52,7 @@ def body(an, host, a):
     if a.get("queue") in modos.MAYHEM_QUEUES and any(p.get("aug") for p in a["players"].values()):
         import ui_mayhem
         ui.fold(host, "Mejoras elegidas", lambda p: ui_mayhem.analysis_block(ui, p, a, gv.width), "las de los 10 jugadores", "an_aug", True, padx=0)
-    mine = sum(1 for e in ev if e["cat"] == "kd")
+    mine = sum(1 for e in ev if e["cat"] == "kd" and e.get("part"))
     an.folds["moments"] = ui.fold(host, "Momentos clave", lambda p: an.mount("moments", p, a, None, ev), f"{len(ev)} {'evento' if len(ev) == 1 else 'eventos'} · {mine} {'tuyo' if mine == 1 else 'tuyos'}", "an_moments", False, padx=0)
     gv.chart = "Oro del equipo"
     an.folds["charts"] = ui.fold(host, "Evolución de la partida", lambda p: an.mount("charts", p, a, None, ev), gv.chart, "an_charts", False, padx=0)
@@ -87,9 +87,13 @@ def awards(an, host, a):
     ncols = 2 if an.gv.width < 640 else 3
     for i in range(ncols):
         grid.columnconfigure(i, weight=1, uniform="aw")
-    for i, (title, metric) in enumerate(AWARDS):
+    i = -1
+    for title, metric in AWARDS:
         fn, fmt = METRICS[metric]
         best = max(players, key=fn)
+        if fn(best) <= 0:   # nadie hizo nada de esto: no se premia un cero
+            continue
+        i += 1
         card = ctk.CTkFrame(grid, fg_color=PAL["card2"], corner_radius=12)
         card.grid(row=i // ncols, column=i % ncols, sticky="nsew", padx=4, pady=4)
         inner = ui.frame(card)

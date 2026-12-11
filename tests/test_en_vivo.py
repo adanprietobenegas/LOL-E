@@ -194,6 +194,110 @@ class EmblemaDeLinea(unittest.TestCase):
         self.assertEqual(len(vistos), 5)
 
 
+class BuildsParecidas(unittest.TestCase):
+    """Varias builds casi iguales: un hueco (i4, i5, i6) admite varias opciones y la ventana de «siguiente objeto» no se queda en la que no vas a comprar."""
+    ITEMS = {i: {"n": f"Objeto {i}", "g": 3000, "t": []} for i in (1, 2, 3, 10, 11, 12, 13, 14, 99, 3041)}
+    BUILD = {"core": [1, 2, 3], "i4": [10, 11, 3041], "i5": [12, 10], "i6": [13, 14]}
+    STATS = {"i4": [{"id": 3041, "wr": 80.0, "games": 900}, {"id": 10, "wr": 54.0, "games": 1000}, {"id": 11, "wr": 53.4, "games": 900}],
+             "i5": [{"id": 12, "wr": 55.0, "games": 800}, {"id": 10, "wr": 54.0, "games": 700}],
+             "i6": [{"id": 13, "wr": 52.0, "games": 500}, {"id": 14, "wr": 49.0, "games": 450}]}
+
+    def plan(self, build=None, stats=None):
+        import shopping
+        return shopping.build_plan(build or self.BUILD, lambda i: False, lambda i: False, lambda i: i, self.STATS if stats is None else stats)
+
+    def compra(self, inv, palette=(), **kw):
+        import shopping
+        order, slots = self.plan()
+        return shopping.next_purchase(order, list(inv), 0, self.ITEMS, slots=slots, palette=palette, **kw)
+
+    def test_el_orden_y_los_huecos(self):
+        order, slots = self.plan()
+        self.assertEqual(order, [1, 2, 3, 10, 12, 13])
+        self.assertEqual([(s["slot"], s["first"]) for s in slots], [("i4", 10), ("i5", 12), ("i6", 13)])
+        self.assertNotIn(3041, slots[0]["opts"])                                                # Mejai, vetado
+
+    def test_si_la_mejor_opcion_ya_esta_en_otro_hueco_se_usa_la_siguiente(self):
+        build = {"core": [1, 2, 3], "i4": [10, 11], "i5": [10, 12], "i6": [13]}
+        order, slots = self.plan(build, {})
+        self.assertEqual(order, [1, 2, 3, 10, 12, 13])                                          # antes el hueco 5 se perdía y la build quedaba corta
+
+    def test_las_opciones_con_muy_pocas_partidas_se_descartan(self):
+        import shopping
+        stats = {"i4": [{"id": 10, "wr": 70.0, "games": 20}, {"id": 11, "wr": 54.0, "games": 900}]}
+        opts, eq = shopping.slot_options({"i4": [10, 11]}, stats, "i4", lambda i: False, lambda i: False)
+        self.assertEqual(opts, [11])
+
+    def test_equivalentes_solo_si_se_parecen_y_tienen_muestra(self):
+        _o, slots = self.plan()
+        self.assertEqual([r[0] for r in slots[0]["eq"]], [10, 11])                              # 54,0 y 53,4: a menos de 1,5 puntos
+        self.assertEqual([r[0] for r in slots[2]["eq"]], [13])                                  # 52,0 y 49,0: no
+        stats = {"i4": [{"id": 10, "wr": 54.0, "games": 10000}, {"id": 11, "wr": 53.9, "games": 300}]}
+        self.assertEqual([r[0] for r in self.plan(self.BUILD, stats)[1][0]["eq"]], [10])        # 300 de 10.000: casi nadie la compra
+
+    def test_haber_terminado_otra_opcion_del_hueco_lo_da_por_cubierto(self):
+        r = self.compra([1, 2, 3, 11])                                                          # compras la 2.ª opción del hueco 4
+        self.assertEqual(r["id"], 12)                                                           # y la ventana pasa al hueco 5, no insiste con la 10
+        self.assertEqual(self.compra([1, 2, 3])["id"], 10)
+
+    def test_las_alternativas_equivalentes_se_ofrecen(self):
+        r = self.compra([1, 2, 3])
+        self.assertEqual([a[0] for a in r["alts"]], [11])
+        self.assertEqual(r["alts"][0][1:], (53.4, 900))
+        self.assertEqual(self.compra([1, 2, 3], pin=11)["alts"][0][0], 10)                       # si fijas la otra, sale la de la web
+        self.assertEqual(self.compra([1])["alts"], [])                                           # un objeto del núcleo no tiene alternativas
+
+    def test_un_objeto_habitual_ajeno_a_la_build_ocupa_el_hueco_del_nucleo(self):
+        self.assertEqual(self.compra([1, 99], palette=[99])["id"], 3)                           # sustituiste el 2.º del núcleo: no se te pide
+        self.assertIsNone(self.compra([1, 2, 3, 10, 12, 99], palette=[99]))                     # con el núcleo hecho, ocupa el último hueco: build completa
+
+    def test_un_objeto_situacional_ocupa_el_ultimo_hueco(self):
+        r = self.compra([99])                                                                    # no es de la build ni habitual: se queda el último hueco libre
+        self.assertEqual(r["id"], 1)
+        self.assertIsNone(self.compra([1, 2, 3, 10, 12, 99]))                                    # y con cinco hechos más ese, no queda nada que pedir
+
+    def test_un_hueco_con_muestra_pequena_no_se_pierde(self):
+        build = {"core": [1, 2, 3], "i4": [10, 11], "i5": [10, 12], "i6": [13]}
+        stats = {"i4": [{"id": 10, "wr": 54.0, "games": 900}], "i5": [{"id": 12, "wr": 60.0, "games": 9}]}      # la del hueco 5 tiene solo 9 partidas y la otra ya está en el 4
+        self.assertEqual(self.plan(build, stats)[0], [1, 2, 3, 10, 12, 13])
+
+    def test_las_alternativas_no_son_objetos_de_otro_hueco_ni_se_duplican_en_despues(self):
+        build = {"core": [1, 2, 3], "i4": [10, 11], "i5": [10, 12], "i6": [13]}
+        stats = {"i4": [{"id": 10, "wr": 54.0, "games": 900}, {"id": 11, "wr": 53.8, "games": 880}], "i5": [{"id": 10, "wr": 55.0, "games": 800}, {"id": 12, "wr": 54.5, "games": 700}]}
+        import shopping
+        order, slots = self.plan(build, stats)                                                   # hueco 4 = 10; el 5 no puede repetir el 10: usa el 12
+        self.assertEqual(order, [1, 2, 3, 10, 12, 13])
+        r = shopping.next_purchase(order, [1, 2, 3], 0, self.ITEMS, slots=slots)
+        self.assertEqual(r["id"], 10)
+        self.assertEqual([a[0] for a in r["alts"]], [11])
+        r = shopping.next_purchase(order, [1, 2, 3, 11], 0, self.ITEMS, slots=slots)              # con la otra opción del 4 hecha, el siguiente es el del hueco 5
+        self.assertEqual(r["id"], 12)
+        r = shopping.next_purchase(order, [1, 2, 3, 10], 0, self.ITEMS, slots=slots)              # con el 10 hecho, el objetivo es el del hueco 5 y NO se le ofrece el 11 (alternativa del 4)
+        self.assertEqual(r["id"], 12)
+        self.assertNotIn(11, [a[0] for a in r["alts"]])
+        r = shopping.next_purchase(order, [1, 2, 3], 0, self.ITEMS, pin=11, slots=slots)
+        self.assertEqual(r["id"], 11)
+        self.assertIn(10, [a[0] for a in r["alts"]])
+        self.assertNotIn(10, r["upcoming"])                                                      # la propuesta de la web sale en «O también», no también en «Después»
+
+    def test_el_objeto_fijado_caduca_si_compras_otro_terminado(self):
+        import ui_live
+        ui_live.reset_choice()
+        ui_live._choice({"t": 100}, {"cid": 7})
+        ui_live.CHOICE["pin"] = 11
+        inv = [1, 2]
+        self.assertEqual(ui_live.pin_vigente(inv, self.ITEMS), 11)                               # primera consulta: se apunta cuántos llevas
+        self.assertEqual(ui_live.pin_vigente(inv + [3], self.ITEMS), 0)                          # terminaste otro objeto: ya no vas a por el fijado
+        ui_live.CHOICE["pin"] = 11
+        self.assertEqual(ui_live.pin_vigente(inv, self.ITEMS), 11)
+        ui_live.reset_choice()
+
+    def test_sin_huecos_todo_funciona_como_antes(self):
+        import shopping
+        order, _s = self.plan()
+        self.assertEqual(shopping.next_purchase(order, [1, 2, 3, 11], 0, self.ITEMS)["id"], 10)
+
+
 class CambiarDeObjeto(unittest.TestCase):
     ITEMS = {1: {"n": "A", "g": 3000, "t": [], "from": [10, 11]}, 2: {"n": "B", "g": 3200, "t": [], "from": [20]}, 3: {"n": "C", "g": 2800, "t": [], "from": [30]},
              10: {"n": "a1", "g": 1000, "t": []}, 11: {"n": "a2", "g": 400, "t": []}, 20: {"n": "b1", "g": 1300, "t": []}, 30: {"n": "c1", "g": 900, "t": []}}

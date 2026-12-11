@@ -645,6 +645,27 @@ class AciertosDeLaPartida(OroSinGastar):
         self.assertNotIn("Jugaste para tu tirador", partida(10, 5))              # asististe al 50 %
 
 
+    def test_participacion_con_bajas_de_torre_no_pasa_del_cien_por_ciento(self):
+        import analysis
+        a = self.mk([0] * 25)
+        a["kills"] = [{"t": 5, "killer": 0, "victim": 2, "assists": [1]}, {"t": 6, "killer": 1, "victim": 2, "assists": []}]   # una la hace una torre y tú asistes
+        self.assertEqual(analysis.bajas_del_equipo(a), 2)
+        self.assertEqual(analysis.bajas_del_equipo(dict(a, kills=a["kills"] + [{"t": 7, "killer": 2, "victim": 1, "assists": []}])), 2)   # morir no suma
+
+    def test_una_rehecha_de_aram_no_da_consejos(self):
+        import analysis
+        a = self.mk([0] * 25)
+        a["queue"], a["dur"] = 450, 200
+        self.assertEqual(analysis.advice(a, None), [])
+
+    def test_mayhem_no_se_compara_con_el_aram_normal(self):
+        import analysis
+        hoy = TuPartidaFrenteATuMedia.g(100, 1, 5, 5, 5, q=2400)
+        aram = [TuPartidaFrenteATuMedia.g(i, 1, 1, 5, 1, q=450) for i in range(1, 6)]
+        self.assertIsNone(analysis.vs_average(hoy, aram))                        # solo hay ARAM normal: nada con qué comparar
+        mayhem = [TuPartidaFrenteATuMedia.g(i, 1, 5, 5, 5, q=2400) for i in range(10, 14)]
+        self.assertEqual(analysis.vs_average(hoy, aram + mayhem)["n"], 4)
+
     def test_un_analisis_de_version_mas_nueva_no_se_pisa(self):
         import analysis, tempfile, json, os
         d = tempfile.mkdtemp()

@@ -230,6 +230,17 @@ class EnvioDeRunas(unittest.TestCase):
         self.assertEqual(c.writes, [("PUT", "/lol-perks/v1/pages/2"), ("PUT", "/lol-perks/v1/currentpage")])
         self.assertEqual(c.pages[1]["selectedPerkIds"], [])
 
+    def test_una_pagina_tuya_con_nombre_parecido_no_se_toca(self):
+        import runesend
+        for nombre in ("LOL-Evelynn", "LOL-ESPORTS", "Lol-Elo"):
+            c = self.Cliente([self.pagina(1, nombre)], libre=False)
+            ok, _msg = self.enviar(c)
+            self.assertFalse(ok, nombre)                                                      # sin hueco y sin página propia: no toca nada
+            self.assertEqual(c.writes, [], nombre)
+        self.assertIsNotNone(runesend.own_page([self.pagina(1, "LOL-E")]))                      # la cedida con el nombre exacto sí
+        self.assertIsNotNone(runesend.own_page([self.pagina(1, "lol-e mid")]))
+        self.assertIsNotNone(runesend.own_page([self.pagina(1, "LOL-E · Urgot")]))
+
     def test_crea_si_hay_hueco(self):
         c = self.Cliente([self.pagina(1, "Mi página"), self.pagina(2, "LOL-E temporal", isTemporary=True)])
         self.assertTrue(self.enviar(c)[0])

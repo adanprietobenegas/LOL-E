@@ -133,23 +133,57 @@ def base_boots(iid, items):
     return cur
 
 
-def build_order(items_build, is_boots, is_skip=lambda i: False, base=lambda i: i):
-    """Orden en el que se compra la build de la web: primer principal, botas, resto de principales y la primera opción de cada hueco
-    siguiente. `items_build`: el diccionario «items» de builds.py ({start, core, i4, i5, i6}); `is_boots(id)` dice si es calzado; `is_skip(id)` lo que no se
-    compra en la tienda (la mejora del objeto de misión del apoyo, que la web pone la primera del núcleo y dejaba las botas como objetivo desde el minuto 0)."""
+VETO = {3041}      # Mejai: la web lo da con porcentajes absurdos (se compra al ir ganando de sobra); nunca se propone como opción de un hueco
+MIN_OPCION = 100   # partidas mínimas de una opción de hueco para fiarse de su porcentaje (si todas están por debajo, se usan igualmente)
+EQUIV_WR, EQUIV_PARTIDAS = 1.5, 0.25   # «equivalente» a la mejor del hueco: a menos de 1,5 puntos de victorias y con al menos un 25 % de las partidas de la más jugada
+
+
+def slot_options(items_build, stats, k, is_boots, is_skip):
+    """Las opciones de un hueco (i4, i5, i6) por orden de la web, sin calzado, sin misión, sin los vetados ni los de muestra mínima, y cuáles de ellas son
+    «equivalentes» a la mejor ([(id, victorias, partidas)]; vacío si no hay porcentajes)."""
+    ids = [i for i in (items_build.get(k) or []) if not is_boots(i) and not is_skip(i)]
+    info = {o["id"]: o for o in (stats or {}).get(k) or [] if isinstance(o, dict) and "id" in o}
+    sanos = [i for i in ids if i not in VETO and (i not in info or info[i].get("games", 0) >= MIN_OPCION)]
+    opts = sanos or [i for i in ids if i not in VETO] or ids
+    rows = [(i, info[i].get("wr", 0.0), info[i].get("games", 0)) for i in opts if i in info]
+    eq = []
+    if rows:
+        best = rows[0]
+        top = max(r[2] for r in rows)
+        eq = [r for r in rows if best[1] - r[1] <= EQUIV_WR and r[2] >= top * EQUIV_PARTIDAS]
+    return opts, eq
+
+
+def build_order(items_build, is_boots, is_skip=lambda i: False, base=lambda i: i, stats=None):
+    """Orden en el que se compra la build de la web (ver `build_plan`, que además devuelve los huecos)."""
+    return build_plan(items_build, is_boots, is_skip, base, stats)[0]
+
+
+def build_plan(items_build, is_boots, is_skip=lambda i: False, base=lambda i: i, stats=None):
+    """(orden, huecos). Orden: primer principal, botas, resto de principales y la primera opción libre de cada hueco siguiente. Huecos: [{"slot", "first",
+    "opts", "eq"}], uno por cada objeto de esos huecos: cualquiera de `opts` que llegues a tener da el hueco por cubierto, y `eq` son las equivalentes a `first`.
+    `items_build`: el diccionario «items» de builds.py ({start, core, i4, i5, i6}); `stats`, el «stats» (porcentajes por opción); `is_boots(id)` dice si es calzado;
+    `is_skip(id)` lo que no se compra en la tienda (la mejora del objeto de misión del apoyo, que la web pone la primera del núcleo y dejaba las botas como
+    objetivo desde el minuto 0)."""
     core = [i for i in (items_build.get("core") or []) if not is_boots(i) and not is_skip(i)]
     boots = next((base(i) for k in ("core", "i4", "i5", "i6") for i in (items_build.get(k) or []) if is_boots(i)), None)   # siempre las que se compran (`base`)
-    later = []
+    later, slots = [], []
     for k in ("i4", "i5", "i6"):
-        first = next((i for i in (items_build.get(k) or []) if not is_boots(i) and not is_skip(i)), None)
-        if first and first not in core and first not in later:
+        opts, eq = slot_options(items_build, stats, k, is_boots, is_skip)
+        first = next((i for i in opts if i not in core and i not in later), None)   # si la mejor ya está en otro hueco, la siguiente (antes el hueco se perdía)
+        if not first:   # las de muestra pequeña que se habían descartado valen antes que dejar el hueco vacío
+            first = next((i for i in items_build.get(k) or [] if i not in VETO and not is_boots(i) and not is_skip(i) and i not in core and i not in later), None)
+            if first:
+                opts = opts + [first]
+        if first:
             later.append(first)
+            slots.append({"slot": k, "first": first, "opts": opts, "eq": eq})
     web = [base(i) if is_boots(i) else i for i in (items_build.get("core") or []) if not is_skip(i)]
     if boots and boots in web:   # la web puso las botas en el núcleo: se respeta su sitio (antes iban siempre segundas)
         seq = web + later
     else:
         seq = core[:1] + ([boots] if boots else []) + core[1:] + later
-    return list(dict.fromkeys(seq))
+    return list(dict.fromkeys(seq)), slots
 
 
 FOLLOW = 700   # oro invertido en componentes de otro objeto a partir del cual se entiende que vas a por él (un componente suelto y barato no lo dice)
@@ -165,7 +199,42 @@ PARKED = {3076,   # Chaleco de zarzas
           2420}   # Brazalete de la buscadora
 
 
-def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=()):
+COMPLETO = 2200   # oro a partir del cual un objeto que llevas cuenta como «terminado» (ocupa un hueco de la build)
+
+
+def covered(order, slots, inv, items, palette=()):
+    """Objetos del orden que se dan por cubiertos aunque no los lleves, porque ya tienes terminado otro en su lugar (una build parecida):
+    un objeto terminado que es una opción de un hueco (i4, i5, i6) cubre ese hueco; si no es de ninguna, y es de los habituales con tu campeón (`palette`),
+    ocupa el primer objeto del núcleo que te falta; si no (algo situacional), el último hueco libre."""
+    if not slots:
+        return set()
+    firsts = {s["first"] for s in slots}
+    ordenados = {norm(i, items) for i in order}   # lo que llevas está en su forma comprable (`norm`): se compara igual con lo de la web
+    core_left = [i for i in order if i not in firsts and i in items and "Boots" not in items[i].get("t", []) and i not in inv and not is_quest(i, items)]
+    free = [s for s in slots if s["first"] not in inv]
+    cubiertos = set()
+    sobrantes = []
+    for it in dict.fromkeys(inv):
+        info = items.get(it) or {}
+        if it in ordenados or int(info.get("g") or 0) < COMPLETO or "Boots" in info.get("t", []) or "Consumable" in info.get("t", []) or is_quest(it, items):
+            continue
+        slot = next((s for s in free if it in {norm(o, items) for o in s["opts"]}), None)
+        if slot:
+            free.remove(slot)
+            cubiertos.add(slot["first"])
+        else:
+            sobrantes.append(it)
+    for it in sobrantes:
+        if it in palette and core_left:
+            cubiertos.add(core_left.pop(0))
+        elif free:
+            cubiertos.add(free.pop()["first"])
+        elif core_left:
+            cubiertos.add(core_left.pop(0))
+    return cubiertos
+
+
+def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=(), slots=(), palette=()):
     """Tu siguiente compra: normalmente el primer objeto de `order` que todavía no tienes (ni has mejorado a otro que lo contiene). Pero manda lo que
     haces: `pin` es el que has elegido a mano; `skip`, los que has saltado; y si del primero no llevas nada y sí componentes caros de otro (de la
     build o de `options`, las alternativas que se compran con tu campeón), se sigue ese.
@@ -175,13 +244,14 @@ def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=()):
     `parked`: [(objeto entero, oro que te falta)] de las piezas que tienes aparcadas."""
     inv = [norm(i, items) for i in inventory if i]   # lo que llevas, en su forma comprable (Muramana cuenta como Manamune)
     in_stock = set(inv)
+    cubiertos = covered(order, slots, in_stock, items, palette)
     # con unas botas de segundo nivel o más ya puestas, no se propone otro par (la build puede traer unas distintas de las que elegiste)
     boots_made = any("Boots" in (items.get(j) or {}).get("t", []) and (items.get(j) or {}).get("depth") not in (None, 1) for j in in_stock)
 
     def open_(ids):
         for iid in ids:
             iid = norm(iid, items)
-            if iid not in items or iid in in_stock or is_quest(iid, items):
+            if iid not in items or iid in in_stock or iid in cubiertos or is_quest(iid, items):
                 continue
             if boots_made and "Boots" in items[iid].get("t", []):
                 continue
@@ -216,9 +286,20 @@ def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=()):
         whole = next(open_(into), 0)
         if whole and whole != target and whole not in pending and whole not in skip and whole not in [p for p, _r in parked]:
             parked.append((whole, remaining_cost(whole, items, inv)))
-    return {"parked": parked, "id": target, "remaining": rem, "affordable": gold >= rem, "missing": max(0, rem - int(gold)), "why": why,
-            "upcoming": [i for i in pending if i != target][:4],
+    alts = []
+    mi = next((s for s in slots if s["first"] == target), None) or next((s for s in slots if target in s["opts"]), None)   # el hueco de ese objeto (primero como propuesto, luego como opción)
+    if mi:
+        planned_ = {norm(i, items) for i in order}
+        for i, wr, games in mi["eq"]:   # las casi igual de buenas del hueco; si has fijado otra, también sale la propuesta de la web; no las que ya son parte de otro hueco
+            if i != target and i not in skip and (i not in planned_ or i == mi["first"]) and next(open_([i]), 0):
+                alts.append((i, wr, games))
+    return {"alts": alts[:2], "parked": parked, "id": target, "remaining": rem, "affordable": gold >= rem, "missing": max(0, rem - int(gold)), "why": why,
+            "upcoming": [i for i in pending if i != target and i not in alts_ids(alts)][:4],
             "partial": sorted(in_stock & recipe_tree(target, items))}   # solo piezas SUELTAS: las ya gastadas en otro objeto no cuentan
+
+
+def alts_ids(alts):
+    return [a[0] for a in alts]
 
 
 def full_inventory(inventory, items):

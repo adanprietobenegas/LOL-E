@@ -198,6 +198,7 @@ def load_conf():
     if not os.path.exists(CONF_FILE):
         if _st == "missing":
             conf["tour_pending"] = True   # instalación nueva: la oferta del recorrido se queda hasta que la conteste
+            conf["notes_seen"] = APP_VERSION   # y no se le enseñan las novedades de una versión que nunca tuvo (saltaban encima de la oferta del recorrido)
             conf["color_theme"], conf["accent"] = TEMA_PRINCIPAL, "Tema"   # y arranca con el tema principal nuevo
         save_conf(conf)
     return conf

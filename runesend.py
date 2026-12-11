@@ -36,8 +36,12 @@ def page_body(champ_name, rn, rd):
 
 
 def own_page(pages):
-    """La página que LOL-E puede modificar: la primera editable y permanente cuyo nombre empiece por «LOL-E», o None."""
-    return next((p for p in pages or [] if str(p.get("name") or "").upper().startswith(PREFIX) and p.get("isEditable") and not p.get("isTemporary")), None)
+    """La página que LOL-E puede modificar: la primera editable y permanente cuyo nombre sea «LOL-E» o empiece por «LOL-E » (con espacio: «LOL-E · Urgot»,
+    «LOL-E mid»), o None. Una tuya llamada «LOL-Evelynn» o «LOL-ESPORTS» no cuenta."""
+    def suya(nombre):
+        n = str(nombre or "").upper().strip()
+        return n == PREFIX or n.startswith(PREFIX + " ")
+    return next((p for p in pages or [] if suya(p.get("name")) and p.get("isEditable") and not p.get("isTemporary")), None)
 
 
 def apply(lcu, body):

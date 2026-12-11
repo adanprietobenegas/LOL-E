@@ -373,7 +373,8 @@ PASOS = [
                                      ui.live(__import__("live").summarize(__import__("cliente_falso").live_sample(), champs))), 3000),
     ("10c2_vivo_apoyo", lambda: _vivo_apoyo(), 3000),   # como apoyo: visión y asistencias frente a tu rival en vez de nivel y súbditos; el estado cuenta también los objetivos
     ("10d_vivo_compra", lambda: ui.live(__import__("live").summarize(__import__("cliente_falso").live_sample(), champs)), 3500),   # 2.ª lectura: ya con la build cargada
-    ("10g_vivo_saltado", lambda: boton("Saltar este"), 1500),   # el siguiente objeto pasa a ser el objetivo, con «Volver al orden»
+    ("10d2_vivo_alternativas", lambda: _vivo_alternativas(), 3500),   # el hueco admite otros objetos casi igual de buenos: «O también» con sus porcentajes (clicables)
+    ("10g_vivo_saltado", lambda: (_restaurar_compra(), boton("Saltar este")), 1500),   # el siguiente objeto pasa a ser el objetivo, con «Volver al orden»
     ("10h_vivo_a_medias", lambda: (boton("Volver al orden"), ui.live(vivo_aparcado())), 2500),   # una pieza aparcada (Chaleco de zarzas)
     ("10f_vivo_detalle", lambda: (ui.conf.setdefault("folds", {}).__setitem__("live_board", True), ui.game_view.refresh(ui.make_ctx(), True),
                                   ui.root.after(1200, lambda: ui.live(vivo2()))), 4500),   # el pliegue de los diez abierto y una segunda lectura con cambios: se actualiza en sitio
@@ -427,6 +428,32 @@ PASOS = [
     ("16b_ajustes_buscar", lambda: (ui.dock_finder.insert(0, "sonido"), ui.dock_refilter()), 2500),
     ("16c_ajustes_avisos", lambda: (ui.dock_finder.delete(0, "end"), ui.dock_finder.insert(0, "avisos de la partida"), ui.dock_refilter()), 2500),   # los seis interruptores de avisos, cada uno con su ▶
 ]
+def _vivo_alternativas():
+    """La compra normal, pero con dos alternativas equivalentes del mismo hueco (inventadas con objetos del catálogo) para ver la fila «O también»."""
+    import ui_live
+    orig = ui_live._buy_hint
+    ids = [i for i in ui.kit.items if 3000 <= i < 3200 and ui.kit.items[i].get("g", 0) >= 2500][:2]
+    def con_alternativas(*a, **k):
+        r = orig(*a, **k)
+        return (tuple(r[:5]) + ([(ids[0], 54.0, 1800), (ids[1], 53.4, 1250)],)) if r else r
+    _ORIG_COMPRA.append(orig)
+    ui_live._buy_hint = con_alternativas   # se queda puesto hasta el paso siguiente (la captura se hace unos segundos después)
+    ui_live._memo.update(snap=None, key=None, val=None)
+    import traceback
+    ui.root.report_callback_exception = lambda *e: print("CALLBACK:", "".join(traceback.format_exception(*e))[-1500:])
+    ui.live(__import__("live").summarize(__import__("cliente_falso").live_sample(), champs))
+
+
+_ORIG_COMPRA = []
+
+
+def _restaurar_compra():
+    import ui_live
+    if _ORIG_COMPRA:
+        ui_live._buy_hint = _ORIG_COMPRA.pop()
+        ui_live._memo.update(snap=None, key=None, val=None)
+
+
 def _vivo_apoyo():
     """La misma lectura en vivo, pero siendo apoyo: pone visión a ti y a tu rival, y objetivos claramente en contra."""
     ui.ctx["plan"]["role"] = "SUPPORT"

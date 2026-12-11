@@ -1053,8 +1053,30 @@ class EscrituraAlCliente(unittest.TestCase):
         for metodo, ruta in (("PUT", "/lol-item-sets/v1/item-sets/123/sets"), ("PUT", "/lol-perks/v1/pages/77"), ("POST", "/lol-perks/v1/pages"),
                              ("PUT", "/lol-perks/v1/currentpage"), ("PATCH", "/lol-champ-select/v1/session/my-selection")):
             with self.con_urlopen() as u:
-                self.assertEqual(cliente_lcu.escribir(self.Falso(), metodo, ruta, {"a": 1}), {}, (metodo, ruta))
+                cuerpo = {"spell1Id": 4, "spell2Id": 14} if metodo == "PATCH" else {"a": 1}
+                self.assertEqual(cliente_lcu.escribir(self.Falso(), metodo, ruta, cuerpo), {}, (metodo, ruta))
                 self.assertEqual(u.call_args[0][0].get_method(), metodo)
+
+    def test_en_la_seleccion_solo_se_cambian_hechizos_nunca_el_campeon(self):
+        ruta = "/lol-champ-select/v1/session/my-selection"
+        for cuerpo in ({"championId": 86}, {"spell1Id": 4, "championId": 86}, {"wardSkinId": 1}, None, [4, 14]):
+            with self.con_urlopen() as u:
+                with self.assertRaises(PermissionError, msg=cuerpo):
+                    cliente_lcu.escribir(self.Falso(), "PATCH", ruta, cuerpo)
+                u.assert_not_called()
+
+    def test_si_no_se_pueden_leer_tus_conjuntos_de_objetos_no_se_escribe(self):
+        import itemset
+        from unittest import mock
+        class Cliente:
+            def get(self, path, *a, **k):
+                return {"summonerId": 5} if "current-summoner" in path else None          # el cliente falla al dar la lista (500 transitorio)
+        llamadas = []
+        with mock.patch("cliente_lcu.find_client", lambda conf: (1, "x")), mock.patch("cliente_lcu.LCU", lambda *a: Cliente()), \
+             mock.patch("itemset._call", lambda *a, **k: llamadas.append(a)):
+            ok, msg = itemset.send({}, "u", "LOL-E · Garen", 86, [("Build", [3078])])
+        self.assertFalse(ok)
+        self.assertEqual(llamadas, [])                                                       # no se sustituye tu lista por solo este conjunto
 
     def test_nunca_se_borra_ni_se_juega_por_el_usuario(self):
         for metodo, ruta in (("DELETE", "/lol-perks/v1/pages/77"), ("DELETE", "/lol-item-sets/v1/item-sets/123/sets"), ("delete", "/lol-perks/v1/pages"),

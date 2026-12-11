@@ -179,6 +179,7 @@ class ListasDeRecomendaciones:
                    justify="left").pack(anchor="w", pady=(0, 8))
         elif self.kind() == "sr":
             why = ("El meta del parche está desactivado: actívalo en «Datos» (se abre desde Ajustes)." if not ui.conf.get("meta_enabled", True)
+                   else f"No se ha podido descargar el meta del parche: {asesor.META['error']}." if not asesor.META.get("data") and asesor.META.get("error")
                    else "El meta del parche aún se está descargando; aparecerá solo en unos segundos." if not asesor.META.get("data")
                    else "Este campeón casi no se juega en tu línea este parche: no hay datos de meta fiables.")
             ui.lbl(body, why, 10,

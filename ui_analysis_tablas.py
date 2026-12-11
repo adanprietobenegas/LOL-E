@@ -126,7 +126,7 @@ class TablasDelAnalisis:
         m = analysis.me(a)
         o = analysis.player(a, opp) if opp is not None else None
         team = analysis.mates(a)
-        tk_ = sum(1 for k in a["kills"] if (analysis.player(a, k["killer"]) or {}).get("team") == a["team"])
+        tk_ = analysis.bajas_del_equipo(a)
         kp = (m["k"] + m["a"]) / tk_ if tk_ else None
         tdmg = sum(p["dmg"] for p in team)
         vis_avg = sum(p["vision"] for p in team) / max(1, len(team))

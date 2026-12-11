@@ -10,6 +10,12 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.41.0", "fecha": "11 de diciembre de 2026", "titulo": 'Siguiente objeto con builds parecidas y arreglos de primera experiencia', "items": [
+        ("nuevo", 'Siguiente objeto con builds parecidas: si un hueco de la build tiene varias opciones casi igual de buenas, la ventana te las ofrece en «O también» con su porcentaje y partidas. Si compras una de ellas, cuenta como el hueco cubierto, y un objeto que fijaste caduca al terminar otro distinto.'),
+        ("mejora", 'Tras la partida: el reparto de bajas y la participación cuentan solo bajas a rivales, ARAM Mayhem tiene su propio recuento y una partida rehecha (remake) ya no genera consejos.'),
+        ("mejora", 'Primera experiencia: el historial se sigue pidiendo si el cliente tarda en iniciar sesión, al cambiar de cuenta con el cliente abierto se recargan tus datos, los avisos largos del pie ya no se cortan, y una instalación nueva no recibe las novedades encima de la oferta del recorrido. Inicio sin cliente lo dice en vez de mostrar rangos vacíos, y sin conexión el meta explica el motivo.'),
+        ("arreglo", 'Más seguridad con tu cliente: si el cliente falla al devolver tus conjuntos de objetos, LOL-E no escribe (antes podía sustituirlos por el suyo); solo se toca una página de runas llamada «LOL-E» exacta o «LOL-E …» (no «LOL-Evelynn»); y el cambio de hechizos nunca puede elegir campeón.'),
+    ]},
     {"v": "1.40.3", "fecha": "11 de diciembre de 2026", "titulo": 'Recomendaciones más prudentes con los malos cruces y datos más seguros', "items": [
         ("mejora", 'Recomendaciones más prudentes: un mal cruce claro contra tu rival de línea (−3 puntos o más) pesa más que antes, el primer pick a ciegas tiene en cuenta el peor rival que ya tengas guardado, una línea alternativa pide 6 partidas (antes 3), la primera línea de un tanque no se cuenta una vez por cada aliado y el peso del meta ya no «salta» al cruzar las 1.000 partidas.'),
         ("mejora", 'Ajustes › Mantenimiento: «Elegir la carpeta de LoL» para instalaciones fuera de la ruta normal; el aviso de «No encuentro el cliente» explica qué hacer, y el primer arranque sin conexión ofrece «Reintentar».'),

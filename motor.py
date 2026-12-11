@@ -111,6 +111,7 @@ class Motor:
         self.next_meta = time.time() + 6 * 3600   # el meta y las tendencias se vuelven a mirar cada 6 h si la app sigue abierta, fuera de cola y de partida
         self.next_parche = 0.0
         self.force_opgg = False
+        self._fallo_en_pie = False   # el pie enseña «Algo ha fallado…»: se retira en cuanto una vuelta sale bien
         self._last_log = {}   # firma de un fallo repetido -> cuándo se anotó por última vez (no se llena el registro con el mismo error cada 2 s)
 
     def avisar(self, que, *args):
@@ -123,7 +124,11 @@ class Motor:
         self.ui.status("Abre el cliente de League of Legends…")
         while not self.ui.stopped():
             try:
-                time.sleep(self.vuelta())
+                descanso = self.vuelta()
+                if self._fallo_en_pie:   # la vuelta salió bien: el aviso de «algo ha fallado» ya no es verdad
+                    self._fallo_en_pie = False
+                    self.ui.status("")
+                time.sleep(descanso)
             except KeyboardInterrupt:
                 break
             except _RED as e:
@@ -275,6 +280,7 @@ class Motor:
             nucleo.log_exc("Bucle principal")
             nucleo.diag(f"Fallo en el bucle: {type(e).__name__} {e}")
         self.ui.status(f"Algo ha fallado al leer el cliente ({type(e).__name__}); se reintenta. El detalle está en Ajustes › «Abrir el registro de errores».")
+        self._fallo_en_pie = True
         time.sleep(2)
 
     # ---------- selección de campeón ----------
@@ -297,7 +303,16 @@ class Motor:
             ciclo.sel_seen = True
             if not ciclo.reload_pending:
                 ciclo.played = False   # selección nueva (si aún se espera cerrar la partida anterior, esa sigue contando)
-            if yo.P and yo.P.get("hist_ok") and yo.P.get("owned"):
+            ahora = (cx.lcu.get("/lol-summoner/v1/current-summoner") or {}).get("puuid") if yo.puuid else None
+            if ahora and ahora != yo.puuid:   # cerraste sesión y entraste con otra cuenta sin cerrar el cliente: no se siguen usando los datos de la anterior
+                nucleo.diag("Cambio de cuenta con el cliente abierto: se recargan los datos")
+                core.detect_account(cx.lcu, conf)
+                self.season = core.load_season(self.champs, conf)
+                yo.P = core.load_player_data(cx.lcu, self.season)
+                yo.puuid = (yo.P.get("profile") or {}).get("puuid", "") or ahora
+                ui.idle(asesor.player_info(yo.P), "")
+                self.avisar("history_updated")
+            elif yo.P and yo.P.get("hist_ok") and yo.P.get("owned"):
                 core.refresh_owned(cx.lcu, yo.P)   # rápido; el historial ya está (releerlo tardaba 12-24 s y se perdía la fase de bans)
             else:
                 yo.P = core.load_player_data(cx.lcu, self.season)
@@ -640,9 +655,10 @@ class Motor:
         if libre and time.time() >= self.next_meta:
             self.next_meta = time.time() + 6 * 3600
             core.start_meta(conf, yo.P, ui)
-        if (not yo.P.get("hist_ok") or not yo.puuid or not yo.P.get("owned")) and yo.hist_tries < 12 and time.time() >= yo.next_hist:
-            # el historial, tu cuenta o tus campeones no llegaron (cliente aún iniciando sesión): reintentar
-            yo.next_hist, yo.hist_tries = time.time() + 30, yo.hist_tries + 1
+        if (not yo.P.get("hist_ok") or not yo.puuid or not yo.P.get("owned")) and time.time() >= yo.next_hist:
+            # el historial, tu cuenta o tus campeones no llegaron (cliente aún iniciando sesión): reintentar; cada 30 s los primeros 6 minutos y luego cada 2 (una petición barata:
+            # quien tarda en iniciar sesión, o se va a por un café con el cliente abierto, no se queda sin perfil hasta que empiece una selección)
+            yo.next_hist, yo.hist_tries = time.time() + (30 if yo.hist_tries < 12 else 120), yo.hist_tries + 1
             if not conf.get("opgg_name"):
                 core.detect_account(cx.lcu, conf)
                 self.season = core.load_season(self.champs, conf)

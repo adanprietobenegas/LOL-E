@@ -324,7 +324,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
                     t = int(self.ctx["live"]["t"])   # la misma hora que la tira de «En vivo» (antes se adelantaba hasta 12 s y los dos relojes no coincidían)
                     clock = f"{t // 60}:{t % 60:02d}"
                     import live as live_mod
-                    st = live_mod.game_state(self.ctx["live"])   # cómo va la partida, también desde otras pantallas
+                    st = live_mod.game_state(self.ctx["live"]) if self.ctx["live"].get("mode") != "CHERRY" else None   # (Arena no tiene torres ni objetivos) cómo va la partida, también desde otras pantallas
                     state = st[0] if st and self.root.winfo_width() / self.kit.scale_px() >= 820 else ""   # en ventana estrecha no cabe junto al botón
         except Exception:
             clock, state = "", ""
@@ -602,7 +602,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         mine = next((x for x in ros if x["me"]), None)
         if mine and mine["cid"] and self.ctx.get("phase") in plan_partida.EN_JUEGO and (not plan or plan.get("cid") != mine["cid"]):
             # el plan guardado es de una partida anterior: se rehace con lo que juegas ahora
-            plan = self.ctx["plan"] = plan_partida.desde_jugadores(mine, ((self.ctx.get("r") or {}).get("mode")) or {})
+            plan = self.ctx["plan"] = plan_partida.desde_jugadores(mine, ((self.ctx.get("r") or {}).get("mode")) or {}, (self.ctx.get("live") or {}).get("mode") or "")
         if plan and plan_partida.es_grieta(plan):
             self.opp_choice = plan_partida.con_jugadores(plan, ros, self.opp_choice)
             plan_partida.guardar(plan)
@@ -860,6 +860,13 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         calm(getattr(self.body, "_scrollbar", None))   # la barra recalculaba toda la ventana en cada cambio de alto del contenido
         self.footer = k.clbl(self.main, "", 10, "dim", anchor="w")
         self.footer.pack(fill="x", padx=24, pady=(2, 12))
+        self._footer_w = 0
+
+        def ajustar_pie(e):   # los avisos largos («No encuentro el cliente… indícala en Ajustes») se cortaban justo donde decían qué hacer: ahora saltan de línea
+            if abs(e.width - self._footer_w) > 12:
+                self._footer_w = e.width
+                self.footer.configure(wraplength=max(220, e.width - 60))
+        self.main.bind("<Configure>", ajustar_pie, add="+")
         self.update_link()
 
     RECENT_GAME = 4500   # segundos desde que empezó una partida para que «Tu última partida» pase delante del perfil (dura ~25 min: acabó hace menos de ~50)

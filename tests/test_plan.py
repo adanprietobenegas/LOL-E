@@ -80,6 +80,14 @@ class PlanConLosDiez(unittest.TestCase):
         self.assertEqual((plan["cid"], plan["role"], plan["kind"], plan["state"]), (86, "TOP", "sr", "game"))
         self.assertFalse(pp.es_grieta(pp.desde_jugadores(self.ros()[0], {"kind": "arena"})))
 
+    def test_partida_ya_empezada_usa_el_modo_del_marcador_en_vivo(self):
+        yo = self.ros()[0]
+        for gm, kind, mayhem in (("CLASSIC", "sr", False), ("ARAM", "aram", False), ("KIWI", "aram", True), ("CHERRY", "other", False)):
+            plan = pp.desde_jugadores(yo, {}, gm)
+            self.assertEqual((plan["kind"], plan["mayhem"]), (kind, mayhem), gm)
+        self.assertEqual(pp.desde_jugadores(yo, {"kind": "aram", "id": 450}, "CLASSIC")["kind"], "aram")     # si se vio la selección, manda ella
+        self.assertEqual(pp.desde_jugadores(yo, {})["kind"], "sr")                                           # sin ningún dato, como siempre
+
     def test_rival_real_de_la_partida(self):
         plan = pp.desde_seleccion(lectura())
         self.assertTrue(pp.admite_rival_real(plan))
