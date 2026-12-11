@@ -265,8 +265,12 @@ class ActualizacionesMixin:
 
     def confirm_update(self):
         info = self.update_info
-        if not info or self.installing:
-            return   # ya se está descargando (a mano o sola): una segunda descarga pisaría el archivo
+        if not info:
+            return
+        if self.installing:   # ya se está descargando o esperando a que acabe la cola/partida: una segunda descarga pisaría el archivo; antes el botón no decía nada y parecía roto
+            self.status("La actualización ya está en marcha: se instalará en cuanto no haya cola, selección ni partida en curso.")
+            self.ver_note("actualización en marcha…", "info")
+            return
         notes = info.get("notes", "")
         aviso = "\n\nOJO: hay una cola, una selección o una partida en curso. LOL-E se cerrará durante unos segundos: mejor espera a que acabe." if self.busy() else ""
         if not messagebox.askyesno(APP_NAME, f"Hay una versión nueva de {APP_NAME}: {info['version']}.\n\n{notes}\n\n"

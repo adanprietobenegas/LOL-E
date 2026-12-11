@@ -7,6 +7,11 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.40.2   (11 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · Al pulsar «Actualizar» cuando la descarga ya está en marcha o esperando a que acabe la cola, la selección o la partida, la app lo dice en el pie («La actualización ya está en marcha: se instalará en cuanto no haya cola, selección ni partida en curso») en vez de no hacer nada.
+
 VERSIÓN 1.40.1   (10 de diciembre de 2026)
 ---------------------------------------------------------------------
 

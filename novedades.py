@@ -10,6 +10,9 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.40.2", "fecha": "11 de diciembre de 2026", "titulo": 'El botón Actualizar avisa cuando ya está en marcha', "items": [
+        ("arreglo", "Al pulsar «Actualizar» cuando la descarga ya está en marcha o esperando a que acabe la cola, la selección o la partida, la app lo dice en el pie («La actualización ya está en marcha: se instalará en cuanto no haya cola, selección ni partida en curso») en vez de no hacer nada."),
+    ]},
     {"v": "1.40.1", "fecha": "10 de diciembre de 2026", "titulo": 'Margen de afinidad tambien en la lista y estado de partida con ventaja de oro grande', "items": [
         ('arreglo', 'En la vista Lista, la mejor opción también dice «+N sobre la 2.ª» o «empate técnico: elige por comodidad» (solo salía en el carrusel).'),
         ('arreglo', '«Vais por delante / por detrás» cuenta doble una ventaja grande de oro en objetos (3.000 y un 12 % o más del total): con +7.000 de oro y las bajas igualadas salía «Igualada».'),
