@@ -126,15 +126,19 @@ def single_instance():
     return True
 
 
-def fatal(text):
+def fatal(text, reintentar=False):
+    """Aviso de error. Con `reintentar`, ofrece «Reintentar» y devuelve True si el usuario lo pide."""
     nucleo.log_error(text)
     try:
         import tkinter
         from tkinter import messagebox
         root = tkinter.Tk(); root.withdraw()
+        if reintentar:
+            return bool(messagebox.askretrycancel(core.APP_NAME, text))
         messagebox.showerror(core.APP_NAME, text)
     except Exception:
         print(text)
+    return False
 
 
 def migrate_data():
@@ -233,11 +237,13 @@ def main():
     except Exception:
         pass
     conf = nucleo.load_conf()
-    try:
-        champs = core.load_champions()
-    except SystemExit as e:
-        fatal(f"{e}\n\nComprueba tu conexión a internet la primera vez que abras la aplicación.")
-        return
+    while True:
+        try:
+            champs = core.load_champions()
+            break
+        except SystemExit as e:
+            if not fatal(f"{e}\n\nComprueba tu conexión a internet la primera vez que abras la aplicación.", reintentar=True):
+                return
     ui = None
     if "--consola" not in sys.argv:
         try:
@@ -245,6 +251,11 @@ def main():
             ui = GUI(conf, champs)
         except Exception as e:
             nucleo.log_error(f"No se pudo abrir la ventana: {type(e).__name__}: {e}")
+            if nucleo.FROZEN:   # el .exe va sin consola (--windowed): seguir «en consola» dejaba un proceso invisible que, además, impedía abrir otro LOL-E
+                fatal(f"LOL-E no ha podido abrir su ventana ({type(e).__name__}: {e}).\n\nEl detalle queda en el registro de errores de la carpeta de datos de LOL-E (error.log). "
+                      "Cierra y vuelve a abrir el programa; si sigue igual, envía ese archivo.")
+                nucleo.terminar_sesion()
+                return
             print(f"No he podido abrir la ventana ({e}); uso la consola.")
     if ui is None:
         print(f"{len(champs)} campeones cargados. Esperando al cliente de LoL…")

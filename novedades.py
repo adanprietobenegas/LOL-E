@@ -10,6 +10,16 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.40.3", "fecha": "11 de diciembre de 2026", "titulo": 'Recomendaciones más prudentes con los malos cruces y datos más seguros', "items": [
+        ("mejora", 'Recomendaciones más prudentes: un mal cruce claro contra tu rival de línea (−3 puntos o más) pesa más que antes, el primer pick a ciegas tiene en cuenta el peor rival que ya tengas guardado, una línea alternativa pide 6 partidas (antes 3), la primera línea de un tanque no se cuenta una vez por cada aliado y el peso del meta ya no «salta» al cruzar las 1.000 partidas.'),
+        ("mejora", 'Ajustes › Mantenimiento: «Elegir la carpeta de LoL» para instalaciones fuera de la ruta normal; el aviso de «No encuentro el cliente» explica qué hacer, y el primer arranque sin conexión ofrece «Reintentar».'),
+        ("mejora", 'Actualizaciones más seguras: solo se aceptan las publicaciones de este proyecto, no se sigue ninguna redirección a otros servidores y el instalador se vuelve a comprobar justo antes de lanzarlo. El informe de diagnóstico también oculta tu nombre de usuario de Windows.'),
+        ("mejora", 'Lolalytics y op.gg: si Lolalytics cambia el formato de su página lo dice en vez de «no hay datos», se descartan cruces con valores imposibles, las runas que llegaron vacías se piden de nuevo a la media hora y las builds de op.gg se refrescan durante la sesión.'),
+        ("arreglo", 'Datos más seguros: copia diaria de las partidas con rival y aliados, un historial antiguo no pasa a otra cuenta por una sola partida en común, una configuración editada a mano con valores raros ya no impide abrir la app, y se evitan varias carreras entre hilos (iconos que quedaban en blanco, registros que perdían líneas, perfiles de jugadores).'),
+        ("arreglo", 'Si la ventana no se abre, LOL-E lo explica y se cierra en vez de quedarse como un proceso invisible que impedía abrir otro.'),
+        ("arreglo", 'En Arena ya no sale «Vais por delante / por detrás» ni el objetivo de la Grieta en el resumen.'),
+        ("mejora", 'Ayuda y guía más fieles a lo que hace la app («Mis campeones», «Meta fuerte», qué escribe en tu cliente), con «pantalla» para las de la barra lateral y «pestaña» solo dentro de una tarjeta.'),
+    ]},
     {"v": "1.40.2", "fecha": "11 de diciembre de 2026", "titulo": 'El botón Actualizar avisa cuando ya está en marcha', "items": [
         ("arreglo", "Al pulsar «Actualizar» cuando la descarga ya está en marcha o esperando a que acabe la cola, la selección o la partida, la app lo dice en el pie («La actualización ya está en marcha: se instalará en cuanto no haya cola, selección ni partida en curso») en vez de no hacer nada."),
     ]},

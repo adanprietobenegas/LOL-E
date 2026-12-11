@@ -125,7 +125,14 @@ def load_champions():
         if saved and saved["version"] == ver and "icon" in next(iter(saved["champs"].values())):
             champs = {int(k): v for k, v in saved["champs"].items()}
         else:
-            data = http_json(f"https://ddragon.leagueoflegends.com/cdn/{ver}/data/en_US/champion.json")["data"]
+            try:
+                data = http_json(f"https://ddragon.leagueoflegends.com/cdn/{ver}/data/en_US/champion.json")["data"]
+            except Exception:   # Riot publica la versión antes que sus ficheros: con la recién salida sin subir, vale la anterior
+                if len(lista) < 2:
+                    raise
+                ver = lista[1]
+                nucleo.DD_VERSION = ver
+                data = http_json(f"https://ddragon.leagueoflegends.com/cdn/{ver}/data/en_US/champion.json")["data"]
             champs = {int(c["key"]): {"name": c["name"], "icon": c["id"], "tags": c["tags"], "info": c["info"]}
                       for c in data.values()}
             nucleo.write_json(path, {"version": ver, "versions": nucleo.VERSIONES_DD, "champs": champs})
@@ -520,7 +527,7 @@ def load_player_data(lcu, season=None):
         history.set_account(nucleo.CACHE, P["puuid"])
         gc = nucleo.read_json(history.gpath(nucleo.CACHE), {})
     if dirty:
-        nucleo.write_json(history.gpath(nucleo.CACHE), gc)
+        safeio.write(history.gpath(nucleo.CACHE), gc, daily_backup=True)   # con copia diaria: estas partidas ya no se pueden volver a pedir al cliente
     hist = sorted((v for v in gc.values() if isinstance(v, dict)), key=lambda v: v["t"])
     sr = []
     for e in hist:
@@ -650,6 +657,15 @@ def health_lines(games=None):
     return out
 
 
+def anonimizar(texto, home=None):
+    """Quita el nombre de usuario de Windows de las rutas del informe: sin distinguir mayúsculas ni barras, y de cualquier carpeta de usuarios, no solo la de este equipo."""
+    import re
+    home = home or os.path.expanduser("~")
+    if home:
+        texto = re.sub(re.escape(home).replace(r"\\", r"[\\/]+"), "~", texto, flags=re.I)
+    return re.sub(r"(?i)\b[a-z]:[\\/]+users[\\/]+[^\\/\"'\r\n]+", "~", texto)
+
+
 def diagnostics(extra=None):
     """Informe corto para pedir ayuda: versión, sistema, estado de los datos y últimos errores. Sin nombres ni partidas."""
     import platform
@@ -674,19 +690,19 @@ def diagnostics(extra=None):
     try:
         with open(nucleo.ruta("error.log"), encoding="utf-8", errors="replace") as f:
             tail = f.read().splitlines()[-25:]
-        lines += ["", "Últimos errores:"] + [x.replace(home, "~") for x in tail]
+        lines += ["", "Últimos errores:"] + [anonimizar(x, home) for x in tail]
     except OSError:
         lines += ["", "Sin errores registrados."]
     try:
         with open(nucleo.ruta("diag.log"), encoding="utf-8", errors="replace") as f:
-            lines += ["", "Últimos pasos:"] + [x.replace(home, "~") for x in f.read().splitlines()[-30:]]
+            lines += ["", "Últimos pasos:"] + [anonimizar(x, home) for x in f.read().splitlines()[-30:]]
     except OSError:
         pass
     try:
         with open(nucleo.ruta("fallo_nativo.log"), encoding="utf-8", errors="replace") as f:
             nativo = f.read().splitlines()[-15:]
         if nativo:
-            lines += ["", "Caídas nativas:"] + [x.replace(home, "~") for x in nativo]
+            lines += ["", "Caídas nativas:"] + [anonimizar(x, home) for x in nativo]
     except OSError:
         pass
     return "\n".join(lines)

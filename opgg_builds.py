@@ -135,19 +135,23 @@ def load(cache_dir, champ, lane, force=False):
 
 RETRY_ERR = 300   # segundos antes de volver a intentar una descarga fallida
 _failed = {}
+_at = {}   # cuándo se resolvió cada petición
+REFRESH = 6 * 3600   # con LOL-E abierto días, o un parche nuevo a mitad, la build vuelve a pedirse pasadas unas horas (y a los 5 min si lo último fue una copia desfasada)
 
 
 def request(cache_dir, champ, lane):
     key = ("opgg", matchups.slug(champ), lane)
     with _lock:
         st = _state.get(key)
-        if st and not (st[0] == "error" and time.time() - _failed.get(key, 0) > RETRY_ERR):
+        viejo = st and st[0] == "ok" and time.time() - _at.get(key, time.time()) > (RETRY_ERR if (st[1] or {}).get("stale") else REFRESH)
+        if st and not viejo and not (st[0] == "error" and time.time() - _failed.get(key, 0) > RETRY_ERR):
             return key
         _state[key] = ("loading",)
 
     def go():
         try:
             _state[key] = ("ok", load(cache_dir, champ, lane))
+            _at[key] = time.time()
         except Exception as e:
             _state[key] = ("error", str(e) if isinstance(e, RuntimeError) else f"No se pudo leer op.gg ({type(e).__name__}).")
             _failed[key] = time.time()

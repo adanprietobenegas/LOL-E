@@ -36,8 +36,7 @@ def catalog(lcu=None):
                               "i": x.get("augmentSmallIconPath", ""), "a": str(x.get("augmentNameId", "")).startswith("ARAM"), "k": str(x.get("augmentNameId", ""))} for x in data}
         if new:
             with _lock:
-                _cat.clear()
-                _cat.update(new)
+                globals()["_cat"] = dict(new)   # un dict NUEVO: quien esté recorriendo el anterior (ventana) no lo ve cambiar de tamaño
                 catalog.fresh = True
             nucleo.write_json(path("augments.json"), {str(k): v for k, v in new.items()})
     except Exception:

@@ -82,7 +82,7 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
         rows = _rows(ui, cid, lane) if lane else ("error", "", 0)
         for e, sub in tiles:
             if not e:
-                sub.configure(text=nucleo.name(auto, ui.champs)[:10] if auto else "sin datos")
+                sub.configure(text=nucleo.name(auto, ui.champs)[:10] if auto else "sin rival")   # aún no se sabe quién es: no es un fallo
                 continue
             w = wr_vs(ui, rows, e)
             if w:
@@ -91,13 +91,13 @@ def picker(ui, parent, cid, lane, enemies, auto, chosen, on_pick, width=520, gue
             elif rows == "cargando":
                 sub.configure(text="…")
             else:
-                sub.configure(text="s/d")
+                sub.configure(text="sin dato")
         if rows == "cargando" and state_["n"] < 60:
             state_["n"] += 1
             box.after(500, paint)
     paint()
-    ui.lbl(box, "El % es la tasa de victorias de tu campeón contra ese rival en tu línea (Lolalytics, todas las partidas). «s/d»: sin datos suficientes.",
-           9, "dim", anchor="w", justify="left", wraplength=max(240, width - 40)).pack(anchor="w", pady=(2, 0))
+    ui.lbl(box, "El % es la tasa de victorias de tu campeón contra ese rival en tu línea (Lolalytics, todas las partidas). «sin dato»: pocas partidas para decirlo.",
+           10, "dim", anchor="w", justify="left", wraplength=max(240, width - 40)).pack(anchor="w", pady=(2, 0))
     return box
 
 

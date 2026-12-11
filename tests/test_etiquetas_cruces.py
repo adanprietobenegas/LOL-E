@@ -46,6 +46,16 @@ class MargenYVeredicto(unittest.TestCase):
         self.assertEqual(matchups.tono_ventaja(-6.0, 1000), "bad")
 
 
+class ValoresDeLosCrucesConSentido(unittest.TestCase):
+    def test_una_columna_cambiada_no_pasa_por_buena(self):
+        import matchups
+        fila = lambda wr: {"name": "X", "wr": wr, "games": 1000}
+        self.assertTrue(matchups.plausible([fila(50 + (i % 3 - 1)) for i in range(20)]))      # ronda el 50 %
+        self.assertFalse(matchups.plausible([fila(62) for _ in range(20)]))                   # escala o columna distinta
+        self.assertFalse(matchups.plausible([fila(38) for _ in range(20)]))
+        self.assertTrue(matchups.plausible([fila(70) for _ in range(5)]))                     # pocas filas: no se juzga
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -16,6 +16,7 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; LOL-E)", "Accept-Language": "en"}
 ROW = re.compile(r"\|([^|]{2,26})\|(\d{1,2}(?:\.\d+)?)%\|VS\|Δ\|1\| ?(-?\d+(?:\.\d+)?)\| • \|Δ\|2\| ?(-?\d+(?:\.\d+)?)\|"
                  r"(\d{1,2}(?:\.\d+)?)%\|VS\|([\d,]+) Games")
 TTL = 24 * 3600
+STALE_MAX = 14 * 24 * 3600   # lo guardado ya no se enseña como respaldo pasadas dos semanas
 
 
 def norm(s):
@@ -53,6 +54,14 @@ def parse(html):
     return rows
 
 
+def plausible(rows):
+    """¿Los valores tienen sentido? La media de victorias de los rivales (ponderada por partidas) ronda el 50 %: si se sale de 44-56 la web ha cambiado de columna o de escala y los contrapicks saldrían al revés sin avisar. Con pocas filas no se juzga."""
+    if len(rows) < 10:
+        return True
+    games = sum(r["games"] for r in rows)
+    return not games or 44 <= sum(r["wr"] * r["games"] for r in rows) / games <= 56
+
+
 def load(cache_dir, champ, lane, force=False):
     """Filas de la página del rival `champ` en la línea `lane` (nombre de línea de Lolalytics)."""
     path = os.path.join(cache_dir, "matchups", f"{slug(champ)}_{lane}.json")
@@ -67,16 +76,26 @@ def load(cache_dir, champ, lane, force=False):
         pass
     rows = []
     failed = None
+    changed = False
     actual = nucleo.parche_juego()
     parches = [nucleo.parche_pedido()] + ([nucleo.parche_anterior(actual)] if nucleo.parche_anterior(actual) else [])   # el tuyo y, de referencia, el anterior
     total = lambda rs: sum(x["games"] for x in rs)
-    mejor = []
+    mejor, parche_de = [], ""
     for parche in parches:
         for tier in (None, "all"):  # primero el rango por defecto; si no hay datos, todos los rangos (campeones o líneas poco jugados)
             try:
                 req = urllib.request.Request(url_for(champ, lane, tier, parche), headers=UA)
                 with urllib.request.urlopen(req, timeout=30) as r:
-                    got = parse(r.read().decode("utf8", "replace"))
+                    html = r.read().decode("utf8", "replace")
+                try:
+                    got = parse(html)
+                except ValueError:
+                    got = []
+                if got and not plausible(got):
+                    got = []
+                    changed = True
+                if not got and len(html) > 5000:   # una página entera sin la tabla: lo más probable es que Lolalytics haya cambiado su formato, no que no haya datos
+                    changed = True
             except ValueError:
                 got = []
             except urllib.error.HTTPError as e:
@@ -89,21 +108,26 @@ def load(cache_dir, champ, lane, force=False):
                 for r_ in got:
                     r_["tier"] = tier or "default"
                 if total(got) > total(mejor):
-                    mejor = got
+                    mejor, parche_de = got, parche
                 if total(got) >= MIN_REF:
                     break   # con pocas partidas en el rango por defecto (campeón raro en esa línea) se prueba también «todos los rangos» y se queda la que más tiene
         if total(mejor) >= MIN_REF or failed is not None:
             break
     rows = mejor
     if not rows and failed is not None:
-        try:   # la fuente no responde: lo guardado, aunque haya caducado, vale más que nada
-            return json.load(open(path, encoding="utf-8"))["rows"]
+        try:   # la fuente no responde: lo guardado, aunque haya caducado, vale más que nada (hasta dos semanas: más viejo ya es de otro parche)
+            viejo = json.load(open(path, encoding="utf-8"))
+            if time.time() - viejo["ts"] > STALE_MAX:
+                raise ValueError("demasiado viejo")
+            return [{**r_, "stale": True} for r_ in viejo["rows"]]
         except Exception:
             raise RuntimeError(f"Lolalytics no responde ahora ({type(failed).__name__}). Se reintenta solo.")
+    if not rows and changed:
+        raise RuntimeError("Lolalytics ha cambiado el formato de su página de cruces y LOL-E ya no sabe leerla. Envía el informe de diagnóstico (Ajustes) para que se arregle.")
     if not rows:  # un campeón nuevo puede tener pocos enfrentamientos con datos: con alguno basta
         raise RuntimeError("Lolalytics no tiene todavía enfrentamientos de este campeón en esa línea. Prueba otra línea.")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    safeio.write(path, {"ts": time.time(), "patch": actual, "rows": rows})
+    safeio.write(path, {"ts": time.time(), "patch": parche_de or actual, "rows": rows})   # el parche de verdad de los datos: si son del anterior, se vuelve a mirar antes
     return rows
 
 
@@ -117,6 +141,30 @@ def extremes(champs, rows, n=5, min_games=100):
     worst = [x for x in out if x["wr"] < 50][:n]
     best = [x for x in reversed(out) if x["wr"] > 50][:n]
     return worst, best
+
+
+_PEOR = {}   # ruta -> (fecha del archivo, filas) para `peor_cruce`
+
+
+def peor_cruce(champs, cid, role, cache_dir, min_games=500):
+    """El rival contra el que peor le va a `cid` en esa línea según lo YA guardado ({cid, wr, games}), o None si no hay datos guardados. No pide nada a internet."""
+    lane = LANES.get(role)
+    if not lane or cid not in champs:
+        return None
+    try:
+        ruta = os.path.join(cache_dir, "matchups", f"{slug(champs[cid])}_{lane}.json")
+        mt = os.path.getmtime(ruta)
+        hit = _PEOR.get(ruta)
+        if hit and hit[0] == mt:   # el archivo no ha cambiado: sin volver a leerlo ni a recorrerlo (cada recálculo de la selección pedía hasta 15)
+            rows = hit[1]
+        else:
+            with open(ruta, encoding="utf-8") as f:
+                rows = json.load(f)["rows"]
+            _PEOR[ruta] = (mt, rows)
+        worst, _ = extremes(champs, rows, n=1, min_games=min_games)
+    except Exception:
+        return None
+    return worst[0] if worst else None
 
 
 PRIOR = 100   # partidas «imaginarias» al 50 % que se suman al ordenar: con 100 partidas un 57 % cuenta como 53,5 %; con 3.000, como 56,8 %

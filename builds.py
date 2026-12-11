@@ -11,6 +11,7 @@ import safeio
 import matchups
 
 TTL = 24 * 3600
+RUNAS_REINTENTO = 30 * 60   # una build guardada sin páginas de runas se vuelve a pedir pasada media hora
 MIN_VS = 100  # partidas mínimas de los objetos principales para fiarse de la build «contra un rival»
 UA = matchups.UA
 _state = {}   # clave -> ("loading",) | ("ok", datos) | ("error", texto)
@@ -160,7 +161,8 @@ def load(cache_dir, champ, lane, enemy=None, force=False):
         if saved["data"].get("v") == 3:
             old = saved["data"]
         otro = old and old.get("patch") and old["patch"] != nucleo.publico(nucleo.parche_juego())   # de otro parche: se vuelve a mirar antes
-        if not force and old and time.time() - saved["ts"] < (3 * 3600 if otro and nucleo.parche_juego() else TTL):
+        sin_runas = old and not old.get("rune_pages")   # la fuente de runas falló (o aún no tiene páginas): se vuelve a probar pronto, no se espera un día
+        if not force and old and time.time() - saved["ts"] < (3 * 3600 if otro and nucleo.parche_juego() else RUNAS_REINTENTO if sin_runas else TTL):
             return old
     except Exception:
         pass

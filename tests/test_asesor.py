@@ -94,8 +94,10 @@ class ContrarrestosSinRed(unittest.TestCase):
         d = tempfile.mkdtemp()
         champ = {"icon": "Ahri", "name": "Ahri"}
         os.makedirs(os.path.join(d, "matchups"))
-        json.dump({"ts": 1, "rows": [{"name": "Cho&#39;Gath", "wr": 51.0, "d1": 1.0, "d2": 1.0, "avg": 50.0, "games": 500}]},
-                  open(os.path.join(d, "matchups", "ahri_middle.json"), "w"))
+        import time
+        guardar = lambda ts: json.dump({"ts": ts, "rows": [{"name": "Cho&#39;Gath", "wr": 51.0, "d1": 1.0, "d2": 1.0, "avg": 50.0, "games": 500}]},
+                                       open(os.path.join(d, "matchups", "ahri_middle.json"), "w"))
+        guardar(time.time() - 3 * 86400)
         orig = urllib.request.urlopen
         def sin_red(*a, **k):
             raise urllib.error.URLError("sin red")
@@ -103,6 +105,10 @@ class ContrarrestosSinRed(unittest.TestCase):
         try:
             rows = matchups.load(d, champ, "middle")
             self.assertEqual(rows[0]["games"], 500)
+            self.assertTrue(rows[0]["stale"])                    # y se marca como respaldo
+            guardar(time.time() - 30 * 86400)                    # de hace un mes: ya no vale ni de respaldo
+            with self.assertRaises(RuntimeError):
+                matchups.load(d, champ, "middle")
             os.remove(os.path.join(d, "matchups", "ahri_middle.json"))
             with self.assertRaises(RuntimeError) as cm:
                 matchups.load(d, champ, "middle")
@@ -241,6 +247,69 @@ class FaseDePickAfinada(unittest.TestCase):
         self.assertIn("40 % de sus partidas", asesor.texto_riesgo(self.champs, 1, rs[1]))
         self.assertEqual(asesor.riesgos_de_cruce(self.champs, 1, 3, True, {3: (0.8, {1: malo})})[0]["nivel"], "probable")
         self.assertEqual(asesor.riesgos_de_cruce(self.champs, 2, 3, False, tablas), [])           # sin fila de ese campeón: nada
+
+    def test_eleccion_flexible_exige_una_segunda_linea_que_se_juegue_de_verdad(self):
+        champs = {**self.champs, 1: {**self.champs[1], "pos": ["MIDDLE", "TOP"]}}
+        self.P["rstats"] = {(1, "MIDDLE"): (5, 3), (1, "TOP"): (4, 2)}               # lo has jugado en dos líneas
+        old = asesor.META["data"]
+        fila = lambda g: {"wr": 50.0, "pr": 5, "br": 1, "games": g, "d": 0}
+        try:
+            for top, esperado in ((100, False), (1000, True)):                    # 100 de 1.100 = 9 %: no es de verdad flexible; 1.000 de 2.000 = 50 %: sí
+                asesor.META["data"] = {"lanes": {"middle": {1: fila(1000)}, "top": {1: fila(top)}}}
+                why = asesor.score(1, champs, "MIDDLE", [], [], 0, 3, self.P, self.conf, 1)[1]
+                self.assertEqual("elección flexible" in why, esperado, top)
+        finally:
+            asesor.META["data"] = old
+
+    def test_el_rival_posible_necesita_una_probabilidad_minima(self):
+        self.assertEqual(asesor.PROB_MIN, 0.15)
+        old = asesor.META["data"]
+        try:
+            asesor.META["data"] = {"lanes": {"middle": {3: {"wr": 50.0, "pr": 5, "br": 1, "games": 100, "d": 0}}, "top": {3: {"wr": 50.0, "pr": 5, "br": 1, "games": 900, "d": 0}}}}
+            self.assertAlmostEqual(asesor.prob_en_mi_linea(self.champs, 3, "MIDDLE"), 0.1)     # juega ahí el 10 %: por debajo del mínimo, no se cuenta
+            self.assertLess(asesor.prob_en_mi_linea(self.champs, 3, "MIDDLE"), asesor.PROB_MIN)
+            self.assertGreaterEqual(asesor.prob_en_mi_linea(self.champs, 3, "TOP"), asesor.PROB_MIN)
+        finally:
+            asesor.META["data"] = old
+
+    def test_el_meta_de_pocas_partidas_se_contrae_mas(self):
+        a, b = asesor.meta_adjust(55.0, 300), asesor.meta_adjust(55.0, 100000)
+        self.assertLess(a, 52.5)                    # con 300 partidas queda bastante por debajo de su 55 % crudo
+        self.assertGreater(b, 54.7)                 # con 100.000 casi no se toca
+        self.assertEqual(asesor.meta_adjust(55.0, 0), 55.0)
+
+    def test_un_mal_cruce_claro_pesa_mas_que_uno_proporcional(self):
+        def counter(ef):
+            return self.sc(1, vsg={1: {"cid": 1, "wr": 50 + ef, "delta": ef, "cruce": ef, "games": 3000}}, lane_opp=3)[2]["counter"]
+        self.assertAlmostEqual(counter(-2), counter(-1) * 2, places=6)        # hasta −2 pp, proporcional
+        self.assertLess(counter(-4), counter(-2) * 2 - 0.2)                   # con −4 pp, castigo extra
+        self.assertLess(counter(-5), counter(-4))
+
+    def test_la_primera_linea_cuenta_una_vez_aunque_haya_muchos_carries(self):
+        import synergy
+        champs = {1: {"name": "T", "tags": ["Tank"], "pos": ["TOP"], "attr": {"toughness": 3, "damage": 1}}}
+        for i in range(2, 6):
+            champs[i] = {"name": f"C{i}", "tags": ["Marksman"], "pos": ["BOTTOM"], "attr": {"damage": 3}}
+        lean = lambda c: 0.0
+        dos = synergy.synergy_for(champs, 1, [2, 3], {}, lean)["score"]
+        cuatro = synergy.synergy_for(champs, 1, [2, 3, 4, 5], {}, lean)["score"]
+        self.assertGreater(dos, 0)
+        self.assertAlmostEqual(dos, cuatro, places=6)
+
+    def test_peor_cruce_solo_con_lo_guardado(self):
+        import matchups, tempfile, json, os
+        d = tempfile.mkdtemp()
+        self.assertIsNone(matchups.peor_cruce(self.champs, 1, "MIDDLE", d))            # nada guardado: nada
+        os.makedirs(os.path.join(d, "matchups"))
+        fila = lambda n, wr, g: {"name": n, "wr": wr, "d1": 0, "d2": 0, "avg": 50, "games": g}
+        json.dump({"ts": 0, "rows": [fila("Rival", 43.0, 1000), fila("Dos", 41.0, 50), fila("Maga", 48.0, 900)]},
+                  open(os.path.join(d, "matchups", "Uno_middle.json"), "w"))
+        r = matchups.peor_cruce(self.champs, 1, "MIDDLE", d)
+        self.assertEqual((r["cid"], r["wr"]), (3, 43.0))                                # «Dos» tiene solo 50 partidas: no cuenta
+        self.assertIsNone(matchups.peor_cruce(self.champs, 1, "", d))
+
+    def test_fuera_de_rol_pide_seis_partidas_por_defecto(self):
+        self.assertEqual(core.params.DEFAULT_PARAMS["off_role_games"], 6)
 
     def test_con_el_rival_de_linea_sin_saber_los_posibles_restan_a_la_mitad(self):
         malo = {1: {"cid": 1, "wr": 44.0, "delta": -4.0, "cruce": -4.0, "games": 3000}}
@@ -784,3 +853,13 @@ class DanioMedido(unittest.TestCase):
         self.assertEqual(danio.tipo(*d["champs"]["10"][:2]), "MAGIC_DAMAGE")   # Kayle, el caso que lo destapó
         self.assertEqual(danio.tipo(*d["champs"]["122"][:2]), "PHYSICAL_DAMAGE")   # Darius
         self.assertEqual(danio.tipo(*d["champs"]["99"][:2]), "MAGIC_DAMAGE")   # Lux
+
+class MetaContraidoDeFormaMonotona(unittest.TestCase):
+    def test_mas_partidas_nunca_pesan_menos(self):
+        prev = 0
+        for n in sorted(set(range(200, 40000, 97)) | {999, 1000, 4999, 5000, 19999, 20000}):
+            w = n / (n + asesor.meta_k(n))
+            self.assertGreaterEqual(w + 1e-12, prev, n)
+            prev = max(prev, w)
+        self.assertEqual(asesor.meta_k(100000), 400)
+

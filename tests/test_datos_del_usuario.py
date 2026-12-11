@@ -12,6 +12,19 @@ class ActualizacionAutomatica(unittest.TestCase):
         self.assertIn("/VERYSILENT", inspect.getsource(updater.install))
         self.assertTrue(nucleo.DEFAULT_CONF["auto_update"] and nucleo.DEFAULT_CONF["auto_install"])
 
+    def test_una_config_editada_a_mano_con_tipos_raros_no_impide_abrir(self):
+        tmp = tempfile.mkdtemp()
+        orig = nucleo.CONF_FILE
+        nucleo.CONF_FILE = os.path.join(tmp, "config.json")
+        try:
+            for raro in ({"filters": [1, 2]}, {"params": 5}, {"filters": "x", "params": None}):
+                json.dump(raro, open(nucleo.CONF_FILE, "w"))
+                conf = nucleo.load_conf()
+                self.assertEqual(conf["params"]["off_role_games"], nucleo.params.DEFAULT_PARAMS["off_role_games"])
+                self.assertIsInstance(conf["filters"], dict)
+        finally:
+            nucleo.CONF_FILE = orig
+
     def test_una_direccion_guardada_vacia_no_apaga_las_actualizaciones(self):
         tmp = tempfile.mkdtemp()
         orig = nucleo.CONF_FILE
@@ -33,6 +46,148 @@ class ActualizacionAutomatica(unittest.TestCase):
         self.assertTrue(updater.safe_url("https://objects.githubusercontent.com/x/Instalar.exe"))
         for mala in ("http://github.com/a/b.exe", "https://github.com.evil.es/a.exe", "https://evil.es/github.com/a.exe", "file:///c:/a.exe", ""):
             self.assertFalse(updater.safe_url(mala), mala)
+
+    def test_solo_el_repositorio_del_proyecto_y_sin_redirecciones_ajenas(self):
+        import updater, urllib.error
+        self.assertFalse(updater.safe_url("https://github.com/otro/LOL-E/releases/latest/download/latest.json"))
+        self.assertFalse(updater.safe_url("https://github.com/adanprietobenegas/otra-cosa/releases/x"))
+        h = updater._Redirect()
+        with self.assertRaises(urllib.error.URLError):
+            h.redirect_request(None, None, 302, "Found", {}, "https://evil.es/a.exe")
+        with self.assertRaises(urllib.error.URLError):
+            h.redirect_request(None, None, 302, "Found", {}, "http://objects.githubusercontent.com/a.exe")
+
+    def test_el_instalador_se_revalida_justo_antes_de_lanzarlo(self):
+        import updater, tempfile, hashlib, os
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "Instalar-LOL-E-9.9.9.exe")
+        open(p, "wb").write(b"bueno")
+        updater._ESPERADO[p] = hashlib.sha256(b"bueno").hexdigest()
+        open(p, "wb").write(b"cambiado")   # alguien lo sustituye mientras la app espera a que acabe la partida
+        with self.assertRaises(RuntimeError):
+            updater.install(p)
+
+    def test_el_informe_no_deja_el_nombre_de_usuario_de_windows(self):
+        import lol_advisor as c
+        t = c.anonimizar('File "c:/users/usuario Uno Dos/AppData/x.py" y C:\\Users\\usuarioTres\\y y c:/USERS/usuarioCuatro/b', r"C:\Users\usuarioCinco")
+        for nombre in ("Uno", "Dos", "Tres", "Cuatro", "Cinco"):
+            self.assertNotIn(nombre, t)
+
+    def test_comprobar_si_hay_version_nueva(self):
+        import updater, json
+        manifiesto = {"version": "2.0.0", "url": "https://github.com/adanprietobenegas/LOL-E/releases/download/v2.0.0/Instalar-LOL-E-2.0.0.exe", "sha256": "ab" * 32}
+        class Resp:
+            def __init__(self, d): self.raw = json.dumps(d).encode()
+            def read(self): return self.raw
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        orig = updater._open
+        url = "https://github.com/adanprietobenegas/LOL-E/releases/latest/download/latest.json"
+        try:
+            updater._open = lambda u, t: Resp(manifiesto)
+            self.assertEqual(updater.check(url, "1.9.9")["version"], "2.0.0")
+            self.assertIsNone(updater.check(url, "2.0.0"))                       # la misma: nada
+            self.assertIsNone(updater.check(url, "2.0.1"))                       # la tuya es más nueva
+            for roto in ({k: v for k, v in manifiesto.items() if k != "sha256"},        # falta la huella
+                         {**manifiesto, "version": "2.0.0; calc"},                     # la versión va en el nombre del archivo
+                         {**manifiesto, "url": "https://evil.es/Instalar-LOL-E-2.0.0.exe"}):
+                updater._open = lambda u, t, r=roto: Resp(r)
+                with self.assertRaises(RuntimeError):
+                    updater.check(url, "1.0.0")
+            with self.assertRaises(RuntimeError):
+                updater.check("https://evil.es/latest.json", "1.0.0")
+            with self.assertRaises(RuntimeError):
+                updater.check("", "1.0.0")
+        finally:
+            updater._open = orig
+
+    def test_la_cache_de_perfiles_no_crece_sin_limite(self):
+        import players, time
+        orig = dict(players._cache)
+        try:
+            players._cache.clear()
+            ahora = time.time()
+            for i in range(players.CACHE_MAX):
+                players._cache[f"p{i}"] = (ahora - i, {})
+            class Lcu:
+                def get(self, *a, **k): return []
+            players.fetch_player(Lcu(), "nuevo")
+            self.assertLessEqual(len(players._cache), players.CACHE_MAX // 2 + 1)
+            self.assertIn("nuevo", players._cache)
+            self.assertIn("p0", players._cache)                      # se quedan los más recientes
+        finally:
+            players._cache.clear(); players._cache.update(orig)
+
+    def test_el_patron_rapido_no_relee_el_disco_cada_vez(self):
+        import patrones, tempfile
+        from unittest import mock
+        d = tempfile.mkdtemp()
+        patrones._CACHE.pop(d, None); patrones._VISTA.pop(d, None)
+        with mock.patch.object(patrones.glob, "glob", wraps=patrones.glob.glob) as g:
+            patrones.load(d, rapido=True)
+            patrones.load(d, rapido=True)
+            patrones.load(d, rapido=True)
+            self.assertEqual(g.call_count, 1)                    # las otras dos, de la memoria
+            patrones.reset(d)
+            patrones.load(d, rapido=True)
+            self.assertEqual(g.call_count, 2)                    # análisis nuevo: se vuelve a mirar
+            patrones.load(d)
+            self.assertEqual(g.call_count, 3)                    # sin `rapido`, siempre se mira el disco
+
+    def test_si_retiras_el_permiso_con_un_aviso_en_camino_se_vuelve_a_borrar(self):
+        import stats
+        from unittest import mock
+        conf = {"stats_optin": True, "stats_id": stats.new_id(), "stats_last": 0}
+        llamadas = []
+        def post(url, path, body, timeout=10):
+            llamadas.append(path)
+            if path == "/ping":
+                conf["stats_optin"], conf["stats_id"] = False, ""      # el usuario apaga el interruptor justo ahora
+            return True
+        with mock.patch.object(stats, "_post", post), mock.patch.object(stats, "enabled", lambda url=None: True):
+            self.assertFalse(stats.ping(conf, "1.0.0", url="https://x.test"))
+        self.assertEqual(llamadas, ["/ping", "/olvidar"])
+        self.assertEqual(conf["stats_last"], 0)
+
+    def test_si_data_dragon_aun_no_tiene_los_ficheros_de_la_ultima_version_se_usa_la_anterior(self):
+        import lol_advisor as core
+        from unittest import mock
+        viejo_dd = (nucleo.DD_VERSION, list(nucleo.VERSIONES_DD))
+        tmp = tempfile.mkdtemp()
+        pedidas = []
+        champ = {"Ahri": {"key": "103", "name": "Ahri", "id": "Ahri", "tags": ["Mage"], "info": {}}}
+        def http(url, timeout=15):
+            pedidas.append(url)
+            if url.endswith("versions.json"):
+                return ["99.2.1", "99.1.1"]
+            if "/99.2.1/" in url:
+                raise OSError("404: aún no publicado")
+            return {"data": champ}
+        with mock.patch.object(nucleo, "CACHE", tmp), mock.patch.object(core, "http_json", http), mock.patch.object(core, "load_meraki", lambda: {}), \
+             mock.patch.object(core.danio, "aplicar", lambda c: None):
+            champs = core.load_champions()
+        try:
+            self.assertIn(103, champs)
+            self.assertEqual(nucleo.DD_VERSION, "99.1.1")
+        finally:
+            nucleo.DD_VERSION, nucleo.VERSIONES_DD = viejo_dd
+
+    def test_limpiar_instaladores_viejos_solo_toca_lo_suyo(self):
+        import updater, time
+        d = tempfile.mkdtemp()
+        nombres = ["Instalar-LOL-E-1.0.0.exe", "Instalar-LOL-E-1.1.0.exe", "Instalar-LOL-E-1.2.0.exe.123.456.part", "otra-cosa.exe", "notas.txt"]
+        for n in nombres:
+            open(os.path.join(d, n), "w").write("x")
+        mantener = os.path.join(d, "Instalar-LOL-E-1.1.0.exe")
+        updater.clean_old(d, mantener)
+        quedan = set(os.listdir(d))
+        self.assertIn("Instalar-LOL-E-1.1.0.exe", quedan)             # el que se va a instalar
+        self.assertNotIn("Instalar-LOL-E-1.0.0.exe", quedan)          # el anterior, fuera
+        self.assertIn("otra-cosa.exe", quedan)                        # lo que no es de LOL-E no se toca
+        self.assertIn("notas.txt", quedan)
+        updater.clean_old(d, mantener, now=time.time() + 7200)       # una descarga a medias vieja (más de una hora) también se limpia
+        self.assertIn("Instalar-LOL-E-1.2.0.exe.123.456.part", quedan)   # una descarga a medias reciente puede estar en marcha: se respeta
+        self.assertNotIn("Instalar-LOL-E-1.2.0.exe.123.456.part", set(os.listdir(d)))
 
     def test_comparacion_de_versiones(self):
         import updater
@@ -259,6 +414,34 @@ class DatosDelUsuarioSeguros(unittest.TestCase):
         self.assertEqual(json.load(open(self.p("c.json"), encoding="utf-8")), {"x": 1})
         self.assertEqual(len([n for n in os.listdir(self.d) if ".corrupt-" in n]), 1)
 
+    def test_una_copia_buena_no_se_sustituye_por_un_guardado_casi_vacio(self):
+        import safeio
+        grande = {str(i): {"x": i} for i in range(20)}
+        safeio.write(self.p("g.json"), grande)
+        open(self.p("g.json.bak"), "w").write(json.dumps(grande))
+        os.utime(self.p("g.json.bak"), (1, 1))                                       # copia de un día anterior
+        safeio.write(self.p("g.json"), {"0": {"x": 0}})                              # guardado erróneo casi vacío
+        safeio.write(self.p("g.json"), {"0": {"x": 0}}, daily_backup=True)           # …y la copia diaria no lo toma
+        self.assertEqual(len(json.load(open(self.p("g.json.bak")))), 20)
+
+    def test_solo_se_conservan_las_tres_ultimas_copias_apartadas(self):
+        for i in range(1, 6):
+            open(self.p(f"x.json.corrupt-2026010{i}-000000"), "w").write("x")
+        open(self.p("x.json"), "w").write("{")
+        import safeio
+        safeio.quarantine(self.p("x.json"))
+        quedan = sorted(n for n in os.listdir(self.d) if n.startswith("x.json.corrupt-"))
+        self.assertEqual(len(quedan), 3)
+        self.assertNotIn("x.json.corrupt-20260101-000000", quedan)   # se van las más viejas
+        self.assertNotIn("x.json.corrupt-20260102-000000", quedan)
+
+    def test_la_nota_del_duelo_ignora_el_ruido(self):
+        import live
+        self.assertEqual(live.duel_note({"value": 9000}, {"value": 10000}), "")                      # 1.000 de 10.000 = 10 %: ruido
+        self.assertEqual(live.duel_note({"value": 8000}, {"value": 10000}), "Tu rival va por delante en objetos.")
+        self.assertEqual(live.duel_note({"value": 10000}, {"value": 8000}), "Tú vas por delante en objetos.")
+        self.assertEqual(live.duel_note({"value": 500}, {"value": 1000}), "")                        # menos de 800: solo el último componente
+
     def test_pregunta_de_permiso_limitada_y_espaciada(self):
         import stats
         DIA = 86400
@@ -456,6 +639,20 @@ class FallosQueDejanRastro(unittest.TestCase):
         players._cache.pop("zz", None)
         self.assertEqual(p["recent"], [])                                   # sigue devolviendo al jugador, sin datos
         self.assertIn("de un jugador: el cliente no respondió", self.leer("diag.log"))
+
+    def test_un_perfil_a_medias_por_un_fallo_no_se_guarda_diez_minutos(self):
+        import time
+        import players
+
+        class Roto:
+            def get(self, path, timeout=0):
+                if "summoners-by-puuid" in path or "ranked-stats" in path: return {}
+                raise ConnectionError()
+        players._cache.pop("zy", None)
+        players.fetch_player(Roto(), "zy")
+        antes = time.time() - players._cache["zy"][0]                       # edad con la que queda guardado el perfil a medias
+        players._cache.pop("zy", None)
+        self.assertGreaterEqual(antes, players.CACHE_TTL - players.CACHE_TTL_FALLO - 1)   # caduca en unos segundos, no en diez minutos
 
     def test_version_de_los_datos_guardados(self):
         self.assertEqual(core.check_schema(), core.SCHEMA)
@@ -705,12 +902,22 @@ class MigracionesSeguras(unittest.TestCase):
         import migraciones
         migraciones.check_schema()
         self.assertEqual(self.copias(), [])
-        for d in ("copia_esquema_1_20200101-000000", "copia_esquema_2_20210101-000000"):
+        for d in ("copia_esquema_1_20200101-000000", "copia_esquema_3_20210101-000000"):
             os.makedirs(nucleo.ruta(d))
         self.escribir(nucleo.ruta("games_abc.json"), {})
         migraciones.copia_previa(2)
         self.assertEqual(len(self.copias()), 2)
         self.assertNotIn("copia_esquema_1_20200101-000000", self.copias())
+
+    def test_la_copia_original_no_se_rota_si_la_migracion_se_reintenta(self):
+        import migraciones
+        self.escribir(nucleo.ruta("games_abc.json"), {"1": {"r": "TOP"}})
+        primera = migraciones.copia_previa(2)
+        self.escribir(nucleo.ruta("games_abc.json"), {"1": {"r": "a medias"}})       # una migración fallida dejó datos a medias
+        segunda = migraciones.copia_previa(2)
+        self.assertEqual(primera, segunda)                                             # no se hace otra copia encima
+        with open(os.path.join(primera, "games_abc.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["1"]["r"], "TOP")                          # la original sigue intacta
 
     def test_si_la_copia_falla_no_se_migra(self):
         import migraciones

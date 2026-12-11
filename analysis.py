@@ -742,6 +742,12 @@ def _pid_from_history(a, cache_dir, gid):
 
 
 def _write(path, a):
+    try:   # un análisis de una versión MÁS NUEVA (se reinstaló una app antigua) no se pisa con el formato viejo: ya no se podría volver a calcular
+        with open(path, encoding="utf-8") as f:
+            if (json.load(f).get("v") or 0) > (a.get("v") or 0):
+                return
+    except (OSError, ValueError, AttributeError):
+        pass
     safeio.write(path, a)
 
 

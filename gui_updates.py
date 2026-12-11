@@ -153,7 +153,11 @@ class ActualizacionesMixin:
         Si el instalador no se puede lanzar (antivirus, archivo borrado), la app sigue abierta y lo dice."""
         if not forced and self.busy():
             self.status("Actualización descargada: se instalará cuando acabe la partida o la cola.")
-            self.root.after(120000, lambda: self.apply_update(path, forced))
+            if not getattr(self, "_apply_wait", None):   # un solo reintento pendiente: dos avisos de «descargada» no deben lanzar el instalador dos veces
+                def again():
+                    self._apply_wait = None
+                    self.apply_update(path, forced)
+                self._apply_wait = self.root.after(120000, again)
             return
         try:
             updater.mark_pending(nucleo.CACHE, path)

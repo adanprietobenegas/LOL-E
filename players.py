@@ -1,4 +1,5 @@
 """Perfil propio y datos de los jugadores de tu equipo, todo leído de tu cliente de LoL (nada sale a internet)."""
+import threading
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -12,6 +13,9 @@ APEX = ("MASTER", "GRANDMASTER", "CHALLENGER")
 SR_QUEUES = modos.SR_QUEUES
 RANKED_QUEUES = modos.RANKED_QUEUES
 CACHE_TTL = 600  # los datos de un jugador valen 10 minutos
+CACHE_TTL_FALLO = 45   # ...salvo si alguna lectura falló: ese perfil a medias solo vale unos segundos
+_CACHE_LOCK = threading.Lock()
+CACHE_MAX = 120   # perfiles que se guardan a la vez en memoria
 
 
 on_fail = None   # lo pone lol_advisor: deja rastro de una lectura fallida (este módulo no puede importarlo: sería circular)
@@ -174,6 +178,7 @@ def fetch_player(lcu, puuid):
     out["solo"], out["flex"] = rank_info(qm.get("RANKED_SOLO_5x5")), rank_info(qm.get("RANKED_FLEX_SR"))
     out["prem"] = rank_info(qm.get("RANKED_PREMADE_5x5"))   # clasificatorias de 5: su propia escalera
     out["marks"] = marks_info(lcu.get(f"/lol-ranked/v1/ranked-stats/{puuid}") or {})
+    completo = True   # si una lectura falla, el perfil sale a medias y no debe valer 10 minutos
     try:
         games = lcu.get(f"/lol-match-history/v1/products/lol/{puuid}/matches?begIndex=0&endIndex=20", timeout=20)["games"]["games"]
         rec = []
@@ -196,6 +201,7 @@ def fetch_player(lcu, puuid):
         out["roles"] = [r for r, _ in Counter(x["role"] for x in sr if x["role"]).most_common(2)]
         out["stats"] = recent_stats(out["recent"], sr, rec)
     except Exception:
+        completo = False
         _fail("Leer las partidas de un jugador")
     try:
         ms = lcu.get(f"/lol-champion-mastery/v1/{puuid}/champion-mastery") or []
@@ -203,8 +209,16 @@ def fetch_player(lcu, puuid):
         out["mastery_top"] = [{"c": m["championId"], "pts": m["championPoints"], "lvl": m.get("championLevel", 0), "last": m.get("lastPlayTime", 0)}
                               for m in sorted(ms, key=lambda m: -m["championPoints"])[:5]]
     except Exception:
+        completo = False
         _fail("Leer las maestrías de un jugador")
-    _cache[puuid] = (time.time(), out)
+    with _CACHE_LOCK:   # varios hilos leen jugadores a la vez: sin candado, la poda recorría un dict que otro cambiaba
+        if len(_cache) >= CACHE_MAX:   # una sesión de horas veía perfiles de cientos de jugadores que nunca se soltaban: se tiran los caducados y, si hace falta, los más viejos
+            ahora = time.time()
+            for k in [k for k, v in list(_cache.items()) if ahora - v[0] > CACHE_TTL]:
+                _cache.pop(k, None)
+            for k, _v in sorted(list(_cache.items()), key=lambda kv: kv[1][0])[:max(0, len(_cache) - CACHE_MAX // 2)]:
+                _cache.pop(k, None)
+        _cache[puuid] = (time.time() if completo else time.time() - CACHE_TTL + CACHE_TTL_FALLO, out)   # un fallo suelto (corte, tiempo agotado) se vuelve a intentar pronto
     return out
 
 

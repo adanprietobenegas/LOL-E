@@ -401,6 +401,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
                 continue
             if kind == "idle":
                 self.pending_show = None
+                self.late_events.clear()   # jugadores, recomendaciones o arte aparcados de la selección anterior: no se aplican tras el «idle»
             try:
                 self.handle_event(ev, kind)
             except Exception as e:  # un dato raro no debe dejar la ventana sin actualizarse
@@ -703,9 +704,10 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
             if c.get("icon") and nucleo.DD_VERSION and not os.path.exists(p):
                 try:
                     import urllib.request
+                    tmp = f"{p}.{threading.get_ident()}.tmp"   # nombre propio: dos descargas del mismo icono a la vez no se pisan el archivo (en Windows el segundo cambio de nombre falla)
                     urllib.request.urlretrieve(
-                        f"https://ddragon.leagueoflegends.com/cdn/{nucleo.DD_VERSION}/img/champion/{c['icon']}.png", p + ".tmp")
-                    os.replace(p + ".tmp", p)
+                        f"https://ddragon.leagueoflegends.com/cdn/{nucleo.DD_VERSION}/img/champion/{c['icon']}.png", tmp)
+                    os.replace(tmp, p)
                     got.append(1)
                 except Exception:
                     pass
@@ -736,8 +738,9 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
                 p = os.path.join(d, f"{i}.png")
                 if not os.path.exists(p):
                     try:
-                        urllib.request.urlretrieve(items.icon_url(nucleo.DD_VERSION, i), p + ".tmp")
-                        os.replace(p + ".tmp", p)
+                        tmp = f"{p}.{threading.get_ident()}.tmp"
+                        urllib.request.urlretrieve(items.icon_url(nucleo.DD_VERSION, i), tmp)
+                        os.replace(tmp, p)
                         return 1
                     except Exception:
                         return 0
@@ -1323,6 +1326,20 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         self.root.clipboard_clear()
         self.root.clipboard_append(txt)
         self.status("Informe copiado: pégalo donde pidas ayuda.")
+
+    def choose_lol_dir(self):
+        """Carpeta de LoL a mano, para instalaciones fuera de la ruta normal. Solo se guarda si parece de verdad la carpeta de League of Legends."""
+        from tkinter import filedialog
+        d = filedialog.askdirectory(title="Elige la carpeta de League of Legends (la que tiene LeagueClient.exe)", mustexist=True)
+        if not d:
+            return
+        d = os.path.normpath(d)
+        if not any(os.path.exists(os.path.join(d, n)) for n in ("LeagueClient.exe", "lockfile", "Game")):
+            messagebox.showwarning(APP_NAME, "Esa carpeta no parece la de League of Legends (no tiene LeagueClient.exe). No se ha cambiado nada.")
+            return
+        self.conf["lol_path"] = d
+        nucleo.save_conf(self.conf)
+        self.status("Carpeta de LoL guardada. LOL-E la usará al buscar el cliente.")
 
     def open_log(self):
         p = nucleo.ruta("error.log")

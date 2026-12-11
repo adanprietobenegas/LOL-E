@@ -96,7 +96,13 @@ META_K = 350   # «partidas virtuales» del meta para campeones muy jugados (má
 
 def meta_k(n):
     """Partidas «virtuales» según la muestra: cuanto menos jugado, más dispersión real entre campeones y menos hay que contraer (≈100/150/340/400)."""
-    return 120 if n < 1000 else 150 if n < 5000 else 340 if n < 20000 else 400
+    nodos = ((300, 120), (2000, 150), (10000, 340), (30000, 400))   # interpolado en log n: con tramos, a las 1.000 partidas el dato pesaba MENOS que a las 999 (0,870 frente a 0,893)
+    if n <= nodos[0][0]:
+        return nodos[0][1]
+    for (n0, k0), (n1, k1) in zip(nodos, nodos[1:]):
+        if n <= n1:
+            return k0 + (k1 - k0) * math.log(n / n0) / math.log(n1 / n0)
+    return nodos[-1][1]
 
 
 def meta_adjust(wr, n):
@@ -286,6 +292,8 @@ def score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax, vsg
     if lane_opp and g_:   # el cruce según miles de partidas de todos: la diferencia sobre lo que ese campeón gana de media (no su tasa, que ya está en el meta)
         ef = g_.get("cruce", g_["delta"])   # el efecto del cruce sin la fuerza del rival (Δ2): contra uno flojo todos parecen buenos y todos saturarían
         parts["counter"] += CRUCE_GLOBAL * w["counter"] * max(-1.0, min(1.0, ef / 4)) * g_["games"] / (g_["games"] + CRUCE_K)
+        if ef <= -3:   # un cruce claramente malo no se compensa con maestría: castigo extra (hasta la mitad del peso del cruce con −5 pp o peor), con la misma contracción por muestra
+            parts["counter"] -= 0.5 * w["counter"] * min(1.0, (-ef - 2) / 3) * g_["games"] / (g_["games"] + CRUCE_K)
         if g_["games"] >= 300 and abs(ef) >= 2:
             why.append((f"buen cruce contra {champs[lane_opp]['name']}" if ef > 0 else f"mal cruce contra {champs[lane_opp]['name']}") + f" ({ef:+.1f} pp)".replace(".", ","))
     elif not lane_opp:
@@ -633,7 +641,7 @@ def advise_aram(session, champs, P, conf, mode):
         cands.append({"cid": cid, "score": sum(parts.values()), "why": why, "off_role": False, "meta": None, "parts": parts,
                       "syn": {"score": 0.0, "items": [], "why": []}, "mastery": m, "games": g, "wins": wins,
                       "tags": champs[cid]["tags"], "lane": None, "vs": [], "build": build_tips(champs[cid], ens, als)})
-    cands.sort(key=lambda c: -c["score"])
+    cands.sort(key=lambda c: (-c["score"], str(c["cid"])))
     return _result(session, champs, P, conf, mode, "", allies, enemies, 0, [], set(allies) | set(enemies), cands, ens, als)
 
 
@@ -702,7 +710,10 @@ def _advise(session, champs, P, conf, mode):
             en_juego = {e: p_ for e in enemies if e in champs and (p_ := prob_en_mi_linea(champs, e, role)) >= PROB_MIN}
     tablas = {e: (p_, cruce_global(champs, e, role)) for e, p_ in en_juego.items()}
     vsg = tablas[lane_opp][1] if lane_opp in tablas else None
+    if vsg and tablas[lane_opp][0] < 1.0:   # rival de línea solo adivinado: su cruce pesa según lo probable que sea, no como uno confirmado
+        vsg = {k: {**x, "cruce": x.get("cruce", x["delta"]) * tablas[lane_opp][0]} for k, x in vsg.items()}
     vso = [(p_, t) for e, (p_, t) in tablas.items() if e != lane_opp and t]
+    vso = [(p_ / max(1.0, sum(q for q, _ in vso)), t) for p_, t in vso]   # varios rivales posibles de una línea: cuenta como mucho uno entero, no dos o cinco
     ranked = []
     for cid in pool:
         sc, why, parts = score(cid, champs, role, allies, enemies, lane_opp, pend, P, conf, mmax, vsg, vso)
@@ -710,6 +721,8 @@ def _advise(session, champs, P, conf, mode):
         syn = synergy.synergy_for(champs, cid, allies, P["pairs"], lean, role, getp(conf, "pair_games"), ally_roles)
         m = metamod.get(META["data"], role, cid) if use_meta else None
         parts["meta"] = 0.0
+        if not m and use_meta and lane_key and META["data"].get("lanes", {}).get(lane_key):
+            m = {"wr": 50.0, "games": 100}   # meta cargado y el campeón no sale (<200 partidas): vale como uno corriente con poca muestra
         if m:
             n_m = m.get("games") or 0
             wr_adj = meta_adjust(m["wr"], n_m)   # con pocas partidas se acerca a lo esperable para esa muestra (ver meta_adjust)
@@ -735,10 +748,17 @@ def _advise(session, champs, P, conf, mode):
         if off and "fuera de tu rol" not in why:
             why.append("fuera de tu rol")
         ranked.append((sum(parts.values()), cid, why, off, m, syn, parts))
-    ranked.sort(key=lambda x: -x[0])
+    if lane_key and not lane_opp and (pd_ := pocos_datos(allies, enemies, champs)) > 0.5:   # casi a ciegas: un campeón con un contrapick muy duro ya conocido pierde algo (solo con lo guardado, sin pedir nada)
+        for i, x in enumerate(ranked[:15]):
+            pc = matchups.peor_cruce(champs, x[1], role, nucleo.CACHE)
+            if pc and pc["wr"] < 47:
+                pen = w["counter"] * 0.15 * min(1.0, (50 - pc["wr"] - 2) / 4) * pd_
+                x[6]["counter"] -= pen
+                ranked[i] = (x[0] - pen, *x[1:])
+    ranked.sort(key=lambda x: (-x[0], str(x[1])))
     inrole = [x for x in ranked if not x[3]]  # los de tu rol (todos: los filtros de la pantalla trabajan sobre ellos y la pantalla recorta al final), y los mejores fuera de rol por si quitas ese filtro
     cands = []
-    for sc, cid, why, off, m, syn, parts in sorted(inrole + [x for x in ranked if x[3]][:40], key=lambda x: -x[0]):
+    for sc, cid, why, off, m, syn, parts in sorted(inrole + [x for x in ranked if x[3]][:40], key=lambda x: (-x[0], str(x[1]))):
         g, wv = champ_record(P, cid, role)
         cands.append({"cid": cid, "score": sc, "why": why, "off_role": off, "meta": m, "syn": syn, "parts": parts,
                       "mastery": P["mastery"].get(cid, 0), "games": g, "wins": wv, "tags": champs[cid]["tags"],

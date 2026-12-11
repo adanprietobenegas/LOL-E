@@ -157,6 +157,14 @@ class HistorialPorCuenta(unittest.TestCase):
         self.assertFalse(os.path.exists(self.h.hpath(self.tmp)))
         self.assertEqual(self.h.set_account(self.tmp, "A", [100]), "migrated")            # la dueña de verdad sí, aunque llegue después
 
+    def test_una_sola_partida_en_comun_con_un_duo_no_hereda_el_historial(self):
+        self.viejo()
+        otras = [900 + i for i in range(19)]
+        json.dump({str(i): {"id": str(i), "t": 1, "c": 1, "w": True} for i in [100, 200] + otras[:6]}, open(os.path.join(self.tmp, "history.json"), "w"))   # historial antiguo con varias partidas
+        self.assertEqual(self.h.set_account(self.tmp, "B", [100] + [7000 + i for i in range(19)]), "new")         # 1 de 20 en común: compañera de dúo, no la dueña
+        self.assertFalse(os.path.exists(self.h.hpath(self.tmp)))
+        self.assertEqual(self.h.set_account(self.tmp, "A", [100, 200] + otras[:4]), "migrated")   # la dueña reconoce varias
+
     def test_sin_partidas_del_cliente_no_se_decide_todavia(self):
         self.viejo()
         self.assertEqual(self.h.set_account(self.tmp, "A", []), "")

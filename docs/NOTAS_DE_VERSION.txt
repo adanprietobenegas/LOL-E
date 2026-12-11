@@ -7,6 +7,18 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.40.3   (11 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · Recomendaciones más prudentes: un mal cruce claro contra tu rival de línea (−3 puntos o más) pesa más que antes, el primer pick a ciegas tiene en cuenta el peor rival que ya tengas guardado, una línea alternativa pide 6 partidas (antes 3), la primera línea de un tanque no se cuenta una vez por cada aliado y el peso del meta ya no «salta» al cruzar las 1.000 partidas.
+  · Ajustes › Mantenimiento: «Elegir la carpeta de LoL» para instalaciones fuera de la ruta normal; el aviso de «No encuentro el cliente» explica qué hacer, y el primer arranque sin conexión ofrece «Reintentar».
+  · Actualizaciones más seguras: solo se aceptan las publicaciones de este proyecto, no se sigue ninguna redirección a otros servidores y el instalador se vuelve a comprobar justo antes de lanzarlo. El informe de diagnóstico también oculta tu nombre de usuario de Windows.
+  · Lolalytics y op.gg: si Lolalytics cambia el formato de su página lo dice en vez de «no hay datos», se descartan cruces con valores imposibles, las runas que llegaron vacías se piden de nuevo a la media hora y las builds de op.gg se refrescan durante la sesión.
+  · Datos más seguros: copia diaria de las partidas con rival y aliados, un historial antiguo no pasa a otra cuenta por una sola partida en común, una configuración editada a mano con valores raros ya no impide abrir la app, y se evitan varias carreras entre hilos (iconos que quedaban en blanco, registros que perdían líneas, perfiles de jugadores).
+  · Si la ventana no se abre, LOL-E lo explica y se cierra en vez de quedarse como un proceso invisible que impedía abrir otro.
+  · En Arena ya no sale «Vais por delante / por detrás» ni el objetivo de la Grieta en el resumen.
+  · Ayuda y guía más fieles a lo que hace la app («Mis campeones», «Meta fuerte», qué escribe en tu cliente), con «pantalla» para las de la barra lateral y «pestaña» solo dentro de una tarjeta.
+
 VERSIÓN 1.40.2   (11 de diciembre de 2026)
 ---------------------------------------------------------------------
 

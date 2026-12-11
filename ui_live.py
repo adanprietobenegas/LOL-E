@@ -546,7 +546,7 @@ class LiveView:
         c_mine = ui.hexm(PAL["good"]) if known else NEUTRAL
         c_other = ui.hexm(PAL["bad"]) if known else NEUTRAL
         self.clock.configure(text=f"EN VIVO  ·  {live.clock(snap['t'])}")
-        st = live.game_state(snap) if known else None
+        st = live.game_state(snap) if known and snap.get("mode") != "CHERRY" else None   # Arena: ocho duetos, sin torres ni dragones: «vais por delante» no significa nada
         self.state.configure(text=f"{ {'good': '▲', 'bad': '▼'}.get(st[1], '=') }  {st[0]}" if st else "", fg=ui.hexm(PAL[st[1]]) if st else ui.hexm(PAL["dim"]))
         self.gold.configure(text=f"Tu oro: {snap['gold']}" if snap.get("gold") else "")
         teams = snap["teams"]

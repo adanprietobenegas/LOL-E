@@ -326,7 +326,7 @@ class DockMixin:
 
         section("Al abrir")
         starts = {"Última usada": "ultima", **{p.nombre: p.pagina for p in pantallas.activas() if p.pagina != "partida"}}   # los nombres de la barra lateral
-        label("Pestaña inicial")
+        label("Pantalla inicial")
         k.menu(sc, list(starts), {v: k_ for k_, v in starts.items()}.get(conf["start_tab"], "Última usada"),
                lambda v: self.set("start_tab", starts[v], redraw=False), 300).pack(anchor="w", padx=12, pady=2)
 
@@ -350,7 +350,7 @@ class DockMixin:
                                else dict(nucleo.PRESETS[key]))
             desc.configure(text=nucleo.PRESET_INFO[key][1])
             self.set("preset", key, True, redraw=False)
-            self.data_view.sig = None  # la pestaña «Datos» recoge los pesos nuevos la próxima vez
+            self.data_view.sig = None  # la pantalla «Datos» recoge los pesos nuevos la próxima vez
         seg(list(names), nucleo.PRESET_INFO[conf["preset"]][0], pick)
         desc.pack(anchor="w", padx=16, pady=(2, 4))
         note("Los pesos, los umbrales y de dónde sale cada dato están en «Datos» (Ajustes › «Datos y fuentes de información»).")
@@ -436,6 +436,8 @@ class DockMixin:
         button("Copiar informe de diagnóstico", self.copy_diagnostics)
         note("Para pedir ayuda: pulsa el botón, pega el texto en tu mensaje y cuenta en una frase qué esperabas ver y qué viste. Incluye versión, sistema, estado de los datos y últimos errores (sin tu nombre ni tus partidas).")
         button("Abrir el registro de errores", lambda: self.open_log())
+        button("Elegir la carpeta de LoL", self.choose_lol_dir)
+        note("Solo si LOL-E no encuentra el cliente: elige la carpeta donde instalaste League of Legends (la que tiene LeagueClient.exe).")
         button("Restablecer todos los ajustes", self.reset_settings)
         note("No borra tu historial ni tus datos; LOL-E se cierra para aplicarlo.")
 

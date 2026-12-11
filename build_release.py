@@ -149,7 +149,7 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
-    if MsgBox('¿Quieres borrar también tus datos y ajustes de LOL-E?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+    if MsgBox('¿Quieres borrar también tus datos de LOL-E (historial de partidas, puntos de liga guardados, ajustes y caché)? Si piensas volver a instalarlo, di que no.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(ExpandConstant('{localappdata}\LOL-E'), True, True, True);
 end;
 """

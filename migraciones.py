@@ -62,6 +62,9 @@ def copia_previa(v):
         return None
     if os.path.exists(nucleo.CONF_FILE):
         origen.append(nucleo.CONF_FILE)
+    previas = sorted(d for d in os.listdir(cache) if d.startswith(f"copia_esquema_{v}_"))
+    if previas:   # ya hay copia de ESTE esquema (la migración falló y se reintenta): la original se conserva, no se rota por copias de datos a medio migrar
+        return os.path.join(cache, previas[0])
     destino = os.path.join(cache, f"copia_esquema_{v}_{time.strftime('%Y%m%d-%H%M%S')}")
     os.makedirs(destino, exist_ok=True)
     for p in origen:

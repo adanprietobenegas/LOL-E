@@ -605,6 +605,59 @@ class AciertosDeLaPartida(OroSinGastar):
         self.assertNotIn("La mejor visión de la partida", self.adv(a))
 
 
+    def test_farmeo_constante_solo_con_siete_por_minuto(self):
+        def partida(por_min):
+            a = self.mk([0] * 25)
+            for p in a["players"].values():
+                p["cs_s"] = [por_min * i for i in range(25)]
+            return a
+        self.assertIn("Farmeo constante", self.adv(partida(7)))        # 140 en el minuto 20
+        self.assertNotIn("Farmeo constante", self.adv(partida(5)))     # 100
+
+    def test_muertes_frente_al_rival(self):
+        def partida(yo, rival):
+            a = self.mk([0] * 25, deaths=(18.0,))
+            a["players"]["1"]["d"], a["players"]["2"]["d"] = yo, rival
+            return self.adv(a)
+        self.assertIn("Moriste mucho menos que tu rival", partida(4, 7))
+        self.assertNotIn("Moriste mucho menos que tu rival", partida(5, 7))      # solo 2 de diferencia
+        self.assertIn("Moriste bastante más que tu rival", partida(10, 5))
+        self.assertNotIn("Moriste bastante más que tu rival", partida(9, 5))     # solo 4 de diferencia
+        self.assertNotIn("Moriste mucho menos que tu rival", partida(7, 4))
+
+    def test_jungla_en_los_objetivos(self):
+        def partida(n_total, n_mios):
+            a = self.mk([0] * 25, role="JUNGLE")
+            a["objectives"] = [{"t": 8 + i, "what": "dragón", "team": 100, "killer": 1 if i < n_mios else 3, "assists": []} for i in range(n_total)]
+            return self.adv(a)
+        self.assertIn("Siempre en los objetivos", partida(3, 3))
+        self.assertNotIn("Siempre en los objetivos", partida(2, 2))              # con menos de 3 no cuenta
+        self.assertNotIn("Siempre en los objetivos", partida(5, 3))              # 3 de 5 = 60 %: menos del 80 %
+
+    def test_apoyo_que_juega_para_su_tirador(self):
+        def partida(n_kills, n_asist):
+            a = self.mk([0] * 25, role="SUPPORT")
+            a["players"]["3"] = dict(a["players"]["1"], pid=3, role="BOTTOM")
+            a["kills"] = [{"t": 5 + i, "killer": 3, "victim": 2, "assists": [1] if i < n_asist else []} for i in range(n_kills)]
+            return self.adv(a)
+        self.assertIn("Jugaste para tu tirador", partida(4, 4))
+        self.assertNotIn("Jugaste para tu tirador", partida(3, 3))               # menos de 4 asesinatos
+        self.assertNotIn("Jugaste para tu tirador", partida(10, 5))              # asististe al 50 %
+
+
+    def test_un_analisis_de_version_mas_nueva_no_se_pisa(self):
+        import analysis, tempfile, json, os
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "1.json")
+        json.dump({"v": analysis.VERSION + 1, "x": "nuevo"}, open(p, "w"))
+        analysis._write(p, {"v": analysis.VERSION, "x": "viejo"})
+        self.assertEqual(json.load(open(p))["x"], "nuevo")
+        analysis._write(p, {"v": analysis.VERSION + 1, "x": "igual"})            # la misma versión sí se actualiza
+        self.assertEqual(json.load(open(p))["x"], "igual")
+        analysis._write(os.path.join(d, "2.json"), {"v": analysis.VERSION})      # y un archivo nuevo se crea
+        self.assertTrue(os.path.exists(os.path.join(d, "2.json")))
+
+
 class ComoSeDecidio(unittest.TestCase):
     """relato.py: el relato de la partida sale solo del análisis guardado y no inventa."""
 

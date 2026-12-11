@@ -66,12 +66,16 @@ def pair(champs, a, b, lean, role="", b_role=""):
 def synergy_for(champs, cid, allies, pairs, lean, role="", min_pair=2, ally_roles=None):
     """Sinergia de un candidato con los aliados ya elegidos.
     Devuelve {'score': -1..1, 'items': [{ally, score, text, record}], 'why': [texto corto]}."""
-    items = []
+    items, front = [], 0.0
     for al in allies:
         if al not in champs or al == cid:
             continue
         ps = pair(champs, cid, al, lean, role, (ally_roles or {}).get(al, ""))
         s = sum(p for p, _ in ps)
+        for p, txt in ps:   # la primera línea es UNA necesidad: con cuatro carries aliados no suma cuatro veces (tope de dos)
+            if txt.startswith("Haces de primera línea"):
+                s -= max(0.0, front + p - 0.7) - max(0.0, front - 0.7)
+                front += p
         g, w = pairs.get((cid, al), (0, 0))
         if g >= min_pair:  # lo que ya has vivido jugando con esta pareja
             s += ((w + 1) / (g + 2) - 0.5) * 1.2

@@ -16,7 +16,7 @@ PAGES = {
                 "Desde que hay cola, selección o partida (la barra se tiñe de ámbar); después, el análisis de la última.",
                 "Lolalytics y op.gg para builds y runas; tu cliente y la API local del propio juego para el marcador en vivo."),
     "Enfrentamiento": ("Enfrentamiento", "Qué campeón le gana a cuál en cada línea, con porcentajes de todos los jugadores y cómo te va a ti.",
-                       "Cuando quieras preparar o revisar un cruce. En la selección se rellena con tu rival de línea.",
+                       "Cuando quieras preparar o revisar un enfrentamiento. En la selección se rellena con tu rival de línea.",
                        "Lolalytics (todos los jugadores) y tu historial guardado."),
     "Repertorio": ("Campeones", "Tu repertorio: con qué campeones juegas, cómo te va con cada uno y a cuál conviene sumar si dependes mucho de uno.",
                    "Siempre que quieras revisar tus campeones.", "Tu historial guardado y Lolalytics."),
@@ -94,7 +94,7 @@ TOPICS = [
      "En «Parche»: arriba las notas oficiales de Riot en español, con filtros por campeones, objetos o modos, y en «Estadísticas» cómo cambian victorias, uso y baneos frente al parche anterior.", "Parche",
      "parche notas version cambios nerf buff estadisticas meta actualizacion"),
     ("atajos", "¿Hay atajos de teclado?",
-     "Ctrl+1 a Ctrl+7 cambian de pantalla, las flechas también, F1 abre la ayuda y Esc cierra Ajustes o la guía.", "Asesor", "atajos teclado ctrl f1 flechas"),
+     "Ctrl+1, Ctrl+2… (una por cada pantalla de la barra, hasta la 7) cambian de pantalla, las flechas también, F1 abre la ayuda y Esc cierra Ajustes o la guía.", "Asesor", "atajos teclado ctrl f1 flechas"),
     ("contra_rivales", "¿Cuáles son los mejores campeones contra mis rivales?",
      "En la selección, la tarjeta «Mejores campeones contra tus rivales» enseña los 5 campeones que más ganan a tu rival de línea y los 3 que más ganan a cada uno de los demás rivales elegidos, "
      "con el porcentaje y las partidas de cada cruce. Aparte de la afinidad: aquí solo cuenta el enfrentamiento. Marca los que tienes.", "Asesor",
@@ -141,8 +141,8 @@ GLOSARIO = {
     "PL": "Puntos de liga: al llegar a 100 subes de división; si bajas de 0, pierdes la división (con protección al subir).",
     "AFINIDAD": "De 0 a 100: cuánto encaja un campeón contigo ahora mismo. No es una probabilidad de ganar.",
     "MI ROL": "Solo campeones que se juegan en tu línea asignada.",
-    "MIS CAMPEONES": "Solo los campeones que tienes desbloqueados.",
-    "META FUERTE": "Solo campeones con buena tasa de victoria en este parche (Lolalytics).",
+    "MIS CAMPEONES": "Solo los campeones con los que has jugado un mínimo de partidas (3 por defecto; se cambia en Datos).",
+    "META FUERTE": "Campeones con un 50,5 % o más de victorias este parche. La etiqueta sale desde el 52 %. Ambos se ajustan en Datos.",
 }
 
 

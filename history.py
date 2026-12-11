@@ -149,7 +149,8 @@ def set_account(cache, puuid, client_ids=()):
     legacy = set(_read(old_h, {}) or {}) | set(_read(old_g, {}) or {})
     if not legacy:
         return "new"
-    if not ({str(i) for i in client_ids} & legacy):
+    ids = {str(i) for i in client_ids}
+    if len(ids & legacy) < max(1, -(-len(ids) // 4)):   # al menos una cuarta parte de tus últimas partidas: una sola en común (un dúo de otra cuenta) no basta para heredar su historial entero
         return "new" if client_ids else ""   # sin partidas del cliente aún no se sabe de quién son: se decide más tarde
     for src, dst in ((old_h, hp), (old_g, gp)):
         if os.path.exists(src):

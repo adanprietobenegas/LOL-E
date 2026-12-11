@@ -229,7 +229,9 @@ class Motor:
             self.avisar("parche_juego")
 
     def leer_sala(self):
-        """Quién va contigo en la sala (dúo o grupo)."""
+        """Quién va contigo en la sala (dúo o grupo). Con la partida en marcha no hay sala que mirar (y lo ya leído se conserva): una petición menos cada 3 s al cliente mientras juegas."""
+        if self.last_flow in EN_PARTIDA:
+            return
         if time.time() >= self.next_lobby:
             self.next_lobby = time.time() + 3
             pp = players.lobby_party(self.cx.lcu, self.yo.puuid)
@@ -263,7 +265,7 @@ class Motor:
             sel.prisa = None
             self.ciclo.sel_seen = False   # si al volver la partida ya empezó, se cierra y analiza igual
         self.ui.link(False)
-        self.ui.status("No encuentro el cliente de LoL. Reintentando…")
+        self.ui.status("No encuentro el cliente de LoL. Ábrelo (el cliente, no solo el juego). Si va como administrador, abre LOL-E igual; si está en otra carpeta, indícala en Ajustes. Reintentando…")
         time.sleep(3)
 
     def fallo_suelto(self, e):

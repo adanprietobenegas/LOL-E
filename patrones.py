@@ -192,7 +192,7 @@ def current_for(cache_dir, role="", champ=0, every=30):
     if time.time() - t < every:
         return p
     try:
-        p = find_for(load(cache_dir), role, champ)
+        p = find_for(load(cache_dir, rapido=True), role, champ)
     except Exception:
         p = None
     _FOR[key] = (time.time(), p)
@@ -201,6 +201,7 @@ def current_for(cache_dir, role="", champ=0, every=30):
 
 def reset(cache_dir):
     """Hay análisis nuevos: todo se recalcula."""
+    _VISTA.pop(cache_dir, None)
     _NOW.pop(cache_dir, None)
     _SEMANA.pop(cache_dir, None)
     for key in [k for k in _FOR if k[0] == cache_dir]:
@@ -384,8 +385,15 @@ def history_sig(when):
     return (len(when), max(when.values(), default=0))
 
 
-def load(cache_dir, limit=80):
-    """Los análisis guardados más recientes (se releen solo si cambia la carpeta)."""
+_VISTA = {}   # cache_dir -> (instante, firma) de la última vez que se miró el disco
+
+
+def load(cache_dir, limit=80, rapido=False):
+    """Los análisis guardados más recientes (se releen solo si cambia la carpeta). Con `rapido` y la carpeta mirada hace menos de 5 s se devuelve lo mismo sin tocar el disco:
+    cada campeón nuevo de la selección repetía el glob y la lectura del historial entero en el hilo de la ventana."""
+    vista = _VISTA.get(cache_dir) if rapido else None
+    if vista and time.time() - vista[0] < 5 and _CACHE.get(cache_dir, (None,))[0] == vista[1]:
+        return _CACHE[cache_dir][1]
     files = glob.glob(os.path.join(cache_dir, "analysis", "*.json"))
     try:   # solo las partidas de la cuenta actual (la carpeta de análisis es de todas), de la más reciente a la más antigua por la fecha de la PARTIDA, no del archivo
         import history
@@ -396,6 +404,7 @@ def load(cache_dir, limit=80):
     if when:
         files = [f for f in files if os.path.splitext(os.path.basename(f))[0] in when]
     sig = (len(files), max((os.path.getmtime(f) for f in files), default=0), history_sig(when))
+    _VISTA[cache_dir] = (time.time(), sig)
     if _CACHE.get(cache_dir, (None,))[0] == sig:
         return _CACHE[cache_dir][1]
     out = []

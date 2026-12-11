@@ -757,3 +757,31 @@ class ConjuntoDeObjetosSolo(unittest.TestCase):
                     if "auto_runes=bool" in fh.read():
                         quien_pide.append(f)
         self.assertEqual(quien_pide, ["ui_seleccion.py"])
+
+class OpggSeRefresca(unittest.TestCase):
+    def test_un_ok_antiguo_o_desfasado_se_vuelve_a_pedir(self):
+        import opgg_builds as o, time
+        from unittest import mock
+        champ = {"icon": "Zed"}
+        key = ("opgg", "zed", "middle")
+        llamadas = []
+        def falso(*a, **k):
+            llamadas.append(1)
+            return {"core": []}
+        try:
+            with mock.patch.object(o, "load", falso):
+                o._state[key] = ("ok", {"core": []}); o._at[key] = time.time()
+                o.request("x", champ, "middle")
+                self.assertEqual(o.peek(key)[0], "ok")                                   # reciente: no se vuelve a pedir
+                o._at[key] = time.time() - o.REFRESH - 5
+                o.request("x", champ, "middle")                                           # de hace más de 6 h: sí
+                o._state[key] = ("ok", {"stale": True}); o._at[key] = time.time() - o.RETRY_ERR - 5
+                o.request("x", champ, "middle")                                           # copia desfasada: a los 5 min
+                for _ in range(50):
+                    if len(llamadas) >= 2:
+                        break
+                    time.sleep(0.05)
+                self.assertEqual(len(llamadas), 2)
+        finally:
+            o._state.pop(key, None); o._at.pop(key, None)
+

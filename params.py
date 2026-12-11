@@ -1,6 +1,6 @@
 """Todo lo que se puede ajustar en el cálculo, con su explicación: pesos de la afinidad y umbrales de las reglas.
 
-La pestaña «Datos» de la ventana se genera a partir de este archivo, así que lo que se explica allí es exactamente lo que se usa.
+La pantalla «Datos» de la ventana se genera a partir de este archivo, así que lo que se explica allí es exactamente lo que se usa.
 """
 
 # (nombre, qué es, qué pasa si lo subes, qué pasa si lo bajas)
@@ -36,10 +36,10 @@ PARAM_INFO = {
     "min_games_mine": ("Partidas para «Mis campeones»", 3, 1, 20, 1,
                        "Partidas que necesitas con un campeón para que cuente como tuyo en el filtro «Mis campeones».",
                        "Filtro más estricto: solo campeones muy jugados.", "Filtro más laxo: basta con haberlo probado."),
-    "off_role_games": ("Partidas para jugar fuera de rol", 3, 1, 20, 1,
+    "off_role_games": ("Partidas para jugar fuera de rol", 6, 1, 20, 1,
                        "Si un campeón no es de tu línea pero ya lo has jugado ahí al menos estas veces, se acepta como opción.",
                        "Solo acepta fuera de rol lo que has jugado mucho.", "Acepta fuera de rol con pocas partidas."),
-    "lane_share_min": ("Línea alternativa: % de partidas", 2, 1, 30, 1,
+    "lane_share_min": ("Línea alternativa: % de partidas", 5, 1, 30, 1,
                        "Un campeón se considera «de tu línea» aunque no sea la habitual si, según el meta, se juega ahí al menos este "
                        "porcentaje de sus partidas (por ejemplo, Ezreal en Central). Así no se descartan los campeones que ahora se juegan "
                        "en otras líneas.",
@@ -84,8 +84,8 @@ SOURCES = [
     ("opgg", "op.gg (tu perfil público)", "Tus estadísticas de la temporada y tus enfrentamientos, por campeón y rival.",
      "Más historial del que guarda tu cliente: victorias y «contra rival».", True),
     ("meta", "Lolalytics: meta del parche", "Victorias, uso y baneos de cada campeón por línea y rango (una petición por línea al día).",
-     "Etiquetas de meta, la pestaña «Meta y build» y un punto en la afinidad.", True),
+     "Etiquetas de meta, la pestaña «Meta y build» de cada campeón y un punto en la afinidad.", True),
     ("matchups", "Lolalytics: enfrentamientos", "Tabla de resultados de un campeón contra todos los demás en su línea (una descarga por rival, "
-     "se guarda un día).", "La pestaña «Enfrentamiento»: mejores campeones contra un rival.", True),
+     "se guarda un día).", "La pantalla «Enfrentamiento»: mejores campeones contra un rival.", True),
     ("cdragon", "CommunityDragon", "Emblemas de rango.", "Solo decorativo.", False),
 ]

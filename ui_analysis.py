@@ -277,6 +277,8 @@ class AnalysisView(TablasDelAnalisis, GraficosDelAnalisis):
 
     def goal_now(self, a):
         """(¿se cumplió? y frase | None, objetivo para la siguiente | None) según tu patrón de derrotas."""
+        if a.get("queue") in modos.ARENA_QUEUES:   # sin línea ni objetivos de la Grieta: el patrón general salía igualmente («muertes antes del 15»)
+            return None, None
         try:
             return self.goal_pair(a)
         except Exception:

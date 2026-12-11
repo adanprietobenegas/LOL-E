@@ -916,6 +916,25 @@ class PartidaEnVivo(unittest.TestCase):
         self.assertIsNone(form.champion_record(juegos[:2], 267))                        # menos de tres
         self.assertIsNone(form.champion_record(None, 267))
 
+    def test_umbrales_de_oro_del_estado_de_la_partida(self):
+        eq = lambda k, v, t: {"kills": k, "value": v, "towers": t}
+        mk = lambda a, b, t=900: {"me_team": "ORDER", "teams": {"ORDER": a, "CHAOS": b}, "t": t,
+                                  "players": [{"team": "CHAOS", "value": 1000}, {"team": "ORDER", "value": 1000}]}
+        g = self.live.game_state
+        self.assertEqual(g(mk(eq(0, 16000, 0), eq(0, 12000, 0)))[1], "good")      # +4.000 (14 %): vale por dos señales
+        self.assertEqual(g(mk(eq(0, 8000, 0), eq(0, 5500, 0)))[1], "warn")        # +2.500 (18 %): por debajo de ORO_GRANDE, una sola
+        self.assertEqual(g(mk(eq(0, 5000, 1), eq(0, 4500, 0)))[1], "warn")        # +500 de oro no cuenta (ORO_MIN) y una torre: nada más
+
+    def test_dragon_disponible_y_inhibidores(self):
+        live = self.live
+        base = {"mode": "CLASSIC", "me_team": "ORDER"}
+        self.assertIn("dragón debería estar disponible", live.timers({**base, "t": live.DRAKE_SPAWN + 60}))
+        self.assertNotIn("dragón", live.timers({**base, "t": live.DRAKE_SPAWN + 200}) or "")
+        ih = lambda n: {**base, "t": 200, "inhib_kills": [(100 + 10 * i, "ORDER" if i % 2 == 0 else "CHAOS") for i in range(n)]}
+        self.assertEqual(live.timers(ih(2)).count("nhibidor"), 2)
+        self.assertEqual(live.timers(ih(3)).count("nhibidor"), 2)                  # como mucho los dos que antes reaparecen
+        self.assertIn("Tu inhibidor", live.timers(ih(1)))
+
     def test_como_va_la_partida_de_un_vistazo(self):
         eq = lambda k, v, t: {"kills": k, "value": v, "towers": t}
         mk = lambda a, b, vistos=True: {"me_team": "ORDER", "teams": {"ORDER": a, "CHAOS": b},

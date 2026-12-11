@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 
@@ -188,8 +189,9 @@ def load_conf():
         # Las primeras versiones guardaban esta dirección vacía (aún no había dónde actualizarse) y ese vacío tapaba para
         # siempre la dirección de fábrica: la app no volvía a buscar versiones. Para no actualizarse está el interruptor.
         conf["update_url"] = DEFAULT_CONF["update_url"]
-    conf["filters"] = {**DEFAULT_CONF["filters"], **(conf.get("filters") or {})}
-    conf["params"] = {**params.DEFAULT_PARAMS, **(conf.get("params") or {})}
+    dic = lambda v: v if isinstance(v, dict) else {}   # un config.json editado a mano con una lista o un número no debe impedir abrir la app
+    conf["filters"] = {**DEFAULT_CONF["filters"], **dic(conf.get("filters"))}
+    conf["params"] = {**params.DEFAULT_PARAMS, **dic(conf.get("params"))}
     base = PRESETS["equilibrado"]
     conf["weights"] = {**base, **(conf.get("custom_weights") or {})} if conf["preset"] == "personalizado" \
         else dict(PRESETS.get(conf["preset"], base))
@@ -283,21 +285,23 @@ def parche_pedido():
 
 # ---------- Registro de diagnóstico ----------
 _DIAG = {"queues": set(), "last": ""}
+_LOG_LOCK = threading.RLock()
 
 
 def diag(msg):
     """Una línea con fecha en cache/diag.log: qué fue pasando (conexión, cuenta, fases, lecturas). Sin nombres de jugador;
     las cuentas, solo por los 8 primeros caracteres de su identificador. Se parte al llegar a ~400 KB (queda diag.log.1)."""
     try:
-        if msg == _DIAG["last"]:
-            return
-        _DIAG["last"] = msg
-        os.makedirs(CACHE, exist_ok=True)
-        path = os.path.join(CACHE, "diag.log")
-        if os.path.exists(path) and os.path.getsize(path) > 400_000:
-            os.replace(path, path + ".1")
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(time.strftime("%Y-%m-%d %H:%M:%S") + "  " + str(msg) + chr(10))
+        with _LOG_LOCK:   # varios hilos anotan a la vez: sin candado, la rotación se pisaba y se perdían líneas
+            if msg == _DIAG["last"]:
+                return
+            _DIAG["last"] = msg
+            os.makedirs(CACHE, exist_ok=True)
+            path = os.path.join(CACHE, "diag.log")
+            if os.path.exists(path) and os.path.getsize(path) > 400_000:
+                os.replace(path, path + ".1")
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(time.strftime("%Y-%m-%d %H:%M:%S") + "  " + str(msg) + chr(10))
     except OSError:
         pass
 
@@ -355,15 +359,16 @@ _LOGGED = {}
 def log_error(text):
     """Añade una línea al registro de errores (cache/error.log). Se recorta solo cuando pasa de ~400 KB."""
     try:
-        os.makedirs(CACHE, exist_ok=True)
-        path = os.path.join(CACHE, "error.log")
-        if os.path.exists(path) and os.path.getsize(path) > 400_000:
-            with open(path, encoding="utf-8", errors="replace") as f:
-                tail = f.read()[-100_000:]
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(tail)
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  v{APP_VERSION}  {text}\n")
+        with _LOG_LOCK:
+            os.makedirs(CACHE, exist_ok=True)
+            path = os.path.join(CACHE, "error.log")
+            if os.path.exists(path) and os.path.getsize(path) > 400_000:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    tail = f.read()[-100_000:]
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(tail)
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  v{APP_VERSION}  {text}\n")
     except Exception:
         pass
 

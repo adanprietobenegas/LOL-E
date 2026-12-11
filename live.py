@@ -70,9 +70,9 @@ ORO_MIN = 1000   # diferencia mínima de oro en objetos (de todo el equipo) para
 
 def game_state(snap):
     """Cómo va la partida de un vistazo: («Vais por delante», «good»), («Igualada», «warn») o («Vais por detrás», «bad»), o None si no se sabe qué equipo es el tuyo.
-    Cuentan tres datos que se ven en pantalla: el oro en objetos (con diferencia de un 4 % o más, y solo si ya se han visto los objetos de todos), las bajas (un 15 % del
-    total o más, desde 6 bajas), las torres derribadas (cualquier diferencia) y los objetivos (dragón y Heraldo valen 1, larvas 0,5 y Barón 2; con una diferencia de 2 o más).
-    Dos de cuatro a favor, o en contra, deciden; si no, igualada."""
+    Cuentan cuatro datos que se ven en pantalla: el oro en objetos (con diferencia de un 4 % o más y de ORO_MIN, y solo si ya se han visto los objetos de todos; una ventaja de
+    ORO_GRANDE y un 12 % o más cuenta doble), las bajas (un 15 % del total o más y 3 de diferencia, desde 6 bajas), las torres derribadas (2 de diferencia antes del 14:00, 1 después)
+    y los objetivos (dragón y Heraldo valen 1, larvas 0,5 y Barón 2; con una diferencia de 2 o más). Con dos puntos a favor, o en contra, decide; si no, igualada."""
     teams, mine = (snap or {}).get("teams") or {}, (snap or {}).get("me_team")
     other = next((k for k in teams if k != mine), None)
     if not mine or mine not in teams or other is None:

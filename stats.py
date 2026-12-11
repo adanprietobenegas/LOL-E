@@ -76,14 +76,21 @@ def ping(conf, version, url=None, save=None, now=None):
     url = STATS_URL if url is None else url
     if not enabled(url) or not due(conf, now):
         return False
+    ident = conf.get("stats_id")
     try:
         ok = _post(url, "/ping", payload(conf, version))
     except (urllib.error.URLError, OSError, ValueError):
         return False
+    if ok and (conf.get("stats_optin") is not True or conf.get("stats_id") != ident):   # retiraste el permiso mientras el aviso iba de camino: el servidor lo acaba de recrear, se vuelve a borrar
+        try:
+            _post(url, "/olvidar", {"id": ident})
+        except (urllib.error.URLError, OSError, ValueError):
+            pass
+        return False
     if ok:
         conf["stats_last"] = now if now is not None else time.time()
         if save:
-            save(conf)
+            save(dict(conf))   # copia: la ventana puede estar añadiendo claves a la vez y recorrer un dict que cambia de tamaño mata el hilo
     return ok
 
 

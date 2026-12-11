@@ -30,16 +30,17 @@ class ImagenesDelKit:
             self.inflight = getattr(self, "inflight", 0) + 1   # descargas en marcha: la ventana espera a que acaben para repintar una sola vez
 
         def go():
+            tmp = f"{path}.{threading.get_ident()}.tmp"   # nombre propio por hilo (ver gui._prefetch)
             try:
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LOL-E)"})
-                with urllib.request.urlopen(req, timeout=25) as r, open(path + ".tmp", "wb") as f:
+                with urllib.request.urlopen(req, timeout=25) as r, open(tmp, "wb") as f:
                     f.write(r.read())
-                os.replace(path + ".tmp", path)
+                os.replace(tmp, path)
                 self.notify(event)
             except Exception:
                 try:
-                    os.remove(path + ".tmp")
+                    os.remove(tmp)
                 except OSError:
                     pass
                 self.fetch_failed[path] = time.time()   # se podrá reintentar pasado un rato (sin red al arrancar no deja los iconos en blanco para siempre)

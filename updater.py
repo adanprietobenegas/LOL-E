@@ -6,7 +6,7 @@ Si `update_url` está vacío, no se comprueba nada. Por defecto la app se actual
 
 latest.json:  {"version": "1.2.0", "url": "https://…/Instalar-LOL-E-1.2.0.exe", "sha256": "…", "notes": "…"}
 """
-import hashlib, json, os, subprocess, tempfile, threading, urllib.request
+import hashlib, json, os, subprocess, tempfile, threading, urllib.error, urllib.request
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; LOL-E)"}
 
@@ -23,11 +23,27 @@ def safe_url(url):
     from urllib.parse import urlparse
     u = urlparse(url or "")
     host = (u.hostname or "").lower()
+    if host == "github.com" and not u.path.lower().startswith(REPO_PATH.lower()):   # github.com es de todos: solo las publicaciones de este proyecto
+        return False
     return u.scheme == "https" and any(host == h or host.endswith("." + h) for h in HOSTS)
 
 
+REPO_PATH = "/adanprietobenegas/LOL-E/releases/"
+
+
+class _Redirect(urllib.request.HTTPRedirectHandler):
+    """Cada salto de una redirección vuelve a pasar por `safe_url`: sin esto, una dirección de GitHub podía llevar a cualquier servidor (o a http)."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not safe_url(newurl):
+            raise urllib.error.URLError(f"redirección no permitida: {newurl[:60]}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_Redirect)
+
+
 def _open(url, timeout):
-    return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout)
+    return _OPENER.open(urllib.request.Request(url, headers=UA), timeout=timeout)
 
 
 def _cert_error(e):
@@ -92,6 +108,17 @@ def clean_old(folder, keep, now=None):
             pass
 
 
+_ESPERADO = {}   # ruta del instalador descargado -> su huella: se vuelve a comprobar justo antes de lanzarlo (puede pasar horas esperando a que acabe la partida)
+
+
+def _sha(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest().lower()
+
+
 def download(info, progress=None):
     """Descarga el instalador a una carpeta temporal y comprueba su SHA-256. Devuelve la ruta."""
     folder = os.path.join(tempfile.gettempdir(), "LOL-E-update")
@@ -101,14 +128,11 @@ def download(info, progress=None):
 
     def check_and_finish():
         """La huella se calcula sobre el ARCHIVO en disco (no sobre lo recibido) y, si coincide, se cambia de nombre al definitivo."""
-        h = hashlib.sha256()
-        with open(path, "rb") as f:
-            for chunk in iter(lambda: f.read(1 << 20), b""):
-                h.update(chunk)
-        if h.hexdigest().lower() != info["sha256"].lower():
+        if _sha(path) != info["sha256"].lower():
             os.remove(path)
             raise RuntimeError("la huella del archivo descargado no coincide: se descarta por seguridad")
         os.replace(path, final)
+        _ESPERADO[final] = info["sha256"].lower()
         clean_old(folder, final)
         return final
 
@@ -179,4 +203,7 @@ def check_pending(cache_dir, current):
 
 def install(path):
     """Lanza el instalador sin ventanas; al terminar vuelve a abrir LOL-E (UPDATE=1). El programa debe cerrarse después."""
+    esperado = _ESPERADO.get(path)
+    if esperado and _sha(path) != esperado:
+        raise RuntimeError("el instalador descargado ha cambiado antes de lanzarlo: se descarta por seguridad")
     subprocess.Popen([path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/UPDATE=1", "/NORESTART"], close_fds=True)

@@ -27,7 +27,15 @@ def _daily_backup(path):
         if os.path.exists(bak) and time.strftime("%Y%m%d", time.localtime(os.path.getmtime(bak))) == time.strftime("%Y%m%d"):
             return
         with open(path, encoding="utf-8") as f:
-            json.load(f)
+            nuevo = json.load(f)
+        try:   # un guardado erróneo casi vacío no sustituye a una copia buena: si lo de ahora tiene menos de la mitad que la copia, se conserva la copia (y se marca como de hoy)
+            with open(bak, encoding="utf-8") as f:
+                viejo = json.load(f)
+            if isinstance(viejo, (dict, list)) and len(viejo) >= 4 and len(nuevo) * 2 < len(viejo):
+                os.utime(bak)
+                return
+        except (OSError, ValueError, TypeError):
+            pass
         shutil.copyfile(path, bak)
     except (OSError, ValueError):
         pass

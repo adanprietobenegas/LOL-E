@@ -55,7 +55,7 @@ LESSONS = {
         step("Bienvenido a LOL-E", "Es un asesor para League of Legends: lee tu cliente y te ayuda a elegir campeón, a jugar y a revisar tus partidas.", scene="idle", page="Asesor",
              when="Lo dejas abierto mientras juegas; se activa solo.", source="Tu cliente de LoL, más Lolalytics y op.gg para las estadísticas."),
         step("Esto es una demostración", "Todo lo que ves son datos inventados. La franja de arriba te lo recuerda y no se guarda nada.", target="cuerpo"),
-        step("No juega por ti", "LOL-E lee el cliente y la API local de la partida. Solo escribe en tu cliente objetos o runas cuando tú lo pides. No inyecta nada ni automatiza el juego."),
+        step("No juega por ti", "LOL-E lee el cliente y la API local. Solo escribe objetos, runas o hechizos cuando tú lo pides. No inyecta nada ni automatiza el juego."),
     ]},
     "antes": {"title": "Antes de jugar", "steps": [
         step("Inicio: tu perfil y rango", "Aquí ves tu rango en cada cola y tus últimas cinco partidas.", scene="idle", page="Asesor", target="inicio.perfil",
@@ -102,7 +102,7 @@ LESSONS.update({
     ]},
     "enfrentamiento": {"title": "Comparar un enfrentamiento", "steps": [
         step("Elige a tu rival", "Escribe su nombre o toca uno reciente; en la selección se rellena solo con tu rival de línea.", scene="idle", page="Enfrentamiento", target="cuerpo",
-             when="Cuando quieras preparar un cruce, en o fuera de partida.", source="Lolalytics (todos los jugadores) y tu historial."),
+             when="Cuando quieras preparar un enfrentamiento, en o fuera de partida.", source="Lolalytics (todos los jugadores) y tu historial."),
         step("Qué campeón le gana", "Con un rival elegido, ves qué campeones le ganan más, con tu porcentaje si ya jugaste ese cruce.", act="rival", target="cuerpo",
              try_it="prueba el filtro «Los que tengo» o cambia el orden."),
     ]},
@@ -125,7 +125,7 @@ LESSONS.update({
              target="inicio.perfil", when="Desde el primer arranque.", source="Tu cliente de LoL."),
         step("El historial crece contigo", "El cliente solo entrega las partidas más recientes: LOL-E guarda cada una que ve y así el historial va creciendo.", page="Historial", target="nav.historial"),
         step("El análisis llega solo", "Al terminar cada partida, unos segundos después, aparece su resumen en «Partida», con acceso al análisis completo.", scene="end", page="Partida", target="analisis.cabecera"),
-        step("Con unas diez partidas", "Ya hay resumen, patrones y tu año en LoL. Con menos, la app lo dice en vez de inventar.", scene="idle", page="Historial", target="hist.resumen"),
+        step("Con unas diez partidas", "Ya hay resumen y tu año en LoL. Cada análisis pide un mínimo de partidas y, mientras no llega, la app dice cuánto falta en vez de inventar.", scene="idle", page="Historial", target="hist.resumen"),
     ]},
     "afinidad": {"title": "Cómo leer la afinidad", "steps": [
         step("Qué es la afinidad", "Un número de 0 a 100: cuánto encaja un campeón contigo ahora mismo. No es una probabilidad de ganar.", scene="select", page="Asesor", target="recs.hero"),
