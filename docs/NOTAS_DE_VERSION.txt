@@ -7,6 +7,14 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.41.1   (12 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · gui.py: minsize acotado a la pantalla (escala alta / pantallas pequeñas).
+  · Modo observador de desarrollo (observador.py, herramientas/observar.py): apagado de serie, solo con LOLE_OBSERVAR=1; escribe en observacion/ (fuera del
+    repositorio) fases, pantallas, avisos sonoros, «Siguiente objeto», pulso de partida y clics, sin datos personales.
+  · 685 pruebas.
+
 VERSIÓN 1.41.0   (11 de diciembre de 2026)
 ---------------------------------------------------------------------
 

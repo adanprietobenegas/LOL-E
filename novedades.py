@@ -10,6 +10,9 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.41.1", "fecha": "12 de diciembre de 2026", "titulo": 'Ventana mínima ajustada a pantallas pequeñas y modo observador', "items": [
+        ("arreglo", 'La ventana ya no puede tener un tamaño mínimo mayor que tu pantalla: en pantallas pequeñas o con la escala de Windows alta, el pie con los avisos quedaba fuera y no se podía achicar.'),
+    ]},
     {"v": "1.41.0", "fecha": "11 de diciembre de 2026", "titulo": 'Siguiente objeto con builds parecidas y arreglos de primera experiencia', "items": [
         ("nuevo", 'Siguiente objeto con builds parecidas: si un hueco de la build tiene varias opciones casi igual de buenas, la ventana te las ofrece en «O también» con su porcentaje y partidas. Si compras una de ellas, cuenta como el hueco cubierto, y un objeto que fijaste caduca al terminar otro distinto.'),
         ("mejora", 'Tras la partida: el reparto de bajas y la participación cuentan solo bajas a rivales, ARAM Mayhem tiene su propio recuento y una partida rehecha (remake) ya no genera consejos.'),

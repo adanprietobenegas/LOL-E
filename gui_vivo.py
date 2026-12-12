@@ -1,6 +1,7 @@
 """Lo que la ventana hace con la partida en marcha: rival de línea elegido o deducido, objetos desconocidos y avisos de compra y de objetivos. Es un trozo de `GUI` (usa `self`)."""
 import avisos
 import nucleo
+import observador
 import plan_partida
 
 
@@ -109,6 +110,7 @@ class PartidaVivaMixin:
             if tipo:
                 t = int((snap or {}).get("t", 0))
                 nucleo.diag(f"Aviso sonoro: {avisos.NOMBRES[tipo]} (minuto {t // 60}:{t % 60:02d})")
+                observador.aviso(avisos.NOMBRES[tipo], t)
                 sounds.play_game(avisos.SONIDO[tipo], self.conf.get("volume", 0.7))
         except Exception:
             nucleo.log_exc("Avisos de la partida")

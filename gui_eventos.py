@@ -2,6 +2,7 @@
 import threading
 import time
 import nucleo
+import observador
 import patrones
 import players
 
@@ -15,6 +16,7 @@ class EventosMixin:
             t0 = time.perf_counter()
             fn(ev)
             dt = time.perf_counter() - t0
+            observador.repintado(kind, dt)
             if dt > 0.4:   # medir dónde se va el tiempo de la ventana (visto: el resumen tardó ~20 s en una partida real y no sabíamos qué evento era)
                 nucleo.diag(f"Evento «{kind}» tardó {dt:.1f} s en la ventana")
 
@@ -28,6 +30,7 @@ class EventosMixin:
             self.opp_choice = 0
             self.ctx["roster"], self.ctx["roster_pl"] = None, {}
             self._sel_medir = {"desde": time.monotonic(), "primera": None, "intentos": 0}
+        observador.seleccion(r)
         self.apply_opp(r)
         self.update_plan(r)
         self.infer_lane_opp()
@@ -89,6 +92,7 @@ class EventosMixin:
     def _ev_live(self, ev):
         self.note_unknown_items(ev[1])
         self.ctx["live"] = ev[1]
+        observador.partida(ev[1])
         self.ctx["live_at"] = time.time()
         self.fix_opp_live(ev[1])
         self.game_alerts(ev[1])

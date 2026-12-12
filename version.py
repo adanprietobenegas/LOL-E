@@ -1,6 +1,6 @@
 """Única fuente de la versión de LOL-E. `lol_advisor` la reexporta; `build_release.py` la usa para el instalador y los datos de versión del .exe.
 Para subir de versión: `python herramientas/subir_version.py X.Y.Z "Título"` (deja el esqueleto en las novedades y las notas)."""
-APP_NAME, APP_VERSION = "LOL-E", "1.41.0"
+APP_NAME, APP_VERSION = "LOL-E", "1.41.1"
 
 
 def numeros(version=APP_VERSION):

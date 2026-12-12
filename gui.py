@@ -14,6 +14,7 @@ import asesor
 import cliente_lcu
 import modos
 import nucleo
+import observador
 import pantallas
 import parche
 import plan_partida
@@ -88,8 +89,15 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         self.root = ctk.CTk(fg_color=PAL["bg"])
         self.root.title(APP_NAME)
         self.initial_geometry()
-        self.root.minsize(460, 560)
+        try:   # el mínimo se escala con Windows: en una pantalla pequeña o con escala alta no puede superar la altura útil (el pie, con los avisos, quedaría fuera)
+            alto = int((self.root.winfo_screenheight() - 90) / max(0.5, float(conf["scale"])))
+            ancho = int((self.root.winfo_screenwidth() - 20) / max(0.5, float(conf["scale"])))
+            self.root.minsize(min(460, ancho), min(560, max(360, alto)))
+        except Exception:
+            self.root.minsize(460, 560)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
+        if observador.activo():
+            self.root.bind_all("<ButtonRelease-1>", self.observar_clic, add="+")
         try:
             self.root.iconbitmap(res("icon.ico"))
         except Exception:
@@ -388,6 +396,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
             pass
         for ev in evs:
             kind = ev[0]
+            observador.evento(ev)   # no hace nada salvo con LOLE_OBSERVAR=1
             if kind == "show":
                 self.pending_show = ev  # de varios cambios seguidos solo cuenta el último
                 continue
@@ -1010,7 +1019,25 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         except Exception:
             pass
 
+    def observar_clic(self, e):
+        """Solo con LOLE_OBSERVAR=1: dónde se hace clic (pantalla, zona de la ventana y clase del control; el texto, solo si es una pestaña)."""
+        try:
+            w = e.widget
+            if isinstance(w, str):   # Tk da a veces solo el nombre del widget
+                w = self.root.nametowidget(w)
+            texto = ""
+            try:
+                texto = w.cget("text")
+            except Exception:
+                pass
+            observador.clic(getattr(self, "page", ""), max(1, self.root.winfo_width()), max(1, self.root.winfo_height()),
+                            e.x_root - self.root.winfo_rootx(), e.y_root - self.root.winfo_rooty(), type(w).__name__,
+                            texto if texto in self.tab_names.values() else "")
+        except Exception:
+            pass
+
     def set_page(self, name):
+        observador.pantalla(name)
         self.page = {v: k for k, v in self.tab_names.items()}[name]
         want = name if self.page != "datos" else ""   # en «Datos» ninguna pestaña queda marcada
         if self.tab_seg.get() != want:

@@ -13,6 +13,7 @@ import builds
 import live
 import asesor
 import nucleo
+import observador
 import shopping
 import ui_vs
 from ui_build import _item
@@ -85,6 +86,8 @@ def buy_hint(ui, snap, plan):
     if _memo["snap"] is snap and _memo["key"] == key and _memo["val"]:
         return _memo["val"]
     val = _buy_hint(ui, snap, plan)
+    if val:
+        observador.compra(val)   # no hace nada salvo con LOLE_OBSERVAR=1
     if val:   # un None (build aún sin cargar) no se recuerda: se reintenta en la siguiente consulta
         _memo.update(snap=snap, key=key, val=val)
     return val
