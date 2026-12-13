@@ -78,6 +78,10 @@ def informe(ev):
             seguido = e["mine"] in e["top"]
             out.append(f"  {hms(e['t'] - t0)}  línea {e['linea'] or '?'}  top {e['top']}  {marca} {e['mine'] or '—'}"
                        + ("  (era de los recomendados)" if seguido else "  (NO estaba entre los recomendados)" if e["mine"] else ""))
+    for e in (x for x in ev if x["tipo"] == "fin_partida" and x.get("hojas")):
+        sonadas = {k: v for k, v in e["hojas"].items() if not isinstance(v, str)}
+        out.append(f"\nFIN DE PARTIDA ({e['ruta'].rsplit('/', 1)[-1]}): {len(e['hojas'])} claves; números/sí-no que suenan a PL o castigo:")
+        out.extend(f"  {k} = {v}" for k, v in list(sonadas.items())[:30])
     sonidos = [e for e in ev if e["tipo"] == "aviso_sonoro"]
     if sonidos:
         out.append(f"\nAVISOS SONOROS ({len(sonidos)})")

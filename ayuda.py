@@ -28,6 +28,8 @@ PAGES = {
                "Las notas, de leagueoflegends.com/es-es (Riot); las estadísticas, de Lolalytics (partidas clasificatorias en solitario de tu elo)."),
     "Datos": ("Datos", "De dónde sale cada dato, cómo se calcula la afinidad, los umbrales y un glosario.",
               "Cuando quieras saber cuánto fiarte de algo.", "Es la propia documentación de la app."),
+    "Ficha": ("Ficha", "En qué líneas se juega, qué tipo de daño lleva la build de cada una, la build completa y las habilidades.",
+              "Al pulsar un campeón en «Parche».", "Reparto y victorias de Lolalytics, build más usada de cada línea y habilidades oficiales de Riot."),
 }
 
 # (id, pregunta, respuesta de una o dos frases, destino: nombre de página, «ajustes» o None, palabras clave)

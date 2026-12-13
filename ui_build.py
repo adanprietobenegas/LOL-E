@@ -55,7 +55,7 @@ VIEWS = ["Más usada", "Variantes", "Situaciones"]
 _VIEW = {}
 
 
-def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=False, export=True, auto_runes=False, intro=None):
+def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=False, export=True, auto_runes=False, intro=None, al_final=False):
     """Devuelve un contenedor que se rellena solo cuando llegan los datos (sin bloquear la ventana).
     `ens`: composición del equipo rival (comp_stats) para marcar qué situaciones aplican ahora. `intro(marco)`: lo que va entre los botones de envío
     y la build (tu historial contra el rival): así los botones quedan a la vista."""
@@ -96,14 +96,18 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
             rich = bool(d.get("stats") or d.get("palette"))
             cols = 3 if width >= 1500 else 2 if width >= 960 else 1
             auto = auto_runes and export and not in_game
+            extras = []   # con `al_final` (ficha de campeón): primero la build; el envío y los rivales, debajo
             if auto:   # antes de pintar: vale con cualquier vista abierta
                 auto_send(ui, box, champs, cid, d, (cid, lane, enemy))
             if not in_game and export:   # arriba del todo: en la selección es lo primero que se pulsa (durante la partida enviarlo ya no sirve)
-                export_row(ui, content, d, champs, cid, enemy, lane, build_blocks(ui, d, cid, lane, ens), auto=auto)
-            if intro:
-                intro(content)
+                extras.append(lambda: export_row(ui, content, d, champs, cid, enemy, lane, build_blocks(ui, d, cid, lane, ens), auto=auto))
+            if intro:   # tu historial contra el rival, entre los botones de envío y los enfrentamientos
+                extras.append(lambda: intro(content))
             if lane:   # los peores y mejores enfrentamientos de este campeón en su línea
-                ui_opp.strip(ui, content, cid, lane, width, enemy=enemy or 0, folded=in_game).pack(fill="x", pady=(0, 8))
+                extras.append(lambda: ui_opp.strip(ui, content, cid, lane, width, enemy=enemy or 0, folded=in_game).pack(fill="x", pady=(0, 8)))
+            if not al_final:
+                for poner in extras:
+                    poner()
             if rich and cols > 1:
                 # cabe en el ancho: se ven todas las vistas a la vez, en columnas
                 grid = ui.frame(content)
@@ -119,6 +123,9 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
                 if d.get("stats"):
                     variants(ui, slots[1], d, champs, cid, cw, lane, again)
                 situations(ui, slots[2] if cols == 3 else slots[0], d, champs, ens, cw)
+                if al_final:
+                    for poner in extras:
+                        poner()
                 return
             width1 = min(width, 720)
             if rich:
@@ -129,6 +136,9 @@ def build_panel(ui, parent, cid, lane, enemy=None, width=520, ens=None, in_game=
                 situations(ui, content, d, champs, ens, width1)
             else:
                 render(ui, content, d, champs, cid, enemy, width1, lane, again, in_game, send=export and not in_game, auto=auto)
+            if al_final:
+                for poner in extras:
+                    poner()
     paint()
     return box
 

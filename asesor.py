@@ -660,7 +660,7 @@ def advise(session, champs, P, conf, mode=None):
             pass
         if mode["kind"] == "other":
             raise
-        mode = {**mode, "kind": "other"}
+        mode = {**mode, "kind": "other", "fallo": True}   # la pantalla lo cuenta como fallo, no como «modo sin recomendaciones»
         return _advise(session, champs, P, conf, mode)
 
 

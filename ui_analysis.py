@@ -240,7 +240,7 @@ class AnalysisView(TablasDelAnalisis, GraficosDelAnalisis):
             right = ui.frame(row)
             right.pack(side="right")
             d = lp["d"]
-            ui.lbl(right, f"{'+' if d > 0 else '−' if d < 0 else ''}{abs(d)} PL", 18, "good" if d > 0 else "bad" if d < 0 else "dim", True, True).pack(anchor="e")
+            ui.lbl(right, analysis.pl_text(lp), 18, "good" if d > 0 else "bad" if d < 0 else "dim", True, True).pack(anchor="e")
             ui.lbl(right, analysis.rank_text(lp), 10, "dim").pack(anchor="e")
         mid = ui.frame(row)
         mid.pack(side="left")
@@ -319,7 +319,7 @@ class AnalysisView(TablasDelAnalisis, GraficosDelAnalisis):
         lp = analysis.lp_for(nucleo.CACHE, gv.gid)
         if lp:
             d = lp["d"]
-            line(first, f"{'+' if d > 0 else '−' if d < 0 else ''}{abs(d)} PL", 20, "fg", True, 4)
+            line(first, analysis.pl_text(lp), 20, "fg", True, 4)
             line(first, analysis.rank_text(lp), 11, "dim", pady=2)
         who = ui.frame(first)
         who.pack(anchor="w", pady=(12, 0))
@@ -482,7 +482,7 @@ class AnalysisView(TablasDelAnalisis, GraficosDelAnalisis):
         lp = analysis.lp_for(nucleo.CACHE, self.gv.gid)
         if lp:
             d = lp["d"]
-            txt = f"{'+' if d > 0 else '−' if d < 0 else ''}{abs(d)} PL"
+            txt = analysis.pl_text(lp)
             ui.lbl(mid, txt, 13, "good" if d > 0 else "bad" if d < 0 else "dim", True).pack(pady=(2, 0))
             ui.lbl(mid, analysis.rank_text(lp, "ahora "), 10, "dim").pack()
         try:   # el objetivo que llevabas (sacado de tu patrón de derrotas): ¿se cumplió?

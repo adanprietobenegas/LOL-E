@@ -22,6 +22,7 @@ import live
 import matchups
 import lol_advisor as core
 import nucleo
+import observador
 import players
 import readycheck
 import reclog
@@ -254,7 +255,7 @@ class Motor:
             time.sleep(2)
             return
         cx.net_fails += 1
-        if cx.lcu is not None and self.last_flow in ("GameStart", "InProgress", "Reconnect") and cx.net_fails < 3:   # en plena partida el cliente puede ir muy justo: un tropiezo no es «cliente cerrado»
+        if cx.lcu is not None and self.last_flow in ("ChampSelect", "GameStart", "InProgress", "Reconnect") and cx.net_fails < 3:   # en plena partida (o al bloquear, que el cliente va justo) un tropiezo no es «cliente cerrado»: reiniciaría la selección y reenviaría runas
             time.sleep(2)
             return
         backfill.set_idle(False)
@@ -450,6 +451,8 @@ class Motor:
             elif flow in ("GameStart", "InProgress") and self.last_flow not in EN_PARTIDA:
                 core.play_phase(self.conf, "start")
         nucleo.diag(f"Fase: {self.last_flow} -> {flow}")
+        if flow in ("PreEndOfGame", "EndOfGame"):
+            observador.sonda_fin(self.cx.lcu)   # no hace nada salvo con LOLE_OBSERVAR=1
         self.last_flow = flow
         if flow in ("ReadyCheck", "ChampSelect", "GameStart", "InProgress") and (flow == "ReadyCheck" or not (ciclo.rank_before and any(ciclo.rank_before.values()))) \
                 and not (ciclo.reload_pending and ciclo.rank_before):
@@ -459,7 +462,7 @@ class Motor:
             if snap_rank:
                 ciclo.rank_before = snap_rank
                 nucleo.diag("Rango antes de la partida: " + ", ".join(f"{k} {v['tier']} {v['div']} {v['lp']} PL" for k, v in snap_rank.items() if v))
-        if flow == "ReadyCheck" and ciclo.reload_pending and ciclo.end_tries:
+        if flow == "ReadyCheck" and ciclo.reload_pending:   # (también si aún no se había empezado a esperar el cierre: sin esto la partida seguida medía desde un rango viejo)
             ciclo.rank_next = core.rank_snapshot(cx.lcu)
         self.avisar("phase", flow)
         cx.reannounce = False
@@ -541,8 +544,13 @@ class Motor:
         dl = analysis.lp_delta(ciclo.rank_before[qkey], (yo.P.get("profile") or {}).get(qkey))
         if dl and dl["d"] == 0 and ciclo.end_tries < 15:   # el rango tarda en actualizarse (el servidor de Riot llegó a ir más de un minuto retrasado: 09/12/2026)
             return True
-        if dl and dl["d"] == 0:   # tras ganar o perder en ranked casi nunca son 0 PL: lo normal es que el rango no se haya movido aún, y un 0 guardado se enseñaría como «+0 PL»
-            nucleo.diag(f"Variación de PL ({qkey}): el rango no se ha movido tras {ciclo.end_tries} esperas (Riot va retrasado): no se guarda un 0")
+        if dl and dl["d"] == 0 and dl["n"] != 1:   # tras ganar o perder en ranked casi nunca son 0 PL: lo normal es que el rango no se haya movido aún, y un 0 guardado se enseñaría como «+0 PL»
+            nucleo.diag(f"Variación de PL ({qkey}): el rango no se ha movido tras {ciclo.end_tries} esperas (Riot va retrasado): no se guarda un 0 (partidas contadas: {dl['n']})")
+            return False
+        if dl and dl["d"] == 0:   # el cliente ya contó esta partida (una más) y los PL siguen igual tras esperar: un 0 de verdad (p. ej. pérdida mitigada)
+            nucleo.diag(f"Variación de PL ({qkey}): 0 PL con la partida ya contada tras {ciclo.end_tries} esperas: se guarda como 0 real")
+        elif dl and dl.get("n", 1) not in (0, 1):   # el rango de antes es de otra partida (cola seguida con Riot retrasado) o de otra temporada: la cifra mezclaría varias
+            nucleo.diag(f"Variación de PL ({qkey}): {dl['d']:+d} PL pero el cliente contó {dl['n']} partidas desde la foto de antes: no se guarda (mezcla varias)")
             return False
         if dl:
             analysis.save_lp(nucleo.CACHE, g["gameId"], dl)

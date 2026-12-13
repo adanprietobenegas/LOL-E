@@ -15,6 +15,7 @@ import lol_advisor as core
 import asesor
 import nucleo
 from ui_build import build_panel
+from ui_ficha import buscador
 from ui_history import fecha, mode_of
 from ui_kit import PAL, ROLES_ES
 from ui_controles import mini_bar, small_btn
@@ -311,6 +312,7 @@ class PoolPanel:
             ui.lbl(inner, nucleo.name(cid, ui.champs), 18, "fg", True, True, anchor="w").pack(anchor="w")
         ui.lbl(inner, f"{r['w']} {'victoria' if r['w'] == 1 else 'victorias'} y {r['g'] - r['w']} {'derrota' if r['g'] - r['w'] == 1 else 'derrotas'} · {round(r['wr'] * 100)} %" + (f" · maestría {r['mast'] // 1000} k" if r["mast"] >= 1000 else ""),
                10, "dim", anchor="w").pack(anchor="w", pady=(8, 8))
+        small_btn(ui, inner, "Ver ficha ›", lambda: ui.abrir_ficha(cid), 100).pack(anchor="w", pady=(0, 8))
         ui.seg(inner, ["Resumen", "Partidas", "Build"], self.dtab, self.set_dtab, height=26).pack(fill="x", pady=(0, 12))
         body = ui.frame(inner)
         body.pack(fill="x")
@@ -498,6 +500,11 @@ class PoolView:
         self.ui, self.gui = ui, gui
         self.box = ui.frame(parent)
         self.sig, self.panel, self.hist = None, None, []
+        busca = ui.frame(self.box)   # aparte de lo que se repinta: no se pierde lo que estás escribiendo
+        busca.pack(fill="x", pady=(0, 8))
+        buscador(ui, busca, lambda cid: gui.abrir_ficha(cid))
+        self.cuerpo = ui.frame(self.box)
+        self.cuerpo.pack(fill="x")
 
     def load_hist(self):
         try:
@@ -521,9 +528,9 @@ class PoolView:
         if sig == self.sig and not force:
             return
         self.sig = sig
-        ui.clear(self.box)
+        ui.clear(self.cuerpo)
         if self.panel is None:
             self.panel = PoolPanel(ui, ctx, self.hist)
         else:
             self.panel.ctx, self.panel.hist = ctx, self.hist
-        self.panel.mount(ui.card(self.box))
+        self.panel.mount(ui.card(self.cuerpo))

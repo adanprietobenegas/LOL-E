@@ -1,5 +1,6 @@
 """Los eventos que el hilo del bucle manda a la ventana (`handle_event` y un método `_ev_<tipo>` por cada uno). Es un trozo de `GUI` (usa `self`)."""
 import threading
+import estabilidad
 import time
 import nucleo
 import observador
@@ -30,6 +31,11 @@ class EventosMixin:
             self.opp_choice = 0
             self.ctx["roster"], self.ctx["roster_pl"] = None, {}
             self._sel_medir = {"desde": time.monotonic(), "primera": None, "intentos": 0}
+            self._orden_recs = []
+        try:
+            r["orden_ui"] = self._orden_recs = estabilidad.estabilizar(r, getattr(self, "_orden_recs", []))   # los casi empatados no se cambian de sitio a cada gesto de otros
+        except Exception:
+            nucleo.log_exc("Estabilizar recomendados")
         observador.seleccion(r)
         self.apply_opp(r)
         self.update_plan(r)
@@ -58,6 +64,15 @@ class EventosMixin:
         self.advisor = "idle"
         self._sel_medir = None
         self.apply_window()  # fuera de la selección se comporta como cualquier otra ventana (Alt+Tab)
+        # el repintado entero (0,7-1,2 s al acabar la partida) va en un segundo paso: la ventana responde ya y la pantalla se rehace a continuación
+        try:
+            self.root.after(30, self._pintar_idle)
+        except Exception:
+            self._pintar_idle()
+
+    def _pintar_idle(self):
+        if self.advisor != "idle":   # empezó otra selección entre medias: la pinta su propio evento
+            return
         self.kit.anim = True
         self.apply_page()
         self.kit.anim = False

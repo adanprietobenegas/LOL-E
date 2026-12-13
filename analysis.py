@@ -782,7 +782,14 @@ def lp_delta(before, after):
     ch = ""
     if before["key"] != after["key"] or before.get("div") != after.get("div"):
         ch = f"{before['tier']} {before['div']}".strip() + " → " + f"{after['tier']} {after['div']}".strip()
-    return {"d": b - a, "now": after["lp"], "tier": f"{after['tier']} {after['div']}".strip(), "move": ch}
+    return {"d": b - a, "now": after["lp"], "tier": f"{after['tier']} {after['div']}".strip(), "move": ch, "aprox": bool(ch) and b < a,   # al bajar de división el cliente fija sus PL: la resta es aproximada
+            "n": (after.get("w", 0) + after.get("l", 0)) - (before.get("w", 0) + before.get("l", 0))}   # partidas que el cliente ha contado entre las dos fotos: 1 = esta
+
+
+def pl_text(lp):
+    """«+18 PL», «−21 PL»; con «≈» si se bajó de división (ahí el cliente fija los PL y la cifra es aproximada)."""
+    d = lp["d"]
+    return f"{'≈ ' if lp.get('aprox') else ''}{'+' if d > 0 else '−' if d < 0 else ''}{abs(d)} PL"
 
 
 def rank_text(lp, now=""):

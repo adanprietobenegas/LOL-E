@@ -7,6 +7,15 @@ CÓMO SE NUMERAN LAS VERSIONES (X.Y.Z)
   · Y (1.4.1 → 1.5.0): una función nueva que se nota al usar la app.
   · X (1.5.0 → 2.0.0): un cambio grande de la app.
 
+VERSIÓN 1.42.0   (13 de diciembre de 2026)
+---------------------------------------------------------------------
+
+  · Pantalla nueva «ficha» (ui_ficha.py): líneas con uso y tipo de daño, build por línea, habilidades y consejos de Riot; accesos desde Parche,
+    Campeones (buscador), Enfrentamiento y recomendaciones.
+  · shopping.piece_to_buy (pieza comprable del objetivo, también con aviso sonoro) y estabilidad.py (casi empatados no se cambian de sitio).
+  · PL: lp_delta cuenta las partidas entre las dos fotos; 0 real, mezcla de partidas y descensos aproximados. Red: 3 fallos seguidos en selección.
+  · Observador ampliado con la lectura de fin de partida. 700 pruebas.
+
 VERSIÓN 1.41.1   (12 de diciembre de 2026)
 ---------------------------------------------------------------------
 

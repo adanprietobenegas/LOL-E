@@ -105,7 +105,7 @@ class PartidaVivaMixin:
             if "buy" in activos:
                 import ui_live
                 hint = ui_live.buy_hint(self.kit, snap, self.ctx.get("plan"))   # la pieza que tiene campeones, objetos y ajustes (con la ventana daba error siempre)
-                compra = hint[1] if hint and hint[2] else None
+                compra = (hint[1] if hint[2] else (hint[6] if len(hint) > 6 else 0) or None) if hint else None   # el objeto entero o, si no llega, la pieza que ya puedes pagar
             tipo = self.avisos.elegir(snap, getattr(self.kit, "items", None), compra, activos)
             if tipo:
                 t = int((snap or {}).get("t", 0))

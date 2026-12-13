@@ -35,6 +35,7 @@ from ui_game import GameView
 from ui_vistazo import Vistazo
 from ui_uso import VentanaUso
 from ui_patch import PatchView
+from ui_ficha import FichaView, NavegacionDeFicha
 from ui_draft import DraftCard
 from ui_mayhem import AramBuild
 from ui_random import RandomCard
@@ -65,7 +66,7 @@ from gui_sonido import SonidoMixin
 from gui_vivo import PartidaVivaMixin
 
 
-class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMixin, PartidaVivaMixin):
+class GUI(NavegacionDeFicha, AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMixin, PartidaVivaMixin):
     def __init__(self, conf, champs):
         self.conf, self.champs = conf, champs
         self.q, self.cmds = queue.Queue(), queue.Queue()
@@ -102,9 +103,9 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
             self.root.iconbitmap(res("icon.ico"))
         except Exception:
             pass
-        self.root.bind("<Escape>", lambda e: self.close_dock())
+        self.root.bind("<Escape>", self.on_escape)
         self.root.report_callback_exception = lambda t, v, tb: nucleo.log_exc("Error en la ventana", (t, v, tb))
-        for i, nm in enumerate([p.clave for p in pantallas.activas()], 1):  # Ctrl+1…7 cambian de pestaña (en el orden de la lista de pantallas)
+        for i, nm in enumerate([p.clave for p in pantallas.activas() if p.pagina != "ficha"], 1):  # Ctrl+1…7 cambian de pestaña (en el orden de la lista de pantallas)
             self.root.bind(f"<Control-Key-{i}>", lambda e, n=nm: self.set_page(n))
         self.root.bind("<F1>", lambda e: self.open_help())
         self.root.bind("<Left>", lambda e: self.key_go(-1))
@@ -116,6 +117,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         self.kit.goto_history, self.kit.goto_matchup = self.goto_history, self.goto_matchup
         self.kit.launch_demo = self.launch_demo
         self.kit.open_analysis = self.open_analysis
+        self.kit.abrir_ficha = self.abrir_ficha
         self.kit.set_opp, self.kit.opp_now = self.set_opp, lambda: self.opp_choice
         self.apply_window()
         self.build_shell()
@@ -571,7 +573,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         if change == "empieza":
             self.game_view.tab = "Plan"   # al empezar la partida se ve el plan, no el análisis de la anterior
             self.game_view.sig = None
-            if self.page == "asesor":  # empieza la partida: la ventana enseña tu plan en vez de volver al inicio
+            if self.page in ("asesor", "ficha"):  # empieza la partida: la ventana enseña tu plan en vez de volver al inicio (o a la ficha que mirabas)
                 self.page = "partida"
                 self.tab_seg.set("Partida")
                 self.apply_page()
@@ -615,7 +617,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         if plan and plan_partida.es_grieta(plan):
             self.opp_choice = plan_partida.con_jugadores(plan, ros, self.opp_choice)
             plan_partida.guardar(plan)
-        if not had_plan and self.page == "asesor" and self.view in ("idle", None):   # sin campeón marcado: igualmente se enseña la partida
+        if not had_plan and self.page in ("asesor", "ficha") and self.view in ("idle", "ficha", None):   # sin campeón marcado: igualmente se enseña la partida
             self.page = "partida"
             self.tab_seg.set("Partida")
             self.game_view.tab = "Plan"
@@ -934,6 +936,10 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         self.data_view = DataView(k, self.body, self)
         self.game_view = GameView(k, self.body, self)
         self.patch_view = PatchView(k, self.body, self)
+        ficha = getattr(self, "ficha_view", None)
+        self.ficha_view = FichaView(k, self.body, self)
+        if ficha is not None:   # al cambiar de tema las vistas se rehacen: se conserva el campeón que mirabas
+            self.ficha_view.abrir(ficha.cid, ficha.lane, ficha.volver, ficha.scroll)
 
     def make_ctx(self):
         # el ancho se da en unidades lógicas (el de diseño): con la escala de Windows o el tamaño de interfaz al 125 %, 150 %…, los
@@ -951,7 +957,13 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
         self.view = name
         self.page_header()
         try:   # la barra «Ir a» solo existe en la selección
-            if name in ("select", "game"):
+            self.ficha_view.barra.pack_forget()
+            if name == "ficha":   # «‹ Volver» a la vista aunque te desplaces hacia abajo
+                self.jump.box.pack_forget()
+                self.game_jump.pack_forget()
+                self.ficha_view.barra.pack(fill="x")
+                self.jump_host.pack(side="top", fill="x", padx=(8, 12), pady=(8, 0), before=self.body._parent_frame)
+            elif name in ("select", "game"):
                 self.jump.box.pack_forget()
                 self.game_jump.pack_forget()
                 (self.jump.box if name == "select" else self.game_jump).pack(fill="x")
@@ -1039,14 +1051,14 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
     def set_page(self, name):
         observador.pantalla(name)
         self.page = {v: k for k, v in self.tab_names.items()}[name]
-        want = name if self.page != "datos" else ""   # en «Datos» ninguna pestaña queda marcada
+        want = "" if self.page == "datos" else self.ficha_view.volver if self.page == "ficha" else name   # en «Datos» ninguna pestaña queda marcada
         if self.tab_seg.get() != want:
             self.tab_seg.set(want)
         try:
             self.datos_btn.configure(border_color=self.kit.acc if self.page == "datos" else PAL["edge"])
         except Exception:
             pass
-        self.conf["tab"] = self.page
+        self.conf["tab"] = self.page if self.page != "ficha" else {v: k for k, v in self.tab_names.items()}.get(self.ficha_view.volver, "asesor")   # la ficha no se reabre sola sin campeón
         nucleo.save_conf(self.conf)
         self.apply_page()
 
@@ -1234,7 +1246,7 @@ class GUI(AspectoMixin, DockMixin, EventosMixin, ActualizacionesMixin, SonidoMix
                 self.jump.refresh(self.ctx)   # al estrechar o ensanchar la ventana la barra «Ir a» pasa a una o dos filas
             except Exception:
                 nucleo.log_exc("Barra Ir a")
-        elif self.view in ("matchup", "history", "pool", "data", "idle", "game"):
+        elif self.view in ("matchup", "history", "pool", "data", "idle", "game", "ficha"):
             self.refresh_current()
 
 

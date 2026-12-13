@@ -25,6 +25,7 @@ TODAS = (
              "Historial", "Tus partidas guardadas, con resultado, KDA y lo que se puede aprender de cada una."),
     Pantalla("parche", "Parche", "patch", "doc", "Parche", None, "Parche", "Qué cambia en el parche y a quién le sienta bien."),
     Pantalla("datos", "Datos", "data", None, "Datos", None, "Datos y fuentes", "De dónde sale cada cosa y cómo se calcula tu afinidad."),
+    Pantalla("ficha", "Ficha", "ficha", None, "Ficha", None, None, None),   # no sale en la barra: se abre pulsando un campeón en «Parche»
 )
 
 # página de la barra -> vista; el resto sigue al asesor (idle / select)

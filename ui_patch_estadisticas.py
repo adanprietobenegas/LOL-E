@@ -182,6 +182,17 @@ class EstadisticasDelParche:
             big, sub = es_num(r["dbr"], 1, True) + " pts", f"baneo {es_num(r['br0'])} % → {es_num(r['br'])} %"
         tk.Label(mid, text=sub, font=ui.tkf(9, False, False), fg=self.hexm("dim"), bg=bg).pack(anchor="w")
         tk.Label(row, text=big, font=ui.tkf(14, True, True), fg=self.hexm(color), bg=bg).pack(side="right", padx=(8, 0))
+        self.pulsable(row, r["cid"], r["lane"])
+
+    def pulsable(self, w, cid, lane):
+        """Todo lo de esa fila abre la ficha del campeón en esa línea."""
+        try:
+            w.configure(cursor="hand2")
+        except Exception:
+            pass
+        w.bind("<Button-1>", lambda e: self.gui.abrir_ficha(cid, lane))
+        for h in w.winfo_children():
+            self.pulsable(h, cid, lane)
 
     def shift_card(self, host, shifts):
         ui = self.ui
@@ -214,6 +225,7 @@ class EstadisticasDelParche:
                    else f"{lane}: {es_num(s['share0'], 0)} % → {es_num(s['share'], 0)} % de sus partidas")
             tk.Label(mid, text=txt, font=ui.tkf(9, False, False), fg=self.hexm("dim"), bg=bg, justify="left", anchor="w").pack(anchor="w")
             tk.Label(cell, text=es_num(s["dshare"], 0, True) + " pts", font=ui.tkf(12, True, True), fg=self.hexm("info" if s["dshare"] > 0 else "warn"), bg=bg).pack(side="right", padx=(8, 0))
+            self.pulsable(cell, s["cid"], s["lane"])
 
     def effects_card(self, host, rows, d, only, lane):
         """Qué ha pasado con los campeones que tocaron las notas: veredicto de Riot (estimado) frente a la variación real de su línea principal."""

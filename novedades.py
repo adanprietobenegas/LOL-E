@@ -10,6 +10,14 @@ from ui_kit import PAL
 TIPOS = {"nuevo": ("NUEVO", "good"), "mejora": ("MEJORA", "info"), "arreglo": ("ARREGLO", "warn")}
 
 NOTES = [
+    {"v": "1.42.0", "fecha": "13 de diciembre de 2026", "titulo": 'Ficha de campeón, recomendados más quietos y PL más fiables', "items": [
+        ('nuevo', 'Ficha de campeón: pulsa un campeón en «Parche» (o búscalo en «Campeones») y verás en qué líneas se juega y cuánto, si su build es de daño físico o mágico en cada una, la build completa de la línea que elijas y sus habilidades.'),
+        ('nuevo', 'Si no te llega para tu siguiente objeto, ahora se te propone (y avisa) la pieza de su receta que ya puedes comprar.'),
+        ('mejora', 'La lista de recomendados ya no cambia de sitio entre campeones casi empatados mientras los demás eligen.'),
+        ('mejora', 'Al terminar la partida la ventana responde antes, y un corte puntual del cliente durante la selección ya no la reinicia.'),
+        ('arreglo', 'PL más fiables: un 0 de verdad se anota, dos partidas seguidas ya no se suman en una, y al bajar de división la cifra se marca como aproximada («≈»).'),
+        ('arreglo', 'Sin conexión: mensajes más claros, y abrir LOL-E dos veces mientras arranca avisa en vez de no hacer nada.'),
+    ]},
     {"v": "1.41.1", "fecha": "12 de diciembre de 2026", "titulo": 'Ventana mínima ajustada a pantallas pequeñas y modo observador', "items": [
         ("arreglo", 'La ventana ya no puede tener un tamaño mínimo mayor que tu pantalla: en pantallas pequeñas o con la escala de Windows alta, el pie con los avisos quedaba fuera y no se podía achicar.'),
     ]},

@@ -1277,3 +1277,32 @@ class AvisosEnLaSegundaPartida(unittest.TestCase):
         v, t = self.ventana(), live.DRAKE_SPAWN - 20
         self.assertEqual(self.sonidos(v, [t, 1500]), 1)            # primera partida, hasta el minuto 25
         self.assertEqual(self.sonidos(v, [40, t]), 1)              # otra partida sin aviso de fin de la anterior
+
+
+class PiezaQueYaPuedesComprar(unittest.TestCase):
+    """Con oro parado y sin llegar al objeto entero, se propone la pieza de su receta más cara que sí puedes pagar."""
+    ITEMS = {100: {"n": "Gran objeto", "g": 3000, "t": [], "from": [101, 102]}, 101: {"n": "Pieza grande", "g": 1100, "t": [], "from": [103], "into": [100]},
+             102: {"n": "Pieza media", "g": 900, "t": [], "from": [103], "into": [100]}, 103: {"n": "Daga", "g": 300, "t": [], "into": [101, 102]}}
+
+    def test_la_mas_cara_que_llegas_a_pagar(self):
+        import shopping
+        self.assertEqual(shopping.piece_to_buy(100, [], 1500, self.ITEMS), (101, 1100))
+        self.assertEqual(shopping.piece_to_buy(100, [], 1000, self.ITEMS), (102, 900))
+        self.assertIsNone(shopping.piece_to_buy(100, [], 400, self.ITEMS))                    # ni una pieza que merezca el aviso
+        self.assertEqual(shopping.piece_to_buy(100, [101], 1500, self.ITEMS), (102, 900))      # la que ya llevas no se repite
+
+    def test_un_subcomponente_de_lo_que_ya_llevas_no_se_propone(self):
+        import shopping
+        items = {4: {"n": "G", "g": 3000, "t": [], "from": [2, 3]}, 2: {"n": "Phage", "g": 1100, "t": [], "from": [1], "into": [4]},
+                 3: {"n": "Sheen", "g": 700, "t": [], "into": [4]}, 1: {"n": "Rubí", "g": 600, "t": [], "into": [2]}}
+        self.assertIsNone(shopping.piece_to_buy(4, [2, 3], 650, items))   # el Rubí ya está dentro del Phage
+
+    def test_next_purchase_y_frase(self):
+        import shopping
+        r = shopping.next_purchase([100], [], 1500, self.ITEMS)
+        self.assertFalse(r["affordable"])
+        self.assertEqual(r["piece"], (101, 1100))
+        self.assertIn("Pieza grande", shopping.describe(r, self.ITEMS))
+        r = shopping.next_purchase([100], [], 3500, self.ITEMS)
+        self.assertTrue(r["affordable"])
+        self.assertIsNone(r["piece"])                                                          # si llega para el entero, no se habla de piezas

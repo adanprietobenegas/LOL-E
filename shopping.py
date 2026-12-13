@@ -186,6 +186,7 @@ def build_plan(items_build, is_boots, is_skip=lambda i: False, base=lambda i: i,
     return list(dict.fromkeys(seq)), slots
 
 
+MIN_PIEZA = 500   # una pieza suelta de la receta solo se propone comprarla ya si cuesta (lo que te falta de ella) al menos esto: no se avisa por una daga de 300
 FOLLOW = 700   # oro invertido en componentes de otro objeto a partir del cual se entiende que vas a por él (un componente suelto y barato no lo dice)
 
 
@@ -293,9 +294,25 @@ def next_purchase(order, inventory, gold, items, skip=(), pin=0, options=(), slo
         for i, wr, games in mi["eq"]:   # las casi igual de buenas del hueco; si has fijado otra, también sale la propuesta de la web; no las que ya son parte de otro hueco
             if i != target and i not in skip and (i not in planned_ or i == mi["first"]) and next(open_([i]), 0):
                 alts.append((i, wr, games))
-    return {"alts": alts[:2], "parked": parked, "id": target, "remaining": rem, "affordable": gold >= rem, "missing": max(0, rem - int(gold)), "why": why,
+    piece = None if gold >= rem else piece_to_buy(target, inventory, int(gold), items)
+    return {"piece": piece, "alts": alts[:2], "parked": parked, "id": target, "remaining": rem, "affordable": gold >= rem, "missing": max(0, rem - int(gold)), "why": why,
             "upcoming": [i for i in pending if i != target and i not in alts_ids(alts)][:4],
             "partial": sorted(in_stock & recipe_tree(target, items))}   # solo piezas SUELTAS: las ya gastadas en otro objeto no cuentan
+
+
+def piece_to_buy(target, inventory, gold, items):
+    """Cuando no te llega el oro para `target` entero, la pieza de su receta (componente o subcomponente que aún no llevas) más cara que SÍ puedes pagar ya,
+    como (id, oro que cuesta con lo que llevas) o None. Así no se queda el oro parado durante minutos esperando a juntar un objeto de 3.000."""
+    inv = [norm(i, items) for i in inventory if i]
+    absorbidas = set().union(*(recipe_tree(i, items) for i in inv)) if inv else set()   # lo que ya forma parte de un objeto que llevas no se vuelve a comprar
+    mejor = None
+    for p in recipe_tree(target, items) - absorbidas:
+        if p not in items or is_quest(p, items) or "Boots" in (items.get(p) or {}).get("t", []) or p in inv:
+            continue
+        costo = remaining_cost(p, items, inv)
+        if costo is not None and MIN_PIEZA <= costo <= gold and (mejor is None or costo > mejor[1]):
+            mejor = (p, costo)
+    return mejor
 
 
 def alts_ids(alts):
@@ -318,7 +335,10 @@ def describe(res, items, inventory=None):
     txt = f"{lead} {nombre(res['id'])}. Te faltan {res['missing']} de oro"
     if res["partial"]:
         txt += f" (ya llevas {', '.join(nombre(c) for c in res['partial'])})"
-    return txt + "."
+    txt += "."
+    if res.get("piece"):
+        txt += f" Con tu oro ya puedes comprar {nombre(res['piece'][0])} ({res['piece'][1]} de oro) para ir montándolo."
+    return txt
 
 
 def candidate_pool(items, build):

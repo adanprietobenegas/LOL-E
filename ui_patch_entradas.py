@@ -179,7 +179,12 @@ class EntradasDelParche:
         txt.pack(side="left", fill="x", expand=True)
         nm = tk.Frame(txt, bg=bg)
         nm.pack(anchor="w")
-        tk.Label(nm, text=e["name"], font=ui.tkf(13, True, False), fg=self.hexm("fg"), bg=bg, anchor="w").pack(side="left")
+        titulo = tk.Label(nm, text=e["name"], font=ui.tkf(13, True, False), fg=self.hexm("fg"), bg=bg, anchor="w")
+        titulo.pack(side="left")
+        cid = self.champ_id(e) if e["kind"] == "champion" else 0
+        if cid:   # el nombre de un campeón abre su ficha (builds por línea y habilidades)
+            titulo.configure(text=e["name"] + "  ›", cursor="hand2")
+            titulo.bind("<Button-1>", lambda ev, c=cid: ui.abrir_ficha(c))
         if e["kind"] == "champion" and self.champ_id(e) in self.played():
             mk = tk.Label(nm, text="  ★ lo juegas", font=ui.tkf(9, True, False), fg=self.hexm(ui.acc), bg=bg)
             mk.pack(side="left")

@@ -128,3 +128,40 @@ def partida(snap):
                equipos={k: {c: int(v) for c, v in (t or {}).items()} for k, t in (snap.get("teams") or {}).items()})
     except (TypeError, ValueError):
         pass
+
+
+_CLAVES_FIN = ("point", "lp", "delta", "mitig", "penal", "leaver", "afk", "reward", "loss", "win", "surrender")
+
+
+def _hojas(obj, ruta="", out=None, nivel=0):
+    """Claves de un JSON (hasta 4 niveles) y, de las que suenan a PL/castigo/abandono, su valor si es un número o un sí/no. Nunca textos."""
+    out = {} if out is None else out
+    if nivel > 4 or len(out) > 300:
+        return out
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            _hojas(v, f"{ruta}.{k}" if ruta else str(k), out, nivel + 1)
+    elif isinstance(obj, list):
+        out[ruta + "[]"] = f"lista({len(obj)})"
+        for v in obj[:3]:
+            _hojas(v, ruta + "[]", out, nivel + 1)
+    else:
+        sonado = any(c in ruta.lower() for c in _CLAVES_FIN)
+        out[ruta] = obj if (sonado and isinstance(obj, (bool, int, float))) else type(obj).__name__
+    return out
+
+
+def sonda_fin(lcu):
+    """Solo lectura, en hilo y solo con el modo observador: qué trae el cliente al acabar la partida (pantalla de fin) para saber si dice que la pérdida de PL
+    se ha mitigado, quién abandonó, etc. Anota las claves y los valores numéricos de las que suenan a PL o castigo, nunca nombres."""
+    if not activo():
+        return
+
+    def go():
+        for ruta in ("/lol-end-of-game/v1/eog-stats-block", "/lol-end-of-game/v1/gameclient-eog-stats-block"):
+            try:
+                datos = lcu.get(ruta)
+            except Exception:
+                datos = None
+            anotar("fin_partida", ruta=ruta, hojas=_hojas(datos) if datos is not None else None)
+    threading.Thread(target=go, daemon=True).start()

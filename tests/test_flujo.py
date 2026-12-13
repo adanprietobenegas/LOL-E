@@ -170,8 +170,8 @@ class FlujoCompleto(unittest.TestCase):
 
     def test_el_cliente_cae_a_mitad_de_seleccion_y_vuelve(self):
         from cliente_falso import ClienteFalso
-        g = ["None", "Matchmaking", "ReadyCheck", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "InProgress", "InProgress", "EndOfGame", "None", "None"]
-        self.correr(ClienteFalso(guion=g, caidas=(5,)))
+        g = ["None", "Matchmaking", "ReadyCheck", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "InProgress", "InProgress", "EndOfGame", "None", "None"]
+        self.correr(ClienteFalso(guion=g, caidas=(5, 6, 7)))   # una caída de verdad: seguida (uno o dos tropiezos en la selección se aguantan)
         diag = self.leer("diag.log")
         self.assertIn("Cliente de LoL perdido", diag)
         self.assertEqual(diag.count("Selección de campeón"), 2)   # al volver se empieza una selección nueva con todo limpio
@@ -334,7 +334,7 @@ class FlujoCompleto(unittest.TestCase):
 
     def test_el_cliente_se_cae_en_plena_seleccion_y_vuelve(self):
         from cliente_falso import ClienteFalso
-        ev = self.correr(ClienteFalso(guion=["None", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "None", "None"], caidas={2}))
+        ev = self.correr(ClienteFalso(guion=["None", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "ChampSelect", "None", "None"], caidas={2, 3, 4}))
         enlaces = [e[1] for e in ev if e[0] == "link"]
         self.assertEqual(enlaces[:3], [True, False, True])                              # conectado, caído, y de nuevo conectado
         self.assertEqual(self.leer("error.log"), "")                                    # una caída no es un fallo del programa
@@ -732,7 +732,7 @@ class RepartoDeEventos(unittest.TestCase):
 
     def test_las_pantallas_salen_de_una_sola_lista(self):
         import gui
-        self.assertEqual(set(gui.GUI.PAGE_VIEW.values()) | {"idle", "select"}, {"idle", "select", "matchup", "history", "pool", "data", "game", "patch"})
+        self.assertEqual(set(gui.GUI.PAGE_VIEW.values()) | {"idle", "select"}, {"idle", "select", "matchup", "history", "pool", "data", "game", "patch", "ficha"})
 
 
 class CtxDelCliente(unittest.TestCase):

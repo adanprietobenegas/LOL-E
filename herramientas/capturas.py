@@ -296,6 +296,50 @@ def pulsar(valor):
     seg._buttons_dict[valor].invoke()
 
 
+def clics_de_la_ficha():
+    """Pulsa de verdad los accesos a la ficha y dice si cada uno llega donde debe (escribe «CLIC ok» o «CLIC FALLA»)."""
+    def todos(w):
+        yield w
+        for h in w.winfo_children():
+            yield from todos(h)
+
+    def dice(nombre, bien):
+        print(("CLIC ok " if bien else "CLIC FALLA ") + nombre, flush=True)
+        if not bien:
+            errs.append(nombre)
+
+    def volver():
+        ui.on_escape()
+        ui.root.update()
+
+    volver()
+    dice("Esc vuelve a Parche", ui.page == "parche")
+
+    def desde_estadisticas():
+        fila = next((w for w in todos(ui.patch_view.stats_host) if w.winfo_class() == "Label" and w.cget("cursor") == "hand2" and w.cget("text")), None)
+        if fila is not None:
+            fila.event_generate("<Button-1>")
+            ui.root.update()
+        dice("fila de Estadísticas abre la ficha", ui.page == "ficha" and ui.ficha_view.cid > 0)
+        volver()
+        ui.set_page("Repertorio")
+        ui.root.after(1500, buscar)
+
+    def buscar():
+        caja = next((w for w in todos(ui.pool_view.box) if type(w).__name__ == "CTkEntry"), None)
+        if caja is not None:
+            caja.insert(0, "kaisa")
+            caja._entry.focus_force()
+            ui.root.update()
+            caja._entry.event_generate("<Return>")
+            ui.root.update()
+        dice("el buscador abre Kai'Sa", ui.page == "ficha" and ui.ficha_view.cid == 145)
+        dice("vuelve a Campeones", (volver(), ui.page == "repertorio")[1])
+
+    ui.patch_view.set_tab("Estadísticas")
+    ui.root.after(2500, desde_estadisticas)
+
+
 def boton(texto):
     """Pulsa el primer botón visible con ese texto (si no está, cuenta como error)."""
     import customtkinter as ctk
@@ -410,7 +454,9 @@ PASOS = [
     ("20_datos_abierto", lambda: (abrir_pliegues(), ui.set_page("Datos"), ui.refresh_current(True)), 5000),
     ("21_historial_filtros", lambda: (ui.set_page("Historial"), ui.refresh_current(True)), 5000),
     *([("22_parche_notas", lambda: (ui.set_page("Parche"), ui.patch_view.set_tab("Notas")), 6000),   # con red real; sin ella enseña el aviso de descarga
-       ("23_parche_estadisticas", lambda: ui.patch_view.set_tab("Estadísticas"), 5000)] if __import__("parche").ACTIVO else []),   # solo con LOLE_PARCHE=1
+       ("23_parche_estadisticas", lambda: ui.patch_view.set_tab("Estadísticas"), 5000),
+       ("24_ficha_campeon", lambda: ui.abrir_ficha(85), 25000),
+       ("24b_ficha_clics", lambda: ui.root.after(100, clics_de_la_ficha), 9000)] if __import__("parche").ACTIVO else []),   # solo con LOLE_PARCHE=1
     ("22_build_variantes", lambda: (en_partida(), ui.root.after(3500, lambda: pulsar("Variantes"))), 7000),
     ("23_build_situaciones", lambda: pulsar("Situaciones"), 3500),
     ("24_perfil_completo", lambda: (ui.kit.__dict__.update(open_prof={"fake0"}), conf["folds"].update(lobby=True, sel_team=True, team=True),

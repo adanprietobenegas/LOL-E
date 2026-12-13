@@ -104,6 +104,9 @@ class ListasDeRecomendaciones:
         oname = nucleo.name(opp, ui.champs) if opp else ""
         if which == "Afinidad":
             rows = sorted(self.pool(), key=lambda c: -c["score"])
+            pos = {cid: i for i, cid in enumerate(self.r.get("orden_ui") or [])}   # los casi empatados siguen donde estaban (estabilidad.py)
+            if pos:
+                rows.sort(key=lambda c: pos.get(c["cid"], len(pos)))
             return [(c["cid"], str(self.pct(c)), ui.acc, (c["why"] or ["encaja con tu rol"])[0]) for c in rows], \
                 "Cuánto encaja cada campeón contigo ahora mismo (0 a 100): tu historial, tu rol, tu equipo, sinergias y meta."
         if which == "Meta":
@@ -166,6 +169,7 @@ class ListasDeRecomendaciones:
 
     def tab_meta(self, body, c):
         ui, mi, m = self.ui, self.r["meta_info"], c["meta"]
+        small_btn(ui, body, "Ver ficha ›", lambda cid=c["cid"]: ui.abrir_ficha(cid), 100).pack(pady=(0, 8))
         if m and mi:
             row = ui.frame(body)
             row.pack(fill="x", pady=(0, 8))

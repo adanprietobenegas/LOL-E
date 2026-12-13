@@ -110,7 +110,8 @@ def _buy_hint(ui, snap, plan):
         ini = inicio_hint(st, yo["items"], snap, ui.items, res)
         if ini:
             return ini
-        return (shopping.describe(res, ui.items, yo["items"]), res["id"], res["affordable"], res["upcoming"], res["parked"], res.get("alts") or [])
+        return (shopping.describe(res, ui.items, yo["items"]), res["id"], res["affordable"], res["upcoming"], res["parked"], res.get("alts") or [],
+                (res.get("piece") or (0,))[0])   # el 7.º: la pieza que ya puedes pagar si no te llega para el objeto entero (0 si no)
     except Exception:
         nucleo.log_exc("Siguiente compra")
         return None

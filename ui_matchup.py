@@ -507,6 +507,7 @@ class MatchupView:
         inner = ui.frame(panel)
         inner.pack(fill="x", padx=16, pady=12)
         ui.lbl(inner, f"Así juega {ui.champs[enemy]['name']} en {matchups.LANE_NAMES[lane].lower()}", 12, "fg", True, True, anchor="w").pack(anchor="w", pady=(0, 8))
+        small_btn(ui, inner, "Ver ficha ›", lambda: ui.abrir_ficha(enemy, lane), 100).pack(anchor="w", pady=(0, 8))
         build_panel(ui, inner, enemy, lane, None, min(self.width - 150, 760)).pack(fill="x")
 
     def filtered(self, rows, ctx):
@@ -674,6 +675,7 @@ class MatchupView:
         panel.pack(fill="x", padx=12, pady=(0, 8))
         inner = self.ui.frame(panel)
         inner.pack(fill="x", padx=12, pady=12)
+        small_btn(self.ui, inner, "Ver ficha ›", lambda: self.ui.abrir_ficha(cid, lane), 100).pack(anchor="w", pady=(0, 8))
         build_panel(self.ui, inner, cid, lane, enemy, min(self.width - 140, 720)).pack(fill="x")
 
     def toggle_pod(self, cid, enemy, lane):
@@ -688,6 +690,7 @@ class MatchupView:
         panel.pack(fill="x", padx=4, pady=(0, 8))
         inner = self.ui.frame(panel)
         inner.pack(fill="x", padx=16, pady=12)
+        small_btn(self.ui, inner, "Ver ficha ›", lambda: self.ui.abrir_ficha(cid, lane), 100).pack(anchor="w", pady=(0, 8))
         build_panel(self.ui, inner, cid, lane, enemy, min(self.width - 150, 760)).pack(fill="x")
 
     def result_card(self, cell, n, r, g, owned, enemy, lane):

@@ -149,7 +149,7 @@ def load_champions():
             nucleo.VERSIONES_DD = _versiones(saved.get("versions") or [saved["version"]])
             champs = {int(k): v for k, v in saved["champs"].items()}
         else:
-            raise SystemExit(f"No he podido descargar los datos de los campeones: {e}")
+            raise SystemExit(f"No he podido descargar los datos de los campeones: {error_legible(e)}")
     meraki = load_meraki()
     for cid, c in champs.items():
         c.update(meraki.get(str(cid), {}))
@@ -592,7 +592,11 @@ def start_meta(conf, P, ui, force=False):
     def go():
         try:
             tier = metamod.tier_for(((P.get("profile") or {}).get("solo") or {}).get("key"))
-            actual = nucleo.parche_juego() or "16.21"
+            actual = nucleo.parche_juego() or ".".join(str(nucleo.DD_VERSION or "").split(".")[:2])   # sin el del cliente, el del catálogo de datos; nunca uno fijo y viejo
+            if actual.count(".") != 1 or not all(x.isdigit() for x in actual.split(".")):   # tampoco ese: el del último meta guardado (se marca como no actualizado)
+                actual = str((nucleo.read_json(nucleo.ruta("meta.json"), None) or {}).get("patch") or "")
+                if not actual:
+                    raise RuntimeError("no se conoce el parche actual (sin conexión)")
             asesor.META["data"] = metamod.load(nucleo.CACHE, actual, tier, force, nucleo.parche_anterior(actual) or None)
             asesor.META["dirty"] = True
             d = asesor.META["data"]

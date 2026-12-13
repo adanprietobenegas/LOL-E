@@ -325,7 +325,7 @@ class DockMixin:
         button("Volver a ver las pistas", lambda: (pistas_mod.reiniciar(self.conf), nucleo.save_conf(self.conf), self.status("Las pistas volverán a salir.")))
 
         section("Al abrir")
-        starts = {"Última usada": "ultima", **{p.nombre: p.pagina for p in pantallas.activas() if p.pagina != "partida"}}   # los nombres de la barra lateral
+        starts = {"Última usada": "ultima", **{p.nombre: p.pagina for p in pantallas.activas() if p.pagina not in ("partida", "ficha")}}   # los nombres de la barra lateral
         label("Pantalla inicial")
         k.menu(sc, list(starts), {v: k_ for k_, v in starts.items()}.get(conf["start_tab"], "Última usada"),
                lambda v: self.set("start_tab", starts[v], redraw=False), 300).pack(anchor="w", padx=12, pady=2)

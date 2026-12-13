@@ -36,7 +36,7 @@ class Recs(ListasDeRecomendaciones, Section):
     def key(self, ctx):
         r, cf = ctx["r"], self.ui.conf
         return (tuple((c["cid"], round(c["score"], 1), c["off_role"]) for c in r["cands"]), tuple(r["allies"]),
-                tuple(r["enemies"]), r["lane_opp"], cf["rec_view"], cf["compact"], cf["top_n"],
+                tuple(r["enemies"]), tuple(r.get("bans") or ()), r["lane_opp"], cf["rec_view"], cf["compact"], cf["top_n"],
                 bool(r["meta_info"]), r["mode"]["kind"], self.done_for(r), tuple(len(c.get("riesgos") or ()) for c in r["cands"]))
 
     def done_for(self, r):
@@ -52,6 +52,9 @@ class Recs(ListasDeRecomendaciones, Section):
         if self.kind() == "other":
             self.dyn = None
             c = ui.card(self.box, "Recomendado para ti")
+            if self.r["mode"].get("fallo"):
+                ui.lbl(c, "No he podido calcular las recomendaciones de esta selección (fallo interno anotado en el registro). Se reintenta en la siguiente lectura.", 11, "dim", anchor="w", justify="left", wraplength=max(240, self.width - 110)).pack(anchor="w")
+                return
             ui.lbl(c, f"Este modo ({self.r['mode']['group'] or 'sin identificar'}) no tiene recomendaciones.\nLOL-E está pensado para la "
                       "Grieta del Invocador y, con menos datos, para ARAM.", 11, "dim", anchor="w", justify="left", wraplength=max(240, self.width - 110)).pack(anchor="w")
             return
@@ -228,6 +231,9 @@ class Recs(ListasDeRecomendaciones, Section):
         order = {"Afinidad": lambda c: -c["score"], "Meta": lambda c: -(c["meta"]["wr"] if c["meta"] else 0),
                  "Sinergia": lambda c: -c["syn"]["score"], "Maestría": lambda c: -c["mastery"]}[f["orden"]]
         out.sort(key=order)
+        if f["orden"] == "Afinidad" and self.r.get("orden_ui"):   # los casi empatados siguen donde estaban (estabilidad.py)
+            pos = {cid: i for i, cid in enumerate(self.r["orden_ui"])}
+            out.sort(key=lambda c: pos.get(c["cid"], len(pos)))
         return out
 
     def situaciones(self):
